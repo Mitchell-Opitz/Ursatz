@@ -96,7 +96,7 @@ A `jobs` or `chords` list whose length is not the idea's `units`, a unit at or p
 
 `theory/knowledge/rule_entry.h` holds a `RuleEntry`: a judgment of a candidate, or a limit on it, as an entry a person can read, cite and change. The kind has three subtypes:
 
-- `constraint`: a declared limit (R-539). It has a `stage` (motive, harmony, melody, texture or counterpoint), `waivable` and the `setting` that waives it. The repository holds the seven melody rules of Fux (`knowledge/rule/fux.json`, setting `melody.waive`).
+- `constraint`: a declared limit (R-539). It has a `stage` (motive, harmony, melody, texture or counterpoint), `waivable` and the `setting` that waives it. The repository holds the seven melody rules of Fux (`knowledge/rule/fux.json`, setting `melody.waive`) and the five voicing checks of the texture stage (`knowledge/rule/omt.json`, stage `texture`, setting `texture.waive`: `omt.rule.voicing-parallel-fifths`, `-parallel-octaves`, `-direct-perfects`, `-seventh-resolves`, `-leading-tone-resolves`, P73 B9).
 - `evaluator`: a weighted judgment in her words (`knowledge/rule/michelle.json`, source `michelle`). It has a `default_weight` from 0 to 20 and up to four `parameters`, each a `Rational` (an integer, or a string `n/d` with a positive denominator).
 - `observation`: a plain-word note on what was heard. It is never scored and never refuses.
 
@@ -107,7 +107,7 @@ const RuleEntry *rule = knowledge_snapshot_rule(snapshot, "michelle.rule.rhythmi
 /* rule->subtype == RULE_EVALUATOR, rule->default_weight == 1, parameter "run" == 3 */
 ```
 
-The lookup returns NULL for an id that is absent or of another kind. An unknown subtype, a bad code, scope or function, a message longer than 200 characters or with a placeholder outside the list, a weight outside 0 to 20, a parameter that is neither an integer nor `n/d`, or a constraint without its stage, `waivable` or setting refuses the build with `KNOWLEDGE_ERR_FIELD` and `<file>: <id>: <field>: <problem>`. The test `rule_entries` pins the 21 entries and the refusals; `tools/ci/check-knowledge.py` repeats the code, placeholder and parameter rules over the files.
+The lookup returns NULL for an id that is absent or of another kind. An unknown subtype, a bad code, scope or function, a message longer than 200 characters or with a placeholder outside the list, a weight outside 0 to 20, a parameter that is neither an integer nor `n/d`, or a constraint without its stage, `waivable` or setting refuses the build with `KNOWLEDGE_ERR_FIELD` and `<file>: <id>: <field>: <problem>`. The test `rule_entries` pins the 26 entries and the refusals; `tools/ci/check-knowledge.py` repeats the code, placeholder and parameter rules over the files.
 
 ## The pattern kind and the sus types (K11, P69b B1, R-744, R-745)
 
