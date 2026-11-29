@@ -408,6 +408,7 @@ static GrowResult grow_one(const GrowSetup *setup, unsigned long seed, size_t at
     config.mixture = setup->mixture;
     config.color = setup->color;
     config.block_voicing = setup->block_voicing;
+    config.voicing_waive = setup->voicing_waive;
     config.style = setup->style;
     config.style_weight = setup->style_weight;
     config.tempo = setup->tempo;

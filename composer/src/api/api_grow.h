@@ -122,6 +122,7 @@ typedef struct {
     const ComposerMixture *mixture;          /* the harmony group's mixture settings; NULL for the defaults; not owned */
     const ComposerColor *color;              /* the harmony group's color settings; NULL for the defaults; not owned */
     const VoicingEntry *block_voicing;       /* the accompaniment's voicing (R-731); NULL for none; not owned */
+    unsigned voicing_waive;                  /* texture.waive (P73 B9): bits of VoicingRule, the voicing checks not held; 0 none */
     const UrsatzJob *job;
     const KnowledgeSnapshot *knowledge;      /* the call context's; required, must outlive the run */
     const CommonPracticeMaterials *materials; /* its materials, resolved once for the call; read by api_grow_read_brief */

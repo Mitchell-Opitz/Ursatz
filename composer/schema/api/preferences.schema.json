@@ -1382,6 +1382,27 @@
           "description": "The themes drawn for one request, of which the critic keeps one. 1 to 8; default 3."
         }
       }
+    },
+    "texture": {
+      "type": "object",
+      "description": "The settings of the texture stage (docs/preferences-texture.md, P73 B9, R-793).",
+      "additionalProperties": false,
+      "properties": {
+        "waive": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "parallel-fifths",
+              "parallel-octaves",
+              "direct-perfects",
+              "seventh-resolves",
+              "leading-tone-resolves"
+            ]
+          },
+          "description": "The checks of the voicing stage that are not held (the constraints omt.rule.voicing-*): a waived check neither refuses a connection of chords nor is searched around. Empty by default."
+        }
+      }
     }
   }
 }

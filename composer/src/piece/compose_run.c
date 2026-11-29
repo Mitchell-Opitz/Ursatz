@@ -1011,6 +1011,7 @@ static PieceResult run_once(Plan *plan, const ComposeConfig *config, unsigned ch
     run.accompaniment.knowledge = config->knowledge;
     run.accompaniment.voicing = config->block_voicing;
     run.voicing = voicing_params_default();
+    run.voicing.waive = config->voicing_waive;
     PieceResult result = PIECE_OK;
 
     for (ComposeStage stage = COMPOSE_STAGE_INVENT; result == PIECE_OK && stage <= COMPOSE_STAGE_TEXTURE; stage++) {
