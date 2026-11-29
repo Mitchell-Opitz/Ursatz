@@ -420,11 +420,50 @@ static void test_fill_without_repeats(void) {
     composer_response_destroy(&response);
 }
 
+/* The fragment job (R-782) in a given blueprint: a sentence's bar 4 with `job` `fragment` draws the basic idea's first half bar twice; the same in
+ * 3/4, which has one harmony cell a bar, is refused. */
+static cJSON *fragment_sentence(const char *meter, const char *first, const char *second) {
+    cJSON *request = skeleton();
+    set(request, "into", "\"sentence\"");
+    set(request, "meter", meter);
+    cJSON *blueprint = cJSON_GetObjectItemCaseSensitive(request, "blueprint");
+    set(blueprint, "climax", NULL);
+    set(bar_of(request, 0), "rhythm", first);
+    set(bar_of(request, 1), "rhythm", second);
+    for (size_t bar = 2; bar < BARS; bar++) {
+        set(bar_of(request, bar), "job", NULL);
+        set(bar_of(request, bar), "rhythm", NULL);
+    }
+    set(bar_of(request, 4), "chords", "\"IV\"");
+    set(bar_of(request, 4), "job", "\"fragment\"");
+    set(bar_of(request, 6), "chords", "\"II6 V7@2\"");
+    return request;
+}
+
+static void test_fragment(void) {
+    ComposerResponse response;
+    UrsatzStatus status = run(fragment_sentence("\"4/4\"", "\"x:q x:q x:h\"", "\"x:q. x:e x:h\""), &response);
+    if (status != URSATZ_OK) {
+        fprintf(stderr, "fragment: %s at %s\n", response.error.message, response.error.path);
+    }
+    assert(status == URSATZ_OK && response.plan_json);
+    static Note melody[NOTES_MAX];
+    size_t count = lane_notes(response.plan_json, "melody", melody);
+    long onsets[32];
+    long want[32];
+    size_t found = bar_onsets(melody, count, 4, onsets);
+    assert(found == rhythm_onsets("x:q x:q x:q x:q", want) && memcmp(onsets, want, found * sizeof(long)) == 0);
+    composer_response_destroy(&response);
+    expect_refused(fragment_sentence("\"3/4\"", "\"x:q x:q x:q\"", "\"x:q. x:e x:q\""), "/blueprint/bars/4/job",
+                   "bar 4: fragment takes the basic idea's first half bar, and its notes cross it");
+}
+
 int main(void) {
     test_refusals();
     test_full();
     test_skeleton();
     test_fill_without_repeats();
+    test_fragment();
     printf("test_theme_blueprint: ok\n");
     return 0;
 }

@@ -228,6 +228,54 @@ static void test_weights(void) {
     }
 }
 
+/* The fragment job (R-782): with every job weight 0 but the fragment's, the bar 4 of a 4/4 sentence is the motif's first half bar twice, and its
+   anchors, when it has them, are the two statements of the segment's pitches a diatonic step apart; a 3/4 sentence has no fragment bar. */
+static void test_fragment(void) {
+    BlueprintPreferences only;
+    blueprint_preferences_default(&only);
+    memset(only.jobs, 0, sizeof only.jobs);
+    only.jobs[BLUEPRINT_FUNCTION_FRAGMENT][BLUEPRINT_JOB_FRAGMENT] = 20;
+    size_t fragments = 0;
+    for (size_t which = 0; which < 3; which++) {
+        for (unsigned long seed = 1; seed <= SEEDS; seed++) {
+            GrowRequest request;
+            Generated g = generate(which, false, seed, &only, &request);
+            if (g.blueprint->bar_count == 0) {
+                release(&g);
+                continue;
+            }
+            GrowBlueprintLine segment;
+            Rational cell;
+            size_t count = grow_blueprint_fragment_of(&request.meter, &MOTIVE_OF[which], &segment, &cell);
+            const GrowBlueprintBar *bar = &g.blueprint->bars[4];
+            if (which == 2) {
+                assert(count == 0 && bar->job != GROW_JOB_FRAGMENT);
+                release(&g);
+                continue;
+            }
+            assert(count > 0 && bar->job == GROW_JOB_FRAGMENT && g.drawn->known[4] && g.drawn->rhythm[4].count == 2 * count);
+            for (size_t statement = 0; statement < 2; statement++) {
+                for (size_t i = 0; i < count; i++) {
+                    Rational offset = segment.notes[i].offset;
+                    const PlanNote *note = &g.drawn->rhythm[4].notes[statement * count + i];
+                    assert(rational_add(offset, statement ? cell : (Rational){0, 1}, &offset) == RATIONAL_OK);
+                    assert(rational_cmp(note->offset, offset) == 0 && rational_cmp(note->duration, segment.notes[i].duration) == 0);
+                }
+            }
+            if (bar->anchor_count > 0) {
+                assert(bar->anchor_count == 2 * count);
+                for (size_t i = 0; i < count; i++) {
+                    int step = bar->anchors[count + i].midi - bar->anchors[i].midi;
+                    assert((step >= 1 && step <= 2) || (step <= -1 && step >= -2));
+                }
+            }
+            fragments++;
+            release(&g);
+        }
+    }
+    assert(fragments >= 10);
+}
+
 /* --- through the API ----------------------------------------------------------------------------- */
 
 static cJSON *read_request(void) {
@@ -412,6 +460,7 @@ int main(int argc, char **argv) {
     } else {
         test_drawn_blueprints();
         test_weights();
+        test_fragment();
         test_through_the_api();
         test_refusals();
     }
