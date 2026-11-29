@@ -5,11 +5,13 @@
 #include <string.h>
 
 #include <text/text_layers.h>
+#include <ursatz_analyzer/analyzer_api.h>
 
 #include "base/knowledge.h"
 #include "coordinator/dispatch.h"
+#include "items/library_pieces.h"
 
-/* The knowledge queries (R-765, R-658): the palette of a key, and finding, showing and checking entries. Nothing is saved. */
+/* The knowledge queries (R-765, R-658): the palette of a key, and finding, showing and checking entries, and (P73, R-793) the accompaniment patterns and the extraction of one. Nothing is saved. */
 
 #define FIND_MAX 50
 
@@ -192,4 +194,107 @@ WORKSHOP_HANDLER(workshop_q_knowledge_check) {
     return object && cJSON_AddTrueToObject(object, "ok") && cJSON_AddNumberToObject(object, "entries", cJSON_IsArray(entries) ? cJSON_GetArraySize(entries) : 0)
                ? URSATZ_OK
                : workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+}
+
+/* A whole number parameter from `low` up, when given; false (after the refusal) for a value that is not one. */
+static bool whole_param(const cJSON *params, const char *name, int low, int *out, UrsatzError *error) {
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(params, name);
+    if (item == NULL || cJSON_IsNull(item)) {
+        return true;
+    }
+    if (!cJSON_IsNumber(item) || item->valuedouble < low || item->valuedouble > 1000000 || item->valuedouble != (double)(int)item->valuedouble) {
+        workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params", "%s is a whole number from %d", name, low);
+        return false;
+    }
+    *out = (int)item->valuedouble;
+    return true;
+}
+
+/*
+ * knowledge.extract (R-793): an accompaniment pattern read out of a passage, as the entry `user.pattern.<name>` (nothing is saved: knowledge.add keeps it).
+ * Params: path (a file) or piece (a library piece id: its stored file), part (default 0), staff (the file's staff number, default every staff), bars ("a-b",
+ * from 1), name, layer (bass, chords, arpeggio or pad; default guessed). Answers {"entry": <the entry>}.
+ */
+WORKSHOP_HANDLER(workshop_q_knowledge_extract) {
+    bool bad = false;
+    const char *path = workshop_param_string(call->params, "path", &bad);
+    const char *piece = workshop_param_string(call->params, "piece", &bad);
+    const char *bars = workshop_param_string(call->params, "bars", &bad);
+    const char *name = workshop_param_string(call->params, "name", &bad);
+    const char *layer = workshop_param_string(call->params, "layer", &bad);
+    const KnowledgeSnapshot *snapshot = workshop_knowledge_snapshot();
+    int part = 0;
+    int staff = -1;
+    int first = 0;
+    int last = 0;
+    if (bad || (path == NULL) == (piece == NULL) || bars == NULL || name == NULL || snapshot == NULL ||
+        sscanf(bars, "%d-%d", &first, &last) != 2) {
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params",
+                                  "knowledge.extract takes path or piece, bars (as 2-5), name, and part, staff, layer");
+    }
+    if (!whole_param(call->params, "part", 0, &part, error) || !whole_param(call->params, "staff", 1, &staff, error)) {
+        return URSATZ_ERR_REQUEST;
+    }
+    char source[512];
+    if (piece != NULL) {
+        char directory[320];
+        if (!workshop_library_piece_dir(WORKSHOP_DIR_PIECES, piece, directory, sizeof(directory)) ||
+            !workshop_library_source_path(directory, source, sizeof(source))) {
+            return workshop_call_fail(error, URSATZ_ERR_NOT_FOUND, "/params/piece", "no library piece '%s'", piece);
+        }
+        path = source;
+    }
+    AnalyzerExtractOptions options = {(size_t)part, staff, first > 0 ? (size_t)first : 0, last > 0 ? (size_t)last : 0, name, layer};
+    char *text = NULL;
+    UrsatzError failure;
+    memset(&failure, 0, sizeof failure);
+    UrsatzStatus status = analyzer_extract_pattern(path, &options, snapshot, &text, &failure);
+    if (status != URSATZ_OK) {
+        return workshop_call_fail(error, status, failure.path, "%s", failure.message);
+    }
+    cJSON *entry = cJSON_Parse(text);
+    free(text);
+    cJSON *object = entry != NULL ? workshop_reply_object(reply) : NULL;
+    if (object == NULL || !cJSON_AddItemToObject(object, "entry", entry)) {
+        if (object == NULL) {
+            cJSON_Delete(entry);
+        }
+        return workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    return URSATZ_OK;
+}
+
+/* knowledge.patterns: every accompaniment pattern of the snapshot, in id order, as {"patterns": [{id, name, layer, character, user}]}; user is true for her own (an id that starts user.). */
+WORKSHOP_HANDLER(workshop_q_knowledge_patterns) {
+    static const char *const LAYERS[] = {"chords", "bass", "arpeggio", "pad"};
+    (void)call;
+    const KnowledgeSnapshot *snapshot = workshop_knowledge_snapshot();
+    cJSON *list = cJSON_CreateArray();
+    bool ok = snapshot != NULL && list != NULL;
+    for (size_t i = 0; ok && i < knowledge_snapshot_pattern_count(snapshot); i++) {
+        const PatternEntry *pattern = knowledge_snapshot_pattern_at(snapshot, i);
+        if (pattern->is_rhythm) {
+            continue;
+        }
+        cJSON *item = cJSON_CreateObject();
+        cJSON *words = item ? cJSON_AddArrayToObject(item, "character") : NULL;
+        ok = words != NULL && cJSON_AddStringToObject(item, "id", pattern->id) && cJSON_AddStringToObject(item, "name", pattern->name) &&
+             cJSON_AddStringToObject(item, "layer", LAYERS[pattern->accompaniment.layer]) &&
+             cJSON_AddBoolToObject(item, "user", strncmp(pattern->id, "user.", 5) == 0);
+        for (unsigned w = 0; ok && w < pattern->accompaniment.character_count; w++) {
+            ok = cJSON_AddItemToArray(words, cJSON_CreateString(pattern->accompaniment.character[w]));
+        }
+        ok = ok && cJSON_AddItemToArray(list, item);
+        if (!ok) {
+            cJSON_Delete(item);
+        }
+    }
+    cJSON *object = ok ? workshop_reply_object(reply) : NULL;
+    if (object == NULL || !cJSON_AddItemToObject(object, "patterns", list)) {
+        if (object == NULL) {
+            cJSON_Delete(list);
+        }
+        return workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    return URSATZ_OK;
 }
