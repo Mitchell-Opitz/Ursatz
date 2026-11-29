@@ -173,7 +173,7 @@ static UrsatzStatus read_style(const cJSON *request, ComposerStyle **style, Ursa
 }
 
 /* The most motives a request may ask to avoid. */
-#define AVOID_MAX 64
+#define AVOID_MAX 256
 
 /*
  * "avoid" (R-673): 0 to AVOID_MAX motive documents, read like any motive in the JSON format; a bad one is refused at

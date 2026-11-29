@@ -56,10 +56,12 @@
  * 4.10 adds the harmony lab (R-761 to R-766): given chords on beats and half beats, up to four a bar, chords named with a mode, IV:dorian, the palette entry.
  * 4.11 adds the blueprint generator's fragment job, bar sources, color chords and K8 harmony choices (R-782 to R-785, P69d): the preferences'
  * blueprint jobs gain `fragment`, the theme response's blueprint_sources.
+ * 4.12 (P73, R-789, R-792): the random motive's avoid takes up to 256 motives; a theme request's later attempts draw their seeds from the request's seed
+ * (a theme names the seed it composed at); accompaniment pattern steps by chord role.
  */
 
 #define COMPOSER_API_VERSION_MAJOR 4
-#define COMPOSER_API_VERSION_MINOR 11
+#define COMPOSER_API_VERSION_MINOR 12
 
 /* "<major>.<minor>". */
 const char *composer_api_version(void);

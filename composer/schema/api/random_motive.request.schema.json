@@ -77,11 +77,11 @@
     },
     "avoid": {
       "type": "array",
-      "maxItems": 64,
+      "maxItems": 256,
       "items": {
         "type": "object"
       },
-      "description": "Motives (the motive JSON format) the result should not repeat nor resemble (API 4.3, R-673). Read only when preferences.candidates.variety is above 0."
+      "description": "Motives (the motive JSON format) the result should not repeat nor resemble (API 4.3, R-673; up to 256 since API 4.12, R-789). Read only when preferences.candidates.variety is above 0."
     },
     "preset": {
       "type": [
