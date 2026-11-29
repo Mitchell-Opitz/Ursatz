@@ -196,6 +196,12 @@ static void test_drawn_blueprints(void) {
                     for (size_t i = 0; i + 1 < count; i++) {
                         assert(((bass[i + 1] - bass[i]) % 12 + 12) % 12 != 6);
                     }
+                    size_t colors = 0;
+                    for (size_t bar = 0; bar < g.blueprint->bar_count; bar++) {
+                        colors += colors_in(g.blueprint->bars[bar].chords) + g.blueprint->bars[bar].event_count;
+                    }
+                    /* Two colors where the chords allow it; 3/4 has one cell a bar (no suspended fourth), so a theme there may have one. */
+                    assert(colors >= (request.meter.beats_per_bar == 3 ? 1u : 2u));
                     assert(g.blueprint->has_climax && g.blueprint->climax_midi == g.high);
                     assert(period ? g.blueprint->climax_bar == 6 : (g.blueprint->climax_bar == 5 || g.blueprint->climax_bar == 6));
                     for (size_t bar = 0; bar < g.blueprint->bar_count; bar++) {
@@ -243,6 +249,9 @@ static void test_weights(void) {
     late.climax[0] = 0;
     blueprint_preferences_default(&silent);
     memset(silent.sounds, 0, sizeof silent.sounds);
+    BlueprintPreferences ninths = silent;
+    ninths.chords[BLUEPRINT_CHORD_ADD9] = 20;
+    size_t added = 0;
     for (size_t which = 0; which < FIXTURES; which++) {
         for (unsigned long seed = 1; seed <= SEEDS; seed++) {
             GrowRequest request;
@@ -262,9 +271,17 @@ static void test_weights(void) {
                 }
                 assert(colored <= 2);
                 release(&g);
+                /* With chords.add9 20 and the sounds silent the drawn color is add9 (the floor may add another kind). */
+                g = generate(which, period != 0, seed, &ninths, &request);
+                for (size_t bar = 0; g.made && bar < g.blueprint->bar_count; bar++) {
+                    const char *text = g.blueprint->bars[bar].chords;
+                    added += strstr(text, "add9") != NULL;
+                }
+                release(&g);
             }
         }
     }
+    assert(added >= 20);
 }
 
 /* The fragment job (R-782): with every job weight 0 but the fragment's, the bar 4 of a 4/4 sentence is the motif's first half bar twice, and its
