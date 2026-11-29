@@ -126,6 +126,7 @@ module analyzer-export analyzer/src/export root analyzer/src analyzer/include an
 module analyzer-style  analyzer/src/style  root analyzer/src analyzer/include analyzer/src/include
 module analyzer-corpus analyzer/src/corpus root analyzer/src analyzer/include analyzer/src/include
 module analyzer-links  analyzer/src/links  root analyzer/src analyzer/include analyzer/src/include
+module analyzer-extract analyzer/src/extract root analyzer/src analyzer/include analyzer/src/include
 module composer-api  composer/include  prefix ursatz_composer/composer_api.h
 uses composer-api common
 # The Composer (R-636): each folder of composer/src is a module; a src/include/ursatz_composer header belongs to the module whose files implement it.
@@ -188,6 +189,7 @@ uses analyzer-style cjson analyzer-util analyzer-store analyzer-internal common
 # corpus.c writes the corpus index from the document builder's own entry: the one edge into another folder's *_internal.h.
 uses analyzer-corpus model theory analysis analyzer-api cjson analyzer-util analyzer-store export/analysis_document_internal.h analyzer-internal common
 uses analyzer-links analysis chain cjson analyzer-util analyzer-store analyzer-internal common
+uses analyzer-extract model theory chain analyzer-api cjson
 # The Composer's layers (R-636, survey 2.5; util, fill, grow and piece include the public API header for UrsatzJob, UrsatzStatus and UrsatzError): a module includes only the ones below it; the table fails on an include upward or between siblings not listed.
 uses composer-util model theory plan chain composer-api
 uses composer-structure model theory plan cjson composer-util common

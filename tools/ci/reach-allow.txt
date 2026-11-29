@@ -42,3 +42,12 @@ composer/src/material/given.c plan_give_chords  # the plain form of plan_give_ch
 composer/src/piece/section_harmony.c piece_give_harmony  # the plain form of piece_give_harmony_in (P69 B6); its tests call it
 composer/src/piece/section_harmony.c piece_check_harmony  # the plain form of piece_check_harmony_in (P69 B6); its tests call it
 composer/src/motive/motive_text.c motive_harmony_parse  # the generator reads chord texts with motive_harmony_parse_in since P69d B9 (a colored chord needs the knowledge snapshot, R-784); the plain form has no caller but its tests
+analyzer/src/extract/extract_pattern.c analyzer_extract_pattern  # no app calls it until P73 B7 (the workshop query knowledge.extract and ursatz extract); its test calls it. B7 removes this line
+analyzer/src/extract/extract_pattern.c base_name  # reached through analyzer_extract_pattern, which no app calls until P73 B7; B7 removes this line
+analyzer/src/extract/extract_pattern.c chord_at  # reached through analyzer_extract_pattern, which no app calls until P73 B7; B7 removes this line
+analyzer/src/extract/extract_pattern.c circular  # reached through analyzer_extract_pattern, which no app calls until P73 B7; B7 removes this line
+analyzer/src/extract/extract_pattern.c finish  # reached through analyzer_extract_pattern, which no app calls until P73 B7; B7 removes this line
+analyzer/src/extract/extract_pattern.c fits_name  # reached through analyzer_extract_pattern, which no app calls until P73 B7; B7 removes this line
+analyzer/src/extract/extract_pattern.c role_masks  # reached through analyzer_extract_pattern, which no app calls until P73 B7; B7 removes this line
+analyzer/src/extract/extract_pattern.c role_of  # reached through analyzer_extract_pattern, which no app calls until P73 B7; B7 removes this line
+analyzer/src/extract/extract_pattern.c unit_of  # reached through analyzer_extract_pattern, which no app calls until P73 B7; B7 removes this line
