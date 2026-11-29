@@ -1191,6 +1191,19 @@ static char *rhythm_text_of(const GrowBlueprintLine *line, const PlanMeter *mete
     return motive_to_rhythm_text(&motive);
 }
 
+cJSON *grow_blueprint_write_sources(const char source[][GROW_BLUEPRINT_SOURCE], size_t bars) {
+    cJSON *array = cJSON_CreateArray();
+    for (size_t bar = 0; array && bar < bars; bar++) {
+        cJSON *item = cJSON_CreateString(source[bar]);
+        if (!item || !cJSON_AddItemToArray(array, item)) {
+            cJSON_Delete(item);
+            cJSON_Delete(array);
+            return NULL;
+        }
+    }
+    return array;
+}
+
 cJSON *grow_blueprint_write(const GrowBlueprint *blueprint, const GrowBlueprintLine rhythm[], const bool known[], const SectionPairing *pairing,
                             const PlanMeter *meter, const SpelledKey *key) {
     static const char *const EVENTS[] = {"appoggiatura", "suspension", "passing", "neighbor", "escape", "anticipation", "retardation"};

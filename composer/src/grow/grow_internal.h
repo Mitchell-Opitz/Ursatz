@@ -868,6 +868,9 @@ void grow_blueprint_beats_text(Rational time, const PlanMeter *meter, char *out,
 struct cJSON *grow_blueprint_write(const GrowBlueprint *blueprint, const GrowBlueprintLine rhythm[], const bool known[], const SectionPairing *pairing,
                                    const PlanMeter *meter, const SpelledKey *key);
 
+/* The sources of the run's 8 bars as the theme's `blueprint_sources`: an array of 8 texts (R-783), `source` the draw's. NULL when memory runs out. */
+struct cJSON *grow_blueprint_write_sources(const char source[][GROW_BLUEPRINT_SOURCE], size_t bars);
+
 /*
  * The checks of the climax against the draw (R-743): a note of the bar's rhythm starts at its onset, a Given melody note there is
  * its pitch, and no other Given note or anchor reaches it ("the climax Ab5 is not the theme's highest note: bar 3 has A5").

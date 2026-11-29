@@ -969,6 +969,15 @@
           "required": [
             "bars"
           ]
+        },
+        "blueprint_sources": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "description": "Where each bar's rhythm of the written blueprint comes from (R-783): `motif`, `restate`, `variant:<bar>`, `contrast`, `fragment:<bar>`, `liquidation:<bar>`, `cell:<K11 id>`, `given` or `open`. Not read back by a request.",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
