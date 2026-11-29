@@ -1,7 +1,7 @@
 {
   "format": "ursatz-plan",
   "format_version": 6,
-  "next_note_id": 83,
+  "next_note_id": 167,
   "metadata": {
     "producer": "ursatz-composer",
     "producer_version": "",
@@ -122,7 +122,7 @@
           "den": 1
         }
       },
-      "label": "i",
+      "label": "V7",
       "composer": {
         "id": 9,
         "owner": 2,
@@ -131,8 +131,8 @@
         "state": "given",
         "constraints": [],
         "payload": {
-          "roman_numeral": "i",
-          "function": "tonic"
+          "roman_numeral": "V7",
+          "function": "dominant"
         }
       }
     }, {
@@ -194,7 +194,7 @@
           "den": 1
         }
       },
-      "label": "iio6",
+      "label": "iv",
       "composer": {
         "id": 12,
         "owner": 2,
@@ -203,7 +203,7 @@
         "state": "given",
         "constraints": [],
         "payload": {
-          "roman_numeral": "iio6",
+          "roman_numeral": "iv",
           "function": "predominant"
         }
       }
@@ -218,7 +218,7 @@
           "den": 2
         }
       },
-      "label": "iio6",
+      "label": "iv",
       "composer": {
         "id": 13,
         "owner": 2,
@@ -227,7 +227,7 @@
         "state": "given",
         "constraints": [],
         "payload": {
-          "roman_numeral": "iio6",
+          "roman_numeral": "iv",
           "function": "predominant"
         }
       }
@@ -620,7 +620,7 @@
                               "onset": "0/1",
                               "length": "2/1"
                             }],
-                          "tones": ["rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm"]
+                          "tones": ["rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm"]
                         }]
                     }
                   }, {
@@ -643,11 +643,11 @@
                       "constraints": [{
                           "kind": "motive_ref",
                           "motive": 6,
-                          "step": "dominant-form"
+                          "step": "exact"
                         }, {
                           "kind": "motive_tones",
                           "harmony": [{
-                              "numeral": "V",
+                              "numeral": "I",
                               "onset": "0/1",
                               "length": "1/1"
                             }],
@@ -799,14 +799,14 @@
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 4
               },
               "id": 7
             }, {
               "midi_pitch": 62,
               "offset": {
-                "num": 3,
-                "den": 8
+                "num": 1,
+                "den": 2
               },
               "duration": {
                 "num": 1,
@@ -816,23 +816,23 @@
             }, {
               "midi_pitch": 62,
               "offset": {
-                "num": 1,
-                "den": 2
+                "num": 5,
+                "den": 8
               },
               "duration": {
-                "num": 3,
+                "num": 1,
                 "den": 8
               },
               "id": 9
             }, {
               "midi_pitch": 62,
               "offset": {
-                "num": 7,
-                "den": 8
+                "num": 3,
+                "den": 4
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 4
               },
               "id": 10
             }]
@@ -888,14 +888,14 @@
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 4
               },
               "id": 13
             }, {
               "midi_pitch": 62,
               "offset": {
-                "num": 3,
-                "den": 8
+                "num": 1,
+                "den": 2
               },
               "duration": {
                 "num": 1,
@@ -905,23 +905,23 @@
             }, {
               "midi_pitch": 62,
               "offset": {
-                "num": 1,
-                "den": 2
+                "num": 5,
+                "den": 8
               },
               "duration": {
-                "num": 3,
+                "num": 1,
                 "den": 8
               },
               "id": 15
             }, {
               "midi_pitch": 62,
               "offset": {
-                "num": 7,
-                "den": 8
+                "num": 3,
+                "den": 4
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 4
               },
               "id": 16
             }]
@@ -955,14 +955,14 @@
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 2
               },
               "id": 17
             }, {
               "midi_pitch": 62,
               "offset": {
                 "num": 1,
-                "den": 8
+                "den": 2
               },
               "duration": {
                 "num": 1,
@@ -972,8 +972,8 @@
             }, {
               "midi_pitch": 62,
               "offset": {
-                "num": 1,
-                "den": 4
+                "num": 5,
+                "den": 8
               },
               "duration": {
                 "num": 1,
@@ -984,24 +984,13 @@
               "midi_pitch": 62,
               "offset": {
                 "num": 3,
-                "den": 8
+                "den": 4
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 4
               },
               "id": 20
-            }, {
-              "midi_pitch": 62,
-              "offset": {
-                "num": 1,
-                "den": 2
-              },
-              "duration": {
-                "num": 1,
-                "den": 2
-              },
-              "id": 21
             }, {
               "midi_pitch": 62,
               "offset": {
@@ -1012,7 +1001,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 22
+              "id": 21
             }, {
               "midi_pitch": 62,
               "offset": {
@@ -1023,7 +1012,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 23
+              "id": 22
             }, {
               "midi_pitch": 62,
               "offset": {
@@ -1034,7 +1023,7 @@
                 "num": 3,
                 "den": 4
               },
-              "id": 24
+              "id": 23
             }]
         }
       }
@@ -1071,7 +1060,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 47,
+              "id": 132,
               "source": 1,
               "operation": "motive"
             }, {
@@ -1084,7 +1073,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 48,
+              "id": 133,
               "source": 2,
               "operation": "motive"
             }, {
@@ -1097,7 +1086,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 49,
+              "id": 134,
               "source": 3,
               "operation": "motive"
             }, {
@@ -1110,7 +1099,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 50,
+              "id": 135,
               "source": 4,
               "operation": "motive"
             }, {
@@ -1123,9 +1112,9 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 51
+              "id": 136
             }, {
-              "midi_pitch": 67,
+              "midi_pitch": 69,
               "offset": {
                 "num": 5,
                 "den": 4
@@ -1134,9 +1123,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 52
+              "id": 137
             }, {
-              "midi_pitch": 65,
+              "midi_pitch": 67,
               "offset": {
                 "num": 11,
                 "den": 8
@@ -1145,7 +1134,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 53
+              "id": 138
             }, {
               "midi_pitch": 65,
               "offset": {
@@ -1156,7 +1145,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 54
+              "id": 139
             }]
         }
       }
@@ -1181,11 +1170,11 @@
         "constraints": [{
             "kind": "motive_ref",
             "motive": 14,
-            "step": "dominant-form"
+            "step": "exact"
           }],
         "payload": {
           "notes": [{
-              "midi_pitch": 69,
+              "midi_pitch": 64,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1194,11 +1183,11 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 55,
-              "source": 33,
+              "id": 140,
+              "source": 132,
               "operation": "motive"
             }, {
-              "midi_pitch": 74,
+              "midi_pitch": 65,
               "offset": {
                 "num": 1,
                 "den": 4
@@ -1207,11 +1196,11 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 56,
-              "source": 34,
+              "id": 141,
+              "source": 133,
               "operation": "motive"
             }, {
-              "midi_pitch": 77,
+              "midi_pitch": 69,
               "offset": {
                 "num": 3,
                 "den": 8
@@ -1220,11 +1209,11 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 57,
-              "source": 35,
+              "id": 142,
+              "source": 134,
               "operation": "motive"
             }, {
-              "midi_pitch": 81,
+              "midi_pitch": 73,
               "offset": {
                 "num": 1,
                 "den": 2
@@ -1233,11 +1222,11 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 58,
-              "source": 36,
+              "id": 143,
+              "source": 135,
               "operation": "motive"
             }, {
-              "midi_pitch": 74,
+              "midi_pitch": 69,
               "offset": {
                 "num": 1,
                 "den": 1
@@ -1246,9 +1235,11 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 59
+              "id": 144,
+              "source": 136,
+              "operation": "motive"
             }, {
-              "midi_pitch": 74,
+              "midi_pitch": 69,
               "offset": {
                 "num": 5,
                 "den": 4
@@ -1257,9 +1248,11 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 60
+              "id": 145,
+              "source": 137,
+              "operation": "motive"
             }, {
-              "midi_pitch": 76,
+              "midi_pitch": 67,
               "offset": {
                 "num": 11,
                 "den": 8
@@ -1268,9 +1261,11 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 61
+              "id": 146,
+              "source": 138,
+              "operation": "motive"
             }, {
-              "midi_pitch": 77,
+              "midi_pitch": 65,
               "offset": {
                 "num": 3,
                 "den": 2
@@ -1279,7 +1274,9 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 62
+              "id": 147,
+              "source": 139,
+              "operation": "motive"
             }]
         }
       }
@@ -1305,22 +1302,10 @@
             "kind": "motive_ref",
             "motive": 7,
             "step": "exact"
-          }, {
-            "kind": "anchor",
-            "offset": "0/1",
-            "midi": 76
-          }, {
-            "kind": "anchor",
-            "offset": "1/8",
-            "midi": 74
-          }, {
-            "kind": "event",
-            "offset": "0/1",
-            "type": "appoggiatura"
           }],
         "payload": {
           "notes": [{
-              "midi_pitch": 76,
+              "midi_pitch": 65,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1329,9 +1314,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 63
+              "id": 148
             }, {
-              "midi_pitch": 74,
+              "midi_pitch": 64,
               "offset": {
                 "num": 1,
                 "den": 8
@@ -1340,51 +1325,51 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 64
+              "id": 149
             }, {
-              "midi_pitch": 74,
+              "midi_pitch": 62,
               "offset": {
                 "num": 1,
                 "den": 4
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 4
               },
-              "id": 65
+              "id": 150
             }, {
-              "midi_pitch": 76,
-              "offset": {
-                "num": 3,
-                "den": 8
-              },
-              "duration": {
-                "num": 1,
-                "den": 8
-              },
-              "id": 66
-            }, {
-              "midi_pitch": 77,
+              "midi_pitch": 62,
               "offset": {
                 "num": 1,
                 "den": 2
               },
               "duration": {
-                "num": 3,
+                "num": 1,
                 "den": 8
               },
-              "id": 67
+              "id": 151
             }, {
-              "midi_pitch": 74,
+              "midi_pitch": 64,
               "offset": {
-                "num": 7,
+                "num": 5,
                 "den": 8
               },
               "duration": {
                 "num": 1,
                 "den": 8
               },
-              "id": 68
+              "id": 152
+            }, {
+              "midi_pitch": 65,
+              "offset": {
+                "num": 3,
+                "den": 4
+              },
+              "duration": {
+                "num": 1,
+                "den": 4
+              },
+              "id": 153
             }]
         }
       }
@@ -1410,14 +1395,10 @@
             "kind": "motive_ref",
             "motive": 8,
             "step": "exact"
-          }, {
-            "kind": "climax",
-            "offset": "1/2",
-            "midi": 82
           }],
         "payload": {
           "notes": [{
-              "midi_pitch": 76,
+              "midi_pitch": 67,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1426,9 +1407,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 69
+              "id": 154
             }, {
-              "midi_pitch": 77,
+              "midi_pitch": 67,
               "offset": {
                 "num": 1,
                 "den": 8
@@ -1437,51 +1418,51 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 70
+              "id": 155
             }, {
-              "midi_pitch": 79,
+              "midi_pitch": 69,
               "offset": {
                 "num": 1,
                 "den": 4
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 4
               },
-              "id": 71
+              "id": 156
             }, {
-              "midi_pitch": 79,
-              "offset": {
-                "num": 3,
-                "den": 8
-              },
-              "duration": {
-                "num": 1,
-                "den": 8
-              },
-              "id": 72
-            }, {
-              "midi_pitch": 82,
+              "midi_pitch": 70,
               "offset": {
                 "num": 1,
                 "den": 2
               },
               "duration": {
-                "num": 3,
+                "num": 1,
                 "den": 8
               },
-              "id": 73
+              "id": 157
             }, {
-              "midi_pitch": 70,
+              "midi_pitch": 69,
               "offset": {
-                "num": 7,
+                "num": 5,
                 "den": 8
               },
               "duration": {
                 "num": 1,
                 "den": 8
               },
-              "id": 74
+              "id": 158
+            }, {
+              "midi_pitch": 67,
+              "offset": {
+                "num": 3,
+                "den": 4
+              },
+              "duration": {
+                "num": 1,
+                "den": 4
+              },
+              "id": 159
             }]
         }
       }
@@ -1510,65 +1491,58 @@
           }, {
             "kind": "cadence",
             "type": "pac"
+          }, {
+            "kind": "climax",
+            "offset": "3/4",
+            "midi": 79
           }],
         "payload": {
           "notes": [{
-              "midi_pitch": 70,
+              "midi_pitch": 67,
               "offset": {
                 "num": 0,
                 "den": 1
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 2
               },
-              "id": 75
+              "id": 160
             }, {
-              "midi_pitch": 70,
+              "midi_pitch": 64,
               "offset": {
                 "num": 1,
+                "den": 2
+              },
+              "duration": {
+                "num": 1,
+                "den": 8
+              },
+              "id": 161
+            }, {
+              "midi_pitch": 67,
+              "offset": {
+                "num": 5,
                 "den": 8
               },
               "duration": {
                 "num": 1,
                 "den": 8
               },
-              "id": 76
+              "id": 162
             }, {
-              "midi_pitch": 69,
+              "midi_pitch": 79,
               "offset": {
-                "num": 1,
+                "num": 3,
                 "den": 4
               },
               "duration": {
                 "num": 1,
-                "den": 8
+                "den": 4
               },
-              "id": 77
+              "id": 163
             }, {
-              "midi_pitch": 67,
-              "offset": {
-                "num": 3,
-                "den": 8
-              },
-              "duration": {
-                "num": 1,
-                "den": 8
-              },
-              "id": 78
-            }, {
-              "midi_pitch": 67,
-              "offset": {
-                "num": 1,
-                "den": 2
-              },
-              "duration": {
-                "num": 1,
-                "den": 2
-              },
-              "id": 79
-            }, {
-              "midi_pitch": 65,
+              "midi_pitch": 77,
               "offset": {
                 "num": 1,
                 "den": 1
@@ -1577,9 +1551,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 80
+              "id": 164
             }, {
-              "midi_pitch": 69,
+              "midi_pitch": 76,
               "offset": {
                 "num": 9,
                 "den": 8
@@ -1588,7 +1562,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 81
+              "id": 165
             }, {
               "midi_pitch": 74,
               "offset": {
@@ -1599,7 +1573,7 @@
                 "num": 3,
                 "den": 4
               },
-              "id": 82
+              "id": 166
             }]
         }
       }
@@ -1624,7 +1598,7 @@
         "constraints": [],
         "payload": {
           "notes": [{
-              "midi_pitch": 69,
+              "midi_pitch": 62,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1633,9 +1607,9 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 33
+              "id": 32
             }, {
-              "midi_pitch": 73,
+              "midi_pitch": 65,
               "offset": {
                 "num": 1,
                 "den": 4
@@ -1644,9 +1618,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 34
+              "id": 33
             }, {
-              "midi_pitch": 76,
+              "midi_pitch": 69,
               "offset": {
                 "num": 3,
                 "den": 8
@@ -1655,9 +1629,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 35
+              "id": 34
             }, {
-              "midi_pitch": 81,
+              "midi_pitch": 74,
               "offset": {
                 "num": 1,
                 "den": 2
@@ -1666,7 +1640,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 36
+              "id": 35
             }]
         }
       }
@@ -1699,7 +1673,18 @@
               },
               "duration": {
                 "num": 1,
-                "den": 1
+                "den": 2
+              },
+              "id": 36
+            }, {
+              "midi_pitch": 50,
+              "offset": {
+                "num": 1,
+                "den": 2
+              },
+              "duration": {
+                "num": 1,
+                "den": 2
               },
               "id": 37
             }]
@@ -1726,16 +1711,27 @@
         "constraints": [],
         "payload": {
           "notes": [{
-              "midi_pitch": 50,
+              "midi_pitch": 45,
               "offset": {
                 "num": 0,
                 "den": 1
               },
               "duration": {
                 "num": 1,
-                "den": 1
+                "den": 2
               },
               "id": 39
+            }, {
+              "midi_pitch": 57,
+              "offset": {
+                "num": 1,
+                "den": 2
+              },
+              "duration": {
+                "num": 1,
+                "den": 2
+              },
+              "id": 40
             }]
         }
       }
@@ -1835,18 +1831,7 @@
               },
               "duration": {
                 "num": 1,
-                "den": 2
-              },
-              "id": 40
-            }, {
-              "midi_pitch": 50,
-              "offset": {
-                "num": 1,
-                "den": 2
-              },
-              "duration": {
-                "num": 1,
-                "den": 2
+                "den": 1
               },
               "id": 41
             }]
@@ -1880,9 +1865,20 @@
               },
               "duration": {
                 "num": 1,
-                "den": 1
+                "den": 2
               },
               "id": 43
+            }, {
+              "midi_pitch": 43,
+              "offset": {
+                "num": 1,
+                "den": 2
+              },
+              "duration": {
+                "num": 1,
+                "den": 2
+              },
+              "id": 44
             }]
         }
       }
@@ -1907,7 +1903,7 @@
         "constraints": [],
         "payload": {
           "notes": [{
-              "midi_pitch": 55,
+              "midi_pitch": 43,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1916,7 +1912,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 44
+              "id": 45
             }]
         }
       }
@@ -1941,7 +1937,7 @@
         "constraints": [],
         "payload": {
           "notes": [{
-              "midi_pitch": 57,
+              "midi_pitch": 45,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1950,7 +1946,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 45
+              "id": 46
             }]
         }
       }
@@ -1984,7 +1980,7 @@
                 "num": 1,
                 "den": 1
               },
-              "id": 46
+              "id": 47
             }]
         }
       }
