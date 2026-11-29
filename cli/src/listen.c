@@ -658,7 +658,7 @@ static cJSON *theme_request_from_motive(const Options *options, const cJSON *doc
    forms built from it) and each note's offset, duration and pitch, as the plan writes them. Two themes with the same hash have the same melody notes.
    `whole_notes` is the theme's length in whole notes. */
 static uint64_t melody_hash(const char *plan_json, double whole_notes) {
-    uint64_t hash = 14695981039346656037ULL;
+    uint64_t hash = COMMON_FNV1A64_OFFSET;
     cJSON *plan = plan_json ? cJSON_Parse(plan_json) : NULL;
     const cJSON *span = NULL;
     cJSON_ArrayForEach(span, cJSON_GetObjectItemCaseSensitive(plan, "melody")) {
@@ -676,20 +676,16 @@ static uint64_t melody_hash(const char *plan_json, double whole_notes) {
         }
         const cJSON *note = NULL;
         char *text = parts[0] ? cJSON_PrintUnformatted(parts[0]) : NULL;
-        for (const char *at = text; at && *at; at++) {
-            hash = (hash ^ (unsigned char)*at) * 1099511628211ULL;
-        }
+        hash = text ? common_fnv1a64(text, strlen(text), hash) : hash;
         cJSON_free(text);
         cJSON_ArrayForEach(note, cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(composer, "payload"), "notes")) {
             const char *names[3] = {"offset", "duration", "midi_pitch"};
             for (size_t n = 0; n < 3; n++) {
                 const cJSON *member = cJSON_GetObjectItemCaseSensitive(note, names[n]);
                 char *value = member ? cJSON_PrintUnformatted(member) : NULL;
-                for (const char *at = value; at && *at; at++) {
-                    hash = (hash ^ (unsigned char)*at) * 1099511628211ULL;
-                }
+                hash = value ? common_fnv1a64(value, strlen(value), hash) : hash;
                 cJSON_free(value);
-                hash = (hash ^ ';') * 1099511628211ULL;
+                hash = common_fnv1a64(";", 1, hash);
             }
         }
     }
