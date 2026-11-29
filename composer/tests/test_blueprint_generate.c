@@ -80,7 +80,7 @@ static Generated generate(size_t which, bool period, unsigned long seed, const B
     FillRng rng;
     GrowRefusal refusal;
     memset(&refusal, 0, sizeof refusal);
-    fill_rng_seed(&rng, seed + 11);
+    fill_rng_seed(&rng, api_grow_generator_seed(seed, request->motive));
     GrowResult result = grow_blueprint_generate(request, preferences, &rng, out.blueprint, &refusal);
     if (result == GROW_ERR_STUCK) {
         return out;

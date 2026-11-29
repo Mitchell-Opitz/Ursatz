@@ -11,6 +11,7 @@
 #include <ursatz_composer/motive.h>
 #include <ursatz_composer/motive_analysis.h>
 
+#include "api/api_grow.h"
 #include "grow/grow_internal.h"
 #include "motive/motive_internal.h"
 #include "support/test_blueprint_check.h"
@@ -203,7 +204,7 @@ static bool period_bar_is_contrast(size_t which, unsigned long seed) {
     FillRng rng;
     GrowRefusal refusal;
     memset(&refusal, 0, sizeof refusal);
-    fill_rng_seed(&rng, seed + 11);
+    fill_rng_seed(&rng, api_grow_generator_seed(seed, request.motive));
     bool contrast = grow_blueprint_generate(&request, NULL, &rng, blueprint, &refusal) == GROW_OK && blueprint->bars[2].job == GROW_JOB_CONTRAST;
     free(blueprint);
     return contrast;

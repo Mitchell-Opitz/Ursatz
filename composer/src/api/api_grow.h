@@ -196,6 +196,9 @@ UrsatzStatus api_grow_run(const GrowSetup *setup, GrowRun *run, UrsatzError *err
  * material's motives and chords. The request points into the setup and the material, which must outlive it.
  */
 void api_grow_request_for(const GrowSetup *setup, unsigned long seed, GrowRequest *request);
+
+/* The seed the blueprint generator draws from for a theme's seed and motif: a hash of both (R-789), so two motifs at one seed draw differently. */
+unsigned long api_grow_generator_seed(unsigned long seed, const Motive *motive);
 void api_grow_run_destroy(GrowRun *run);
 
 /* --- seeding from a corpus ---------------------------------------------------------------------------- */
