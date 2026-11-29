@@ -262,6 +262,23 @@ static Line *line_of(const char *id, LineRole role, const char *note_id, int mid
     return line;
 }
 
+/* An accompaniment line is on staff 2 whatever its mean pitch (R-786 (3)): one at mean 72, with a melody above it. */
+static void test_accompaniment_lower_staff(void) {
+    const Instrument *piano = knowledge_snapshot_instrument(test_knowledge(), "omt.instrument.piano");
+    assert(piano != NULL);
+    Movement *m = movement("m5", NULL);
+    assert(movement_add_line(m, line_of("melody", LINE_ROLE_MELODY, "m", 76, 2)) == REALIZATION_OK);
+    assert(movement_add_line(m, line_of("high", LINE_ROLE_ACCOMPANIMENT, "h", 72, 2)) == REALIZATION_OK);
+    assert(movement_reduce_to_piano(m, piano, "r1") == REALIZATION_OK);
+    assert(movement_assignment_count(m) == 2 && movement_assignment_at(m, 0)->staff == 1 && movement_assignment_at(m, 1)->staff == 2);
+    PerformerPart *part = movement_part_named(m, "piano");
+    for (size_t i = 0; i < performer_part_note_count(part); i++) {
+        const PerformerNote *n = performer_part_note_at(part, i);
+        assert(n->staff == (n->voice == 1 ? 1 : 2));
+    }
+    movement_destroy(m);
+}
+
 static void test_piano_reduction(void) {
     const Instrument *piano = knowledge_snapshot_instrument(test_knowledge(), "omt.instrument.piano");
     assert(piano != NULL);
@@ -338,6 +355,7 @@ int main(void) {
     test_part_pedals();
     test_work_defaults();
     test_piano_reduction();
+    test_accompaniment_lower_staff();
     puts("realization_movement: all tests passed");
     return 0;
 }
