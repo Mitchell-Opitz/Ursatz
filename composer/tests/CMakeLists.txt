@@ -486,18 +486,22 @@ ursatz_test(test_variations_cli COMMAND ${CMAKE_COMMAND} -DCOMPOSER=$<TARGET_FIL
 # settings and the style file, the blueprint case --blueprint (R-747). The slow case runs every section and also makes a style model
 # from the sonatina folder with the Analyzer (about 53 s at -j1 in a Debug build, 2026-11-21). The fast cases: motifs 0.2 s, themes 8 s, theme_settings 13 s
 # and overrides 12 s (kept in the fast set with their times).
-foreach(case motifs themes theme_settings overrides plans theme_variety blueprint style_folder)
+foreach(case motifs themes theme_settings overrides plans theme_variety blueprint heard heard_themes style_folder)
     set(folder OFF)
     set(labels)
+    set(limit 300)
     if(case STREQUAL "style_folder")
         set(folder ON)
         set(labels slow)
+    elseif(case STREQUAL "heard_themes")
+        set(labels slow)
+        set(limit 900)
     endif()
     ursatz_test(test_listen_cli_${case}
         COMMAND ${CMAKE_COMMAND} -DCOMPOSER=$<TARGET_FILE:ursatz> -DANALYZER=$<TARGET_FILE:ursatz>
                 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/listen_cli_${case} -DFIXTURES=${CMAKE_CURRENT_SOURCE_DIR}/fixtures
                 -DSTYLE_FOLDER=${folder} -DCASE=${case} -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_listen.cmake
-        LABELS ${labels} TIMEOUT 300)
+        LABELS ${labels} TIMEOUT ${limit})
 endforeach()
 
 # The DAW-friendly export (docs/export.md): names, markers and tempo in the MIDI file, tempo in the MusicXML.
