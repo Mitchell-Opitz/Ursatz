@@ -59,6 +59,7 @@ const CliFlag CLI_FLAGS[] = {
     {"--given-melody", NULL, CLI_FLAG_REPEAT, "<file>", "a phrase to place in the piece, which fill never changes"},
     {"--given-progression", NULL, CLI_FLAG_REPEAT, "<numerals>", "Roman numerals, one chord each, to place in the piece"},
     {"--harmony", NULL, CLI_FLAG_VALUE, "<text>", "the motive's own chords as Roman numerals with onsets in beats after @, as 'I V6@2 I@3'"},
+    {"--heard", NULL, CLI_FLAG_VALUE, "<file>", "listen: a JSON Lines file of the motives already heard; the batch builds its motifs unlike them and adds the motifs it writes"},
     {"--hybrid", NULL, CLI_FLAG_VALUE, "<b>+<e>", "with --into hybrid: the beginning and the ending, as antecedent+continuation"},
     {"--input-format", NULL, CLI_FLAG_VALUE, "<format>", "the format of the input: auto, midi, musicxml, notes, degrees, rhythm, contour or json"},
     {"--interval", NULL, CLI_FLAG_VALUE, "<n>", "interval: the 1-based interval to change, every one by default"},

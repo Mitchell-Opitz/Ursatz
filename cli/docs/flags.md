@@ -59,6 +59,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--given-melody <file>` | a phrase to place in the piece, which fill never changes | `plan` |
 | `--given-progression <numerals>` | Roman numerals, one chord each, to place in the piece | `plan` |
 | `--harmony <text>` | the motive's own chords as Roman numerals with onsets in beats after @, as 'I V6@2 I@3' | `motive`, `variants`, `recognize`, `grow` |
+| `--heard <file>` | listen: a JSON Lines file of the motives already heard; the batch builds its motifs unlike them and adds the motifs it writes | `listen` |
 | `--hybrid <b>+<e>` | with --into hybrid: the beginning and the ending, as antecedent+continuation | `grow` |
 | `--input-format <format>` | the format of the input: auto, midi, musicxml, notes, degrees, rhythm, contour or json | `motive`, `develop`, `variants`, `recognize`, `analyze` |
 | `--interval <n>` | interval: the 1-based interval to change, every one by default | `develop` |
