@@ -28,10 +28,14 @@
  * as the theme request `listen` sends for --motif (key C, the fixture's mode, its meter, the motif's degrees, pickup, harmony and features in the basic
  * slot), as a sentence and as a period (with first_cadence HC), seeds 1 to 10, no development, through composer_api_theme. Each case's composed
  * count (the themes the Composer wrote as a blueprint) is pinned below, at least 8, and may only rise. Of each theme that composes, from its plan's
- * melody and its echoed blueprint: every fixed item of the blueprint holds (test_blueprint_check_fixed); the melody spans at most the larger of 16 and the
- * climax's distance above the motif's lowest note; the climax, the theme's highest note, is in bar 5 or 6 of a sentence and bar 6 of a period; no half
- * note follows a half note after the second bar; a sentence's bar 4 has a rhythm of its own, not bar 0's; a period's bar 2, when the generator drew it
- * as a contrast, is at most 1/2 as similar to bar 0 as similarity_rhythm_score measures. With `fast`, seed 1 of the u51 and two-bar-3-4 cases (the smoke test);
+ * melody and its echoed blueprint: every fixed item of the blueprint holds (test_blueprint_check_fixed); the climax, the theme's highest note, is in bar 5
+ * or 6 of a sentence and bar 6 of a period; no half note follows a half note after the second bar; a 4/4 or 6/8 sentence's bar 4 is the motif's first half
+ * bar twice (P69d, R-782) and a 3/4 sentence's bar 4 has a rhythm of its own, not bar 0's; a period's bar 2, when the generator drew it as a contrast, is at
+ * most 1/2 as similar to bar 0 as similarity_rhythm_score measures; the theme has two or more colored chords (add9, maj7, sus in a bar's chords) or events
+ * (R-784); each note of its MusicXML whose alter differs from the key signature or from an earlier note of its letter and octave on its staff in the measure
+ * has an accidental (R-786). Counted over all the cases, and pinned at the measured values (each may only improve): the themes whose melody spans at most 16
+ * semitones, or 17 with a single top note (R-775), at least 72 of 80; the themes with no leap over an octave, at least 72; the sentences whose bar 5 repeats a
+ * pitch, at most 9 of 40. With `fast`, seed 1 of the u51 and two-bar-3-4 cases (the smoke test);
  * with a case's name ("u51:period") that case alone; the environment variable SWEEP_SEED limits a run to one seed.
  */
 
@@ -51,6 +55,20 @@ static const Fixture FIXTURE[FIXTURES] = {
     {"d-minor-arpeggio", "/motifs/motive-d-minor-arpeggio.json", {10, 10}},
 };
 
+/* What the cases count (R-775, R-774): the themes composed, those holding the span, those with no leap over an octave, the sentences with a pitch repeated in bar 5. */
+typedef struct {
+    unsigned themes;
+    unsigned span_ok;
+    unsigned leaps_ok;
+    unsigned sentences;
+    unsigned repeats;
+} Counts;
+
+#define SPAN_OK_MIN 72
+#define LEAPS_OK_MIN 72
+#define REPEATS_MAX 9
+
+static Counts counts;
 static bool fast_run = false;
 static Motive MOTIVE_OF[FIXTURES];
 static char MODE_OF[FIXTURES][8];
@@ -117,7 +135,7 @@ static cJSON *request_of(size_t which, bool period, unsigned seed) {
            (harmony && harmony[0] ? cJSON_AddStringToObject(entry, "harmony", harmony) != NULL : cJSON_AddNullToObject(entry, "harmony") != NULL) &&
            cJSON_AddItemToObject(entry, "features", features) && cJSON_AddStringToObject(entry, "role", "melodic") &&
            cJSON_AddStringToObject(slots, "basic", "M1") && (!period || cJSON_AddStringToObject(request, "first_cadence", "HC")) &&
-           cJSON_AddBoolToObject(request, "plans", false));
+           cJSON_AddBoolToObject(request, "plans", false) && cJSON_AddBoolToObject(request, "musicxml", true));
     /* One candidate for each theme: ranking three (the default) makes a request three themes long, and the sweep reads what the generator composes. */
     cJSON *preferences = cJSON_AddObjectToObject(request, "preferences");
     cJSON *blueprint_group = preferences ? cJSON_AddObjectToObject(preferences, "blueprint") : NULL;
@@ -191,6 +209,111 @@ static bool period_bar_is_contrast(size_t which, unsigned long seed) {
     return contrast;
 }
 
+/* Whether the theme's bar 4 is the first half bar of bar 0 twice: the notes of bar 0 that start in its first half, then again half a bar later. */
+static bool bar_four_is_fragment(const Theme *theme) {
+    long first[64][2];
+    long fourth[64][2];
+    size_t n = bar_rhythm(theme, 0, first, 64);
+    size_t m = bar_rhythm(theme, 4, fourth, 64);
+    long half = theme->bar / 2;
+    size_t segment = 0;
+    while (segment < n && first[segment][0] < half) {
+        segment++;
+    }
+    if (segment == 0 || m != 2 * segment) {
+        return false;
+    }
+    for (size_t i = 0; i < segment; i++) {
+        if (fourth[i][0] != first[i][0] || fourth[i][1] != first[i][1] || fourth[segment + i][0] != first[i][0] + half ||
+            fourth[segment + i][1] != first[i][1]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The colors of a theme's echoed blueprint: the add9, maj7 and sus chord suffixes of its bars and its events. */
+static size_t colors_of(const cJSON *blueprint) {
+    static const char *const SUFFIXES[] = {"add9", "maj7", "sus"};
+    size_t found = 0;
+    const cJSON *bar;
+    cJSON_ArrayForEach(bar, cJSON_GetObjectItemCaseSensitive(blueprint, "bars")) {
+        const cJSON *chords = cJSON_GetObjectItemCaseSensitive(bar, "chords");
+        const cJSON *events = cJSON_GetObjectItemCaseSensitive(bar, "events");
+        for (size_t i = 0; cJSON_IsString(chords) && i < 3; i++) {
+            for (const char *at = chords->valuestring; (at = strstr(at, SUFFIXES[i])) != NULL; at += 3) {
+                found++;
+            }
+        }
+        found += cJSON_IsArray(events) ? (size_t)cJSON_GetArraySize(events) : 0;
+    }
+    return found;
+}
+
+/* The alter the key signature gives a letter (A to G): fifths sharps in the order F C G D A E B, or flats in the order B E A D G C F. */
+static int key_alter(int fifths, char letter) {
+    static const char SHARPS[] = "FCGDAEB";
+    static const char FLATS[] = "BEADGCF";
+    for (int k = 0; k < fifths && k < 7; k++) {
+        if (SHARPS[k] == letter) {
+            return 1;
+        }
+    }
+    for (int k = 0; k < -fifths && k < 7; k++) {
+        if (FLATS[k] == letter) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+/* Every note of the MusicXML whose alter differs from the key signature, or from an earlier note of its letter and octave on its staff in the measure,
+   has an <accidental> element (R-786). A small scan of the text: parts, measures, <fifths>, and each <note> with its step, alter, octave and staff. */
+static void check_accidentals(const char *xml, const char *name, unsigned seed) {
+    int fifths = 0;
+    int seen[3][7][10];
+    memset(seen, 0x7f, sizeof seen); /* "none yet" */
+    size_t checked = 0;
+    for (const char *p = xml; (p = strchr(p, '<')) != NULL;) {
+        if (strncmp(p, "<part ", 6) == 0 || strncmp(p, "<part>", 6) == 0) {
+            fifths = 0;
+        } else if (strncmp(p, "<measure ", 9) == 0 || strncmp(p, "<measure>", 9) == 0) {
+            memset(seen, 0x7f, sizeof seen);
+        } else if (strncmp(p, "<fifths>", 8) == 0) {
+            fifths = atoi(p + 8);
+        } else if (strncmp(p, "<note>", 6) == 0 || strncmp(p, "<note ", 6) == 0) {
+            const char *end = strstr(p, "</note>");
+            assert(end);
+            char note[1024];
+            size_t length = (size_t)(end - p) < sizeof note - 1 ? (size_t)(end - p) : sizeof note - 1;
+            memcpy(note, p, length);
+            note[length] = '\0';
+            const char *step = strstr(note, "<step>");
+            if (step && !strstr(note, "<rest")) {
+                char letter = step[6];
+                const char *alter_text = strstr(note, "<alter>");
+                const char *octave_text = strstr(note, "<octave>");
+                const char *staff_text = strstr(note, "<staff>");
+                int alter = alter_text ? atoi(alter_text + 7) : 0;
+                int octave = octave_text ? atoi(octave_text + 8) : 4;
+                int staff = staff_text ? atoi(staff_text + 7) : 1;
+                assert(letter >= 'A' && letter <= 'G' && octave >= 0 && octave < 10 && staff >= 1 && staff <= 2);
+                int *before = &seen[staff][letter - 'A'][octave];
+                int expected = *before == 0x7f7f7f7f ? key_alter(fifths, letter) : *before;
+                if (alter != expected && !strstr(note, "<accidental")) {
+                    fprintf(stderr, "%s seed %u: %c%d has alter %d, expected %d, and no <accidental>\n", name, seed, letter, octave, alter, expected);
+                    assert(false);
+                }
+                *before = alter;
+                checked++;
+            }
+            p = end;
+        }
+        p++;
+    }
+    assert(checked > 0);
+}
+
 /* Composes one case on one seed; true when it composed as a blueprint (and every check held). */
 static bool compose(size_t which, bool period, unsigned seed) {
     cJSON *request = request_of(which, period, seed);
@@ -211,6 +334,7 @@ static bool compose(size_t which, bool period, unsigned seed) {
     assert(document && response.plan_json);
     const cJSON *theme_json = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(document, "themes"), 0);
     const cJSON *blueprint = cJSON_GetObjectItemCaseSensitive(theme_json, "blueprint");
+    PlanMeter request_meter = motive_meter(&MOTIVE_OF[which]);
     bool composed = cJSON_IsObject(blueprint);
     if (composed) {
         Where where = {name, seed};
@@ -224,16 +348,20 @@ static bool compose(size_t which, bool period, unsigned seed) {
             low = theme.notes[i].pitch < low ? theme.notes[i].pitch : low;
             high = theme.notes[i].pitch > high ? theme.notes[i].pitch : high;
         }
-        int motif_low = 127;
-        for (size_t i = 0; i < MOTIVE_OF[which].note_count; i++) {
-            int pitch = motive_pitch(&MOTIVE_OF[which], i);
-            motif_low = pitch < motif_low ? pitch : motif_low;
-        }
         const cJSON *climax = cJSON_GetObjectItemCaseSensitive(blueprint, "climax");
         long climax_bar = (long)cJSON_GetObjectItemCaseSensitive(climax, "bar")->valuedouble;
-        int allowed = 16 > high - motif_low ? 16 : high - motif_low;
-        if (high - low > allowed) { /* (b): the climax is the highest note */
-            fprintf(stderr, "%s seed %u: the melody spans %d, over %d\n", name, seed, high - low, allowed);
+        /* R-775: the melody spans at most 16 semitones, or 17 with a single top note; R-774: no leap over an octave. Counted, pinned in main. */
+        size_t tops = 0;
+        int widest = 0;
+        for (size_t i = 0; i < theme.note_count; i++) {
+            tops += theme.notes[i].pitch == high;
+            widest = i > 0 && abs(theme.notes[i].pitch - theme.notes[i - 1].pitch) > widest ? abs(theme.notes[i].pitch - theme.notes[i - 1].pitch) : widest;
+        }
+        counts.themes++;
+        counts.span_ok += high - low <= 16 || (high - low == 17 && tops == 1);
+        counts.leaps_ok += widest <= 12;
+        if (high - low > 24) { /* (b): the melody keeps to the range */
+            fprintf(stderr, "%s seed %u: the melody spans %d\n", name, seed, high - low);
             assert(false);
         }
         if (period ? climax_bar != 6 : (climax_bar != 5 && climax_bar != 6)) { /* (c) */
@@ -247,10 +375,27 @@ static bool compose(size_t which, bool period, unsigned seed) {
                 assert(false);
             }
         }
-        if (!period && same_rhythm(&theme, 4, 0)) { /* (e) */
-            fprintf(stderr, "%s seed %u: bar 4 has the rhythm of bar 0\n", name, seed);
+        if (!period) { /* (e) */
+            GrowBlueprintLine segment;
+            Rational cell;
+            bool has_segment = grow_blueprint_fragment_of(&request_meter, &MOTIVE_OF[which], &segment, &cell) > 0;
+            if (has_segment ? !bar_four_is_fragment(&theme) : same_rhythm(&theme, 4, 0)) {
+                fprintf(stderr, "%s seed %u: bar 4 is %s\n", name, seed, has_segment ? "not the motif's first half bar twice" : "the rhythm of bar 0");
+                assert(false);
+            }
+            counts.sentences++;
+            long repeats = 0;
+            for (size_t i = 1; i < theme.note_count; i++) {
+                repeats += theme.notes[i].onset / theme.bar == 5 && theme.notes[i - 1].onset / theme.bar == 5 && theme.notes[i].pitch == theme.notes[i - 1].pitch;
+            }
+            counts.repeats += repeats > 0;
+        }
+        if (colors_of(blueprint) < 2) { /* (f) */
+            fprintf(stderr, "%s seed %u: fewer than two colored chords or events\n", name, seed);
             assert(false);
         }
+        assert(response.musicxml);
+        check_accidentals(response.musicxml, name, seed); /* (g) */
         unsigned long theme_seed = (unsigned long)cJSON_GetObjectItemCaseSensitive(theme_json, "seed")->valuedouble;
         if (period && period_bar_is_contrast(which, theme_seed)) {
             Rational score = similarity(&theme, 2, 0);
@@ -303,6 +448,11 @@ int main(int argc, char **argv) {
                 assert(composed == 1);
             }
         }
+    }
+    if (!fast_run && !only && !seed_only) {
+        printf("themes %u: span ok %u, leaps ok %u, bar 5 repeats %u of %u sentences\n", counts.themes, counts.span_ok, counts.leaps_ok, counts.repeats,
+               counts.sentences);
+        assert(counts.span_ok >= SPAN_OK_MIN && counts.leaps_ok >= LEAPS_OK_MIN && counts.repeats <= REPEATS_MAX);
     }
     printf("test_blueprint_generator_sweep%s: ok\n", fast_run ? " fast" : "");
     return 0;
