@@ -95,7 +95,7 @@ static int step_from(const PitchSpelling *tonic, const PitchSpelling *note) {
  * the key. An applied chord is read as the V or vii of the temporary key its target stands on, when it is followed by its
  * target; followed by anything else it is not judged, as the analysis does not judge it. False when the voice breaks a rule.
  */
-static bool voice_resolves(const VoicingContext *context, size_t chord, const int from[VOICING_PARTS],
+static bool voice_resolves(const VoicingContext *context, unsigned waive, size_t chord, const int from[VOICING_PARTS],
                            const int to[VOICING_PARTS], size_t voice, const char **why) {
     const PhraseChord *before = &context->chord[chord - 1];
     const PhraseChord *after = &context->chord[chord];
@@ -149,13 +149,13 @@ static bool voice_resolves(const VoicingContext *context, size_t chord, const in
     if (!harmony_resolution_valid(&resolution)) {
         return true;
     }
-    if (!harmony_resolution_rule_holds(HARMONY_RESOLUTION_SEVENTH_RESOLVES_DOWN, &resolution)) {
+    if ((waive & (1u << VOICING_RULE_SEVENTH_RESOLVES)) == 0 && !harmony_resolution_rule_holds(HARMONY_RESOLUTION_SEVENTH_RESOLVES_DOWN, &resolution)) {
         if (why) {
             *why = "a chordal seventh that does not resolve";
         }
         return false;
     }
-    if (!harmony_resolution_rule_holds(HARMONY_RESOLUTION_LEADING_TONE_RESOLVES, &resolution)) {
+    if ((waive & (1u << VOICING_RULE_LEADING_TONE_RESOLVES)) == 0 && !harmony_resolution_rule_holds(HARMONY_RESOLUTION_LEADING_TONE_RESOLVES, &resolution)) {
         if (why) {
             *why = "a leading tone that does not resolve";
         }
@@ -164,8 +164,9 @@ static bool voice_resolves(const VoicingContext *context, size_t chord, const in
     return true;
 }
 
-bool voicing_connection_ok(const VoicingContext *context, size_t chord, const int from[VOICING_PARTS],
+bool voicing_connection_ok(const VoicingContext *context, const VoicingParams *params, size_t chord, const int from[VOICING_PARTS],
                            const int to[VOICING_PARTS], const char **why) {
+    unsigned waive = params ? params->waive : 0;
     if (chord == 0 || chord >= context->chord_count) {
         return false;
     }
@@ -175,13 +176,15 @@ bool voicing_connection_ok(const VoicingContext *context, size_t chord, const in
             if (!context->write_soprano && upper == VOICING_SOPRANO && lower == VOICING_BASS) {
                 continue;
             }
-            if (!pair_holds(context, chord, from, to, upper, lower, STANDARD_COUNTERPOINT_HARMONIC_RULE_PARALLEL_FIFTHS)) {
+            if ((waive & (1u << VOICING_RULE_PARALLEL_FIFTHS)) == 0 &&
+                !pair_holds(context, chord, from, to, upper, lower, STANDARD_COUNTERPOINT_HARMONIC_RULE_PARALLEL_FIFTHS)) {
                 if (why) {
                     *why = "parallel fifths";
                 }
                 return false;
             }
-            if (!pair_holds(context, chord, from, to, upper, lower, STANDARD_COUNTERPOINT_HARMONIC_RULE_PARALLEL_OCTAVES)) {
+            if ((waive & (1u << VOICING_RULE_PARALLEL_OCTAVES)) == 0 &&
+                !pair_holds(context, chord, from, to, upper, lower, STANDARD_COUNTERPOINT_HARMONIC_RULE_PARALLEL_OCTAVES)) {
                 if (why) {
                     *why = "parallel octaves";
                 }
@@ -190,7 +193,7 @@ bool voicing_connection_ok(const VoicingContext *context, size_t chord, const in
         }
     }
     /* Direct fifths and octaves in the outer voices can be avoided only when the soprano is the voicing's to write. */
-    if (context->write_soprano &&
+    if (context->write_soprano && (waive & (1u << VOICING_RULE_DIRECT_PERFECTS)) == 0 &&
         !pair_holds(context, chord, from, to, VOICING_SOPRANO, VOICING_BASS, STANDARD_COUNTERPOINT_HARMONIC_RULE_DIRECT_PERFECTS)) {
         if (why) {
             *why = "direct fifths or octaves in the outer voices";
@@ -199,7 +202,7 @@ bool voicing_connection_ok(const VoicingContext *context, size_t chord, const in
     }
     /* A written melody is not the voicing's to mend: what it does with a seventh or a leading tone is left to it. */
     for (size_t voice = context->write_soprano ? VOICING_SOPRANO : VOICING_ALTO; voice < VOICING_PARTS; voice++) {
-        if (!voice_resolves(context, chord, from, to, voice, why)) {
+        if (!voice_resolves(context, waive, chord, from, to, voice, why)) {
             return false;
         }
     }
@@ -227,7 +230,7 @@ bool voicing_connection_smooth(const int from[VOICING_PARTS], const int to[VOICI
 
 /* ------------------------------------------------------------ judging */
 
-void voicing_judge(const VoicingContext *context, const VoicingCandidate *candidate, VoicingVerdict *verdict) {
+void voicing_judge(const VoicingContext *context, const VoicingCandidate *candidate, const VoicingParams *params, VoicingVerdict *verdict) {
     memset(verdict, 0, sizeof(*verdict));
     if (candidate->chord_count != context->chord_count) {
         verdict->hard = "not a voicing of every chord";
@@ -247,7 +250,7 @@ void voicing_judge(const VoicingContext *context, const VoicingCandidate *candid
         }
     }
     for (size_t i = 1; i < context->chord_count && !verdict->hard; i++) {
-        if (!voicing_connection_ok(context, i, candidate->pitch[i - 1], candidate->pitch[i], &verdict->hard)) {
+        if (!voicing_connection_ok(context, params, i, candidate->pitch[i - 1], candidate->pitch[i], &verdict->hard)) {
             if (!verdict->hard) {
                 verdict->hard = "a connection standard-counterpoint refuses";
             }
@@ -274,7 +277,7 @@ bool voicing_checker(const Plan *plan, FillTarget target, const FillOperator *op
     memset(out, 0, sizeof(*out));
     out->score_denominator = 1;
     if (ok) {
-        voicing_judge(read, voicing, &verdict);
+        voicing_judge(read, voicing, composer_context_params(operator_->context), &verdict);
         out->hard_violation = verdict.hard != NULL;
         if (verdict.hard) {
             snprintf(out->reason, sizeof(out->reason), "%s", verdict.hard);

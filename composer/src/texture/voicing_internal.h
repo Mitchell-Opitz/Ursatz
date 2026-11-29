@@ -99,9 +99,10 @@ bool voicing_options(const VoicingContext *context, size_t chord, VoicingOption 
 /*
  * Whether the connection of chord - 1 to chord is allowed: no parallel fifths or octaves between any pair of voices,
  * no direct fifths or octaves between the outer two when the soprano is written, and each of the upper three voices
- * resolves a chordal seventh and the leading tone of a V. why names the rule broken when it is not (NULL to not ask).
+ * resolves a chordal seventh and the leading tone of a V. why names the rule broken when it is not (NULL to not ask). The checks
+ * params->waive names (NULL: none) are not made.
  */
-bool voicing_connection_ok(const VoicingContext *context, size_t chord, const int from[VOICING_PARTS],
+bool voicing_connection_ok(const VoicingContext *context, const VoicingParams *params, size_t chord, const int from[VOICING_PARTS],
                            const int to[VOICING_PARTS], const char **why);
 
 /* The semitones the upper three voices move from one voicing to the next, and the cost of the leaps among them. */
@@ -117,14 +118,14 @@ typedef struct {
     unsigned total;
 } VoicingVerdict;
 
-void voicing_judge(const VoicingContext *context, const VoicingCandidate *candidate, VoicingVerdict *verdict);
+void voicing_judge(const VoicingContext *context, const VoicingCandidate *candidate, const VoicingParams *params, VoicingVerdict *verdict);
 
 /*
  * Proposes up to wanted complete voicings of all the chords, cheapest first, as VoicingCandidate payloads in out, which
  * the caller frees; *count is how many. None when a chord cannot be voiced or no path joins the chords. Ties in cost
  * are ordered by rng. False only on allocation failure. wanted is at most the size of out.
  */
-bool voicing_search(const VoicingContext *context, FillRng *rng, size_t wanted, size_t beam, VoicingCandidate **out,
+bool voicing_search(const VoicingContext *context, const VoicingParams *params, FillRng *rng, size_t wanted, size_t beam, VoicingCandidate **out,
                     size_t *count);
 
 #endif
