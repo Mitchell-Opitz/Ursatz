@@ -48,3 +48,16 @@ Each theme of the response has `blueprint`, in the form a request's `blueprint` 
 | `motifs/motive-d-minor-arpeggio` (minor, 4/4) | 10 of 10 | 10 of 10 |
 
 In every composed theme the fixed items of the echoed blueprint hold, the range, climax, half-note and rhythm checks pass. Gate 3 is a `Listen Ursatz` round after the pull request merges.
+
+## Measured (P69d, gate 2)
+
+The same sweep with P69d's clauses ([testing/theme-quality.md](testing/theme-quality.md#the-blueprint-generator-sweep-p69c-gate-2-of-r-757)), 80 themes, default weights; before the phase (at `04f269d`) and now:
+
+| Measure | Before | Now | Pinned |
+|---|---|---|---|
+| Composed (each case, of 10) | 10 | 10 | at least 8 |
+| Themes holding R-775's span (16, or 17 with one top note) | 48 | 78 | at least 72 |
+| Themes with no leap over an octave | 80 | 80 | at least 72 |
+| Themes with two colored chords or events | 23 | 80 | all |
+| Sentences with a pitch repeated in bar 5 | 29 of 40 | 2 of 40 | at most 9 |
+| 4/4 and 6/8 sentences whose bar 4 is the motif's first half bar twice | 0 | 30 of 30 | all |
