@@ -1,7 +1,7 @@
 {
   "format": "ursatz-plan",
   "format_version": 6,
-  "next_note_id": 83,
+  "next_note_id": 111,
   "metadata": {
     "producer": "ursatz-composer",
     "producer_version": "",
@@ -170,7 +170,7 @@
           "den": 1
         }
       },
-      "label": "VI",
+      "label": "VIadd9",
       "composer": {
         "id": 11,
         "owner": 2,
@@ -179,7 +179,7 @@
         "state": "given",
         "constraints": [],
         "payload": {
-          "roman_numeral": "VI",
+          "roman_numeral": "VIadd9",
           "function": "predominant"
         }
       }
@@ -194,7 +194,7 @@
           "den": 1
         }
       },
-      "label": "iv",
+      "label": "ivadd9",
       "composer": {
         "id": 12,
         "owner": 2,
@@ -203,7 +203,7 @@
         "state": "given",
         "constraints": [],
         "payload": {
-          "roman_numeral": "iv",
+          "roman_numeral": "ivadd9",
           "function": "predominant"
         }
       }
@@ -1060,7 +1060,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 48,
+              "id": 76,
               "source": 1,
               "operation": "motive"
             }, {
@@ -1073,7 +1073,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 49,
+              "id": 77,
               "source": 2,
               "operation": "motive"
             }, {
@@ -1086,7 +1086,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 50,
+              "id": 78,
               "source": 3,
               "operation": "motive"
             }, {
@@ -1099,7 +1099,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 51,
+              "id": 79,
               "source": 4,
               "operation": "motive"
             }, {
@@ -1112,7 +1112,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 52
+              "id": 80
             }, {
               "midi_pitch": 67,
               "offset": {
@@ -1123,7 +1123,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 53
+              "id": 81
             }, {
               "midi_pitch": 65,
               "offset": {
@@ -1134,7 +1134,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 54
+              "id": 82
             }, {
               "midi_pitch": 65,
               "offset": {
@@ -1145,7 +1145,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 55
+              "id": 83
             }]
         }
       }
@@ -1183,8 +1183,8 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 56,
-              "source": 48,
+              "id": 84,
+              "source": 76,
               "operation": "motive"
             }, {
               "midi_pitch": 65,
@@ -1196,8 +1196,8 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 57,
-              "source": 49,
+              "id": 85,
+              "source": 77,
               "operation": "motive"
             }, {
               "midi_pitch": 69,
@@ -1209,8 +1209,8 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 58,
-              "source": 50,
+              "id": 86,
+              "source": 78,
               "operation": "motive"
             }, {
               "midi_pitch": 73,
@@ -1222,8 +1222,8 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 59,
-              "source": 51,
+              "id": 87,
+              "source": 79,
               "operation": "motive"
             }, {
               "midi_pitch": 69,
@@ -1235,8 +1235,8 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 60,
-              "source": 52,
+              "id": 88,
+              "source": 80,
               "operation": "motive"
             }, {
               "midi_pitch": 67,
@@ -1248,8 +1248,8 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 61,
-              "source": 53,
+              "id": 89,
+              "source": 81,
               "operation": "motive"
             }, {
               "midi_pitch": 65,
@@ -1261,8 +1261,8 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 62,
-              "source": 54,
+              "id": 90,
+              "source": 82,
               "operation": "motive"
             }, {
               "midi_pitch": 65,
@@ -1274,8 +1274,8 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 63,
-              "source": 55,
+              "id": 91,
+              "source": 83,
               "operation": "motive"
             }]
         }
@@ -1314,7 +1314,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 64
+              "id": 92
             }, {
               "midi_pitch": 64,
               "offset": {
@@ -1325,7 +1325,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 65
+              "id": 93
             }, {
               "midi_pitch": 62,
               "offset": {
@@ -1336,7 +1336,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 66
+              "id": 94
             }, {
               "midi_pitch": 62,
               "offset": {
@@ -1347,7 +1347,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 67
+              "id": 95
             }, {
               "midi_pitch": 64,
               "offset": {
@@ -1358,7 +1358,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 68
+              "id": 96
             }, {
               "midi_pitch": 65,
               "offset": {
@@ -1369,7 +1369,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 69
+              "id": 97
             }]
         }
       }
@@ -1398,7 +1398,7 @@
           }],
         "payload": {
           "notes": [{
-              "midi_pitch": 67,
+              "midi_pitch": 62,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1407,9 +1407,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 70
+              "id": 98
             }, {
-              "midi_pitch": 65,
+              "midi_pitch": 64,
               "offset": {
                 "num": 1,
                 "den": 8
@@ -1418,9 +1418,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 71
+              "id": 99
             }, {
-              "midi_pitch": 67,
+              "midi_pitch": 62,
               "offset": {
                 "num": 1,
                 "den": 4
@@ -1429,9 +1429,9 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 72
+              "id": 100
             }, {
-              "midi_pitch": 67,
+              "midi_pitch": 62,
               "offset": {
                 "num": 1,
                 "den": 2
@@ -1440,9 +1440,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 73
+              "id": 101
             }, {
-              "midi_pitch": 69,
+              "midi_pitch": 64,
               "offset": {
                 "num": 5,
                 "den": 8
@@ -1451,9 +1451,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 74
+              "id": 102
             }, {
-              "midi_pitch": 67,
+              "midi_pitch": 62,
               "offset": {
                 "num": 3,
                 "den": 4
@@ -1462,7 +1462,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 75
+              "id": 103
             }]
         }
       }
@@ -1507,7 +1507,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 76
+              "id": 104
             }, {
               "midi_pitch": 64,
               "offset": {
@@ -1518,7 +1518,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 77
+              "id": 105
             }, {
               "midi_pitch": 67,
               "offset": {
@@ -1529,7 +1529,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 78
+              "id": 106
             }, {
               "midi_pitch": 79,
               "offset": {
@@ -1540,7 +1540,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 79
+              "id": 107
             }, {
               "midi_pitch": 77,
               "offset": {
@@ -1551,7 +1551,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 80
+              "id": 108
             }, {
               "midi_pitch": 76,
               "offset": {
@@ -1562,7 +1562,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 81
+              "id": 109
             }, {
               "midi_pitch": 74,
               "offset": {
@@ -1573,7 +1573,7 @@
                 "num": 3,
                 "den": 4
               },
-              "id": 82
+              "id": 110
             }]
         }
       }
