@@ -447,13 +447,6 @@
                     "V"
                   ],
                   "type": "omt.vocabulary.cadential"
-                },
-                {
-                  "chords": [
-                    "VII",
-                    "V"
-                  ],
-                  "type": "omt.vocabulary.cadential"
                 }
               ],
               "sounds": [
