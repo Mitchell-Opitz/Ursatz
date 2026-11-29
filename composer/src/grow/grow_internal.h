@@ -715,6 +715,7 @@ typedef enum {
     GROW_JOB_SYNCOPATED,
     GROW_JOB_LIQUIDATION, /* the rhythm of the bar before */
     GROW_JOB_CADENCE,
+    GROW_JOB_FRAGMENT,    /* the basic idea's first half bar, then again one cell later (R-782) */
     GROW_JOB_ENTRY        /* the rhythm of the K11 entry the job names by its id */
 } GrowJob;
 
@@ -811,6 +812,11 @@ size_t grow_blueprint_cells(const KnowledgeSnapshot *knowledge, const PlanMeter 
 /* The rhythm of a K11 cell as a bar's line; false when it does not read as a bar of the meter (grow_blueprint.c). */
 bool grow_blueprint_cell_line(const PatternEntry *entry, const KnowledgeSnapshot *knowledge, const PlanMeter *meter, Rational bar_length,
                               GrowBlueprintLine *out);
+
+/* The fragment job's segment (R-782): the notes of `basic` (a bar's line) that start before the end of the bar's first harmony cell, into
+   `segment`, and the cell's length. False when the meter has one cell a bar, no note starts in the cell or a note ends after it. */
+bool grow_blueprint_fragment_segment(const PlanMeter *meter, Rational bar_length, const GrowBlueprintLine *basic, GrowBlueprintLine *segment,
+                                     Rational *cell);
 
 /*
  * The blueprint the Composer writes itself from a motif (R-751, grow_blueprint_generate.c, docs/blueprint-generator.md): an 8-bar sentence
