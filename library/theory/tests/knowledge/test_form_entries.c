@@ -122,6 +122,11 @@ static void test_expectations(void) {
     const ThemeTypeExpect *sequence = &sentence->ideas[2].expect;
     assert(strcmp(sequence->harmony[2].chords[0], "VI II@2") == 0 && strcmp(sequence->harmony[2].type->code, "sequence") == 0);
     assert(period->ideas[2].expect.harmony_count == 1 && period->ideas[2].expect.harmony[0].restate);
+    /* The period's contrasting idea (R-785) has no VII to V: the chord a seventh above the tonic is no step toward a half cadence. */
+    assert(strcmp(period->ideas[1].name, "contrasting idea") == 0 && period->ideas[1].expect.harmony_count == 3);
+    for (size_t k = 0; k < period->ideas[1].expect.harmony_count; k++) {
+        assert(strncmp(period->ideas[1].expect.harmony[k].chords[0], "VII", 3) != 0);
+    }
     for (const ThemeType *type = sentence; type != NULL; type = type == sentence ? period : NULL) {
         for (size_t i = 0; i < type->idea_count; i++) {
             const ThemeTypeExpect *expect = &type->ideas[i].expect;
