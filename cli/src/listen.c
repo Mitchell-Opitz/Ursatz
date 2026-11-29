@@ -654,9 +654,10 @@ static cJSON *theme_request_from_motive(const Options *options, const cJSON *doc
     return request;
 }
 
-/* A hash of the melody of a theme's plan: the start of each span of the melody lane's voice 0 and each note's offset, duration and pitch, as the plan
-   writes them. Two themes with the same hash have the same melody notes. */
-static uint64_t melody_hash(const char *plan_json) {
+/* A hash of the melody of a theme's plan: the start of each span of the melody lane's voice 0 that begins inside the theme (the plan goes on with the
+   forms built from it) and each note's offset, duration and pitch, as the plan writes them. Two themes with the same hash have the same melody notes.
+   `whole_notes` is the theme's length in whole notes. */
+static uint64_t melody_hash(const char *plan_json, double whole_notes) {
     uint64_t hash = 14695981039346656037ULL;
     cJSON *plan = plan_json ? cJSON_Parse(plan_json) : NULL;
     const cJSON *span = NULL;
@@ -668,6 +669,11 @@ static uint64_t melody_hash(const char *plan_json) {
             continue;
         }
         const cJSON *parts[1] = {cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(span, "span"), "start")};
+        const cJSON *num = cJSON_GetObjectItemCaseSensitive(parts[0], "num");
+        const cJSON *den = cJSON_GetObjectItemCaseSensitive(parts[0], "den");
+        if (!cJSON_IsNumber(num) || !cJSON_IsNumber(den) || den->valuedouble <= 0 || num->valuedouble / den->valuedouble >= whole_notes - 1e-9) {
+            continue;
+        }
         const cJSON *note = NULL;
         char *text = parts[0] ? cJSON_PrintUnformatted(parts[0]) : NULL;
         for (const char *at = text; at && *at; at++) {
@@ -751,8 +757,16 @@ static int make_theme(const Options *options, unsigned long index, unsigned long
         sample->composed = true;
         sample->composed_seed = (unsigned long)composed_at->valuedouble;
     }
+    const cJSON *bars = cJSON_GetObjectItemCaseSensitive(document, "bars");
+    const cJSON *meter = cJSON_GetObjectItemCaseSensitive(document, "meter");
+    unsigned beats = 4;
+    unsigned unit = 4;
+    if (cJSON_IsString(meter)) {
+        sscanf(meter->valuestring, "%u/%u", &beats, &unit);
+    }
+    double whole_notes = (cJSON_IsNumber(bars) ? bars->valuedouble : 8) * beats / (unit > 0 ? unit : 4);
     cJSON_Delete(document);
-    uint64_t hash = melody_hash(response.plan_json);
+    uint64_t hash = melody_hash(response.plan_json, whole_notes);
     for (size_t k = 0; k < melodies->count; k++) {
         if (melodies->hash[k] == hash) {
             snprintf(sample->status, sizeof sample->status, "repeat: sample %lu", melodies->sample[k]);
