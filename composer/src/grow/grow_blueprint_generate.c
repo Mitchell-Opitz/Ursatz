@@ -206,11 +206,12 @@ typedef struct {
 } Bass;
 
 /* The chords of a text in order, their basses. False for a text the own-harmony syntax does not read. */
-static bool basses_of(const char *text, const PlanMeter *meter, const SpelledKey *key, Bass *out, size_t capacity, size_t *count) {
+static bool basses_of(const KnowledgeSnapshot *knowledge, const char *text, const PlanMeter *meter, const SpelledKey *key, Bass *out, size_t capacity,
+                      size_t *count) {
     MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
     size_t chord_count = 0;
     MotiveError detail;
-    if (motive_harmony_parse(text, meter, chords, &chord_count, &detail) != MOTIVE_OK) {
+    if (motive_harmony_parse_in(knowledge, text, meter, chords, &chord_count, &detail) != MOTIVE_OK) {
         return false;
     }
     for (size_t i = 0; i < chord_count && *count < capacity; i++) {
@@ -247,11 +248,11 @@ static bool bass_clash(const Bass *a, const Bass *b) {
 }
 
 /* Whether the texts of the 8 bars, in order, have no clash between neighbouring basses. */
-static bool basses_fit(char texts[][GROW_BLUEPRINT_TEXT], const PlanMeter *meter, const SpelledKey *key) {
+static bool basses_fit(const KnowledgeSnapshot *knowledge, char texts[][GROW_BLUEPRINT_TEXT], const PlanMeter *meter, const SpelledKey *key) {
     Bass basses[GEN_BARS * 8];
     size_t count = 0;
     for (size_t bar = 0; bar < GEN_BARS; bar++) {
-        if (texts[bar][0] && !basses_of(texts[bar], meter, key, basses, sizeof basses / sizeof basses[0], &count)) {
+        if (texts[bar][0] && !basses_of(knowledge, texts[bar], meter, key, basses, sizeof basses / sizeof basses[0], &count)) {
             return false;
         }
     }
@@ -309,7 +310,7 @@ static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, 
                 snprintf(texts[layout->first[i] + unit], GROW_BLUEPRINT_TEXT, "%s", text);
             }
         }
-        if (basses_fit(texts, &request->meter, &request->key)) {
+        if (basses_fit(request->knowledge, texts, &request->meter, &request->key)) {
             for (size_t bar = 0; bar < GEN_BARS; bar++) {
                 snprintf(out->bars[bar].chords, GROW_BLUEPRINT_TEXT, "%s", texts[bar]);
             }
@@ -594,7 +595,7 @@ typedef struct {
 static size_t read_chords(const Reading *reading, const char *text, MotiveSketchChord *out) {
     size_t count = 0;
     MotiveError detail;
-    if (motive_harmony_parse(text, &reading->request->meter, out, &count, &detail) != MOTIVE_OK) {
+    if (motive_harmony_parse_in(reading->request->knowledge, text, &reading->request->meter, out, &count, &detail) != MOTIVE_OK) {
         return 0;
     }
     return count;
