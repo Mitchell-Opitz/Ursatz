@@ -88,6 +88,10 @@ A theme request names an entry by its id in `accompaniment.pattern` ([theme-requ
 cell, or an entry that is not written in the theme's meter is refused. The vocabulary's `accompaniment_patterns` lists the ids. An entry
 that the snapshot does not hold, or that is a rhythm cell, in a plan leaves its target open (the operator does not apply).
 
+### Extracted patterns in a theme
+
+A pattern read out of a piece (`ursatz extract`, [extract.md](../../cli/docs/extract.md); the Analyzer's [extraction](../../analyzer/docs/extract.md)) is an accompaniment entry of hers, `user.pattern.<name>`, with role steps and a layer; kept in the data folder it is named by `accompaniment.pattern` of a theme request like any entry. Two are pinned (`composer/tests/fixtures/patterns`, `test_extracted_accompaniment`): John Field's Nocturne 1 left hand (`user.pattern.field-1-left-hand`: root, third, fifth and the root again an octave up, as the 6/8 row of its 12/8 bars, layer `arpeggio`) under a 6/8 theme on a blueprint-strategy motif, and the bass of `ref-1-megaman` (`user.pattern.megaman-bass`: the root, then the root an octave up on the off-beat eighth, layer `bass`) under the u51 theme; each composes on seeds 1 to 5 of 5.
+
 ### Chords of any length in beats
 
 Each chord is cut into beats from its own start, the last cut at the chord's end, so a chord of 3 beats, or of 1,

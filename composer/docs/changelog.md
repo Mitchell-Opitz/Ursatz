@@ -4,7 +4,7 @@ The Composer versions and what each changed. Back to the [docs index](README.md)
 
 ## Unreleased (phase P73)
 
-API 4.12 (R-789, R-792, P73 B1 to B5): a theme request's later attempts draw their seeds from the request's seed by hash (`api_seed_attempt`), so neighbouring seeds no longer compose the same theme; a theme names the seed it composed at, and a request at that seed composes it. The blueprint generator's draws depend on the motif as well as the seed. The random motive's `avoid` takes up to 256 motives (was 64; refused at `/avoid` above that). `ursatz listen` records `composed_seed`, skips a theme whose melody an earlier sample has, and takes `--heard <file>`.
+API 4.12 (R-789, R-792, R-793, P73): a theme request's later attempts draw their seeds from the request's seed by hash, so neighbouring seeds no longer compose the same theme; a theme names the seed it composed at, and a request at that seed composes it. The blueprint generator draws from the motif as well as the seed and writes fragment anchors only as figures (the sweep's 80 themes are all different, 53 compose at their own seed). The random motive's `avoid` takes up to 256 motives. An accompaniment pattern step may name a chord role (`{"role", "octave", "or"}`), an entry its `layer` (the register) and `character`; a note outside its beat's window folds to its `or` roles or rests. The preferences take a `texture` group, `waive` (the voicing checks). `ursatz listen` records `composed_seed`, skips a repeated melody and takes `--heard`; `ursatz extract`, `knowledge.extract`, `knowledge.patterns` and the Patterns page make patterns from a piece.
 
 ## Unreleased (phase P69d)
 
