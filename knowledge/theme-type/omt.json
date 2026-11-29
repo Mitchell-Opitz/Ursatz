@@ -86,13 +86,6 @@
                 {
                   "restate": true,
                   "type": "omt.vocabulary.prolongational"
-                },
-                {
-                  "chords": [
-                    "V7",
-                    "I"
-                  ],
-                  "type": "omt.vocabulary.prolongational"
                 }
               ],
               "sounds": [

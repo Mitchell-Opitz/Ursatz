@@ -109,7 +109,7 @@ static void test_expectations(void) {
     assert(strcmp(sentence->ideas[2].name, "fragment 1") == 0 && sequential->job_count == 1);
     assert(sequential->jobs[0] == (THEME_JOB_RUNNING | THEME_JOB_SYNCOPATED | THEME_JOB_VARIANT | THEME_JOB_CONTRAST | THEME_JOB_FRAGMENT));
     const ThemeTypeExpect *repetition = &sentence->ideas[1].expect;
-    assert(repetition->harmony_count == 2 && repetition->harmony[0].restate && !repetition->harmony[1].restate);
+    assert(repetition->harmony_count == 1 && repetition->harmony[0].restate);
     assert(repetition->harmony[0].chord_count == 0 && repetition->job_count == 0);
     const ThemeTypeExpect *basic = &sentence->ideas[0].expect;
     assert(basic->job_count == 2 && basic->harmony_count == 4 && basic->climax == 0);
