@@ -703,6 +703,7 @@ struct cJSON;
 #define GROW_BLUEPRINT_EVENTS 4
 #define GROW_BLUEPRINT_INNER 8
 #define GROW_BLUEPRINT_TEXT 96
+#define GROW_BLUEPRINT_SOURCE 64
 
 /* The job of a bar's rhythm (K11, R-745): a cell of the meter tagged with the job, a relation to another bar, or one named entry. */
 typedef enum {
@@ -787,11 +788,14 @@ GrowResult grow_blueprint_give_voices(Plan *plan, NodeId theme, const GrowBluepr
  * bar order, then the basic motive. rhythm[bar] is the bar's rhythm where it is known before the stages run (its melody, its
  * rhythm, its job's, or the basic idea's bar at its place when its idea restates the basic motive), known[bar] says so. basic is the
  * basic motive: slots.basic's, else the basic idea's melody as a full motive, else drawn from its bars' rhythm, chords, anchors and
- * events (composer_blueprint_motive). idea[k] is the rhythm-only motive of an idea after the basic idea whose bars give rhythms.
+ * events (composer_blueprint_motive). idea[k] is the rhythm-only motive of an idea after the basic idea whose bars give rhythms. source[bar] is the
+ * text of where the bar's rhythm comes from (R-783): `motif`, `restate`, `variant:<bar>`, `contrast`, `fragment:<bar>`, `liquidation:<bar>`,
+ * `cell:<K11 id>`, `given` for a melody or rhythm the blueprint gives, `open` for a bar with none.
  */
 typedef struct GrowBlueprintDraw {
     GrowBlueprintLine rhythm[GROW_BLUEPRINT_BARS];
     bool known[GROW_BLUEPRINT_BARS];
+    char source[GROW_BLUEPRINT_BARS][GROW_BLUEPRINT_SOURCE]; /* where each bar's rhythm comes from (R-783): "motif", "restate", "variant:<bar>", ... */
     Motive basic;
     bool has_idea[GROW_IDEA_COUNT];
     Motive idea[GROW_IDEA_COUNT];

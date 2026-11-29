@@ -822,6 +822,7 @@ static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, 
         if (!grow_blueprint_cell_line(this->job_entry, request->knowledge, &request->meter, bar_length, &out->rhythm[bar])) {
             return refuse(refusal, GROW_ERR_BAD_REQUEST, path, "bar %zu: the rhythm %s is not a bar of %s", bar, this->job_entry->id, meter);
         }
+        snprintf(out->source[bar], sizeof(out->source[bar]), "cell:%s", this->job_entry->id);
         return GROW_OK;
     case GROW_JOB_RUNNING:
     case GROW_JOB_LONG:
@@ -835,6 +836,7 @@ static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, 
         if (!grow_blueprint_cell_line(cell, request->knowledge, &request->meter, bar_length, &out->rhythm[bar])) {
             return refuse(refusal, GROW_ERR_BAD_REQUEST, path, "bar %zu: the rhythm %s is not a bar of %s", bar, cell->id, meter);
         }
+        snprintf(out->source[bar], sizeof(out->source[bar]), "cell:%s", cell->id);
         return GROW_OK;
     }
     case GROW_JOB_FRAGMENT: {
@@ -847,6 +849,7 @@ static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, 
         if (!grow_blueprint_fragment_segment(&request->meter, bar_length, &out->rhythm[basic], &segment, &cell)) {
             return refuse(refusal, GROW_ERR_BAD_REQUEST, path, "bar %zu: fragment takes the basic idea's first half bar, and its notes cross it", bar);
         }
+        snprintf(out->source[bar], sizeof(out->source[bar]), "fragment:%zu", basic);
         out->rhythm[bar].count = 0;
         for (size_t statement = 0; statement < 2; statement++) {
             Rational shift = {0, 1};
@@ -869,6 +872,7 @@ static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, 
                           bar, bar > 0 ? bar - 1 : 0);
         }
         out->rhythm[bar] = out->rhythm[bar - 1];
+        snprintf(out->source[bar], sizeof(out->source[bar]), "liquidation:%zu", bar - 1);
         return GROW_OK;
     case GROW_JOB_MOTIF:
     case GROW_JOB_VARIANT:
@@ -882,9 +886,11 @@ static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, 
         const GrowBlueprintLine *motif = &out->rhythm[basic];
         if (this->job == GROW_JOB_MOTIF) {
             out->rhythm[bar] = *motif;
+            snprintf(out->source[bar], sizeof(out->source[bar]), "motif");
             return GROW_OK;
         }
         if (this->job == GROW_JOB_VARIANT) {
+            snprintf(out->source[bar], sizeof(out->source[bar]), "variant:%zu", basic);
             /* A variant that joins two quarters can leave a half note beside another half note (inside the bar, or after a bar that ends
                with one): drawn again, up to VARIANT_TRIES times, then kept. */
             bool ends_half = bar > 0 && out->known[bar - 1] && out->rhythm[bar - 1].count > 0 &&
@@ -903,6 +909,7 @@ static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, 
                                       &out->rhythm[bar].count)) {
             return refuse(refusal, GROW_ERR_BAD_REQUEST, path, "no contrast rhythm in %s", meter);
         }
+        snprintf(out->source[bar], sizeof(out->source[bar]), "contrast");
         return GROW_OK;
     }
     case GROW_JOB_NONE:
@@ -1064,16 +1071,21 @@ GrowResult grow_blueprint_draw(const GrowRequest *request, GrowBlueprintDraw *ou
     size_t basic_first = places.first[GROW_PLACE_BASIC];
     size_t basic_count = places.count[GROW_PLACE_BASIC];
     bool slot = request->motive && request->motive->note_count > 0;
+    for (size_t bar = 0; bar < GROW_BLUEPRINT_BARS; bar++) {
+        snprintf(out->source[bar], sizeof(out->source[bar]), "open");
+    }
     for (size_t bar = 0; bar < blueprint->bar_count; bar++) {
         const GrowBlueprintBar *this = &blueprint->bars[bar];
         if (this->has_melody || this->has_rhythm) {
             out->rhythm[bar] = this->has_melody ? this->melody : this->rhythm;
             out->known[bar] = true;
+            snprintf(out->source[bar], sizeof(out->source[bar]), "given");
         }
     }
     for (size_t bar = basic_first; slot && bar < basic_first + basic_count; bar++) {
         motive_bar(request->motive, bar - basic_first, bar_length, &out->rhythm[bar]);
         out->known[bar] = true;
+        snprintf(out->source[bar], sizeof(out->source[bar]), "motif");
     }
     /* The jobs, in bar order: a bar of an idea that restates the basic motive takes the basic idea's bar at its place first. */
     for (size_t bar = 0; bar < blueprint->bar_count; bar++) {
@@ -1084,6 +1096,7 @@ GrowResult grow_blueprint_draw(const GrowRequest *request, GrowBlueprintDraw *ou
             if (basic < basic_first + basic_count && out->known[basic]) {
                 out->rhythm[bar] = out->rhythm[basic];
                 out->known[bar] = true;
+                snprintf(out->source[bar], sizeof(out->source[bar]), "restate");
             }
         }
         if (this->job != GROW_JOB_NONE) {
