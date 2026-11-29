@@ -274,6 +274,9 @@ ursatz_test(test_accompaniment_patterns_smoke_b TARGET test_accompaniment_patter
 ursatz_test(test_accompaniment_planed TARGET test_accompaniment_patterns ARGS planed)
 
 ursatz_test(test_voicing LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src)
+# Extracted accompaniments under themes (P73 B10, R-793): the Field left hand and the Mega Man bass as accompaniment entries; 10 composes. Slow.
+ursatz_test(test_extracted_accompaniment LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures" LABELS slow)
 # texture.waive (P73 B9): the voicing checks that can be skipped; nothing waived voices as before.
 ursatz_test(test_voicing_waive LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src)
 

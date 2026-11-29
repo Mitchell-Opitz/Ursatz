@@ -1,0 +1,35 @@
+{
+  "content": {
+    "steps": [{
+        "role": "root",
+        "octave": 0
+      }, {
+        "role": "root",
+        "octave": 1
+      }],
+    "by_meter": {
+      "4/4": [{
+          "role": "root",
+          "octave": 0
+        }, {
+          "role": "root",
+          "octave": 1
+        }]
+    },
+    "grid": "eighth",
+    "compound": false,
+    "layer": "bass"
+  },
+  "id": "user.pattern.megaman-bass",
+  "kind": "pattern",
+  "subtype": "accompaniment",
+  "name": "megaman-bass",
+  "citations": [{
+      "source": "michelle",
+      "chapter": "Extracted patterns",
+      "section": "ref-1-megaman.mid",
+      "note": "bars 1 to 4, part 1, all staves"
+    }],
+  "status": "active",
+  "version": 1
+}

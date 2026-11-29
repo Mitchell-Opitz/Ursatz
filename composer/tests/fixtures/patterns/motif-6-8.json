@@ -1,0 +1,582 @@
+{
+ "motive": {
+  "meter": {
+   "beats_per_bar": 6,
+   "beat_unit": 8,
+   "bars_per_hyperbar": 0
+  },
+  "key": {
+   "tonic_pitch_class": 0,
+   "material": "omt.material.major"
+  },
+  "notes": [
+   {
+    "midi_pitch": 74,
+    "offset": {
+     "num": 0,
+     "den": 1
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    }
+   },
+   {
+    "midi_pitch": 72,
+    "offset": {
+     "num": 1,
+     "den": 8
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    }
+   },
+   {
+    "midi_pitch": 76,
+    "offset": {
+     "num": 1,
+     "den": 4
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    }
+   },
+   {
+    "midi_pitch": 72,
+    "offset": {
+     "num": 3,
+     "den": 8
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    }
+   },
+   {
+    "midi_pitch": 76,
+    "offset": {
+     "num": 1,
+     "den": 2
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    }
+   },
+   {
+    "midi_pitch": 72,
+    "offset": {
+     "num": 5,
+     "den": 8
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    }
+   },
+   {
+    "midi_pitch": 69,
+    "offset": {
+     "num": 3,
+     "den": 4
+    },
+    "duration": {
+     "num": 1,
+     "den": 4
+    }
+   },
+   {
+    "midi_pitch": 72,
+    "offset": {
+     "num": 1,
+     "den": 1
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    }
+   },
+   {
+    "midi_pitch": 71,
+    "offset": {
+     "num": 9,
+     "den": 8
+    },
+    "duration": {
+     "num": 3,
+     "den": 8
+    }
+   }
+  ],
+  "harmony": "I IV@6 V@9"
+ },
+ "analysis": {
+  "form": "full",
+  "pickup": "0",
+  "notes_text": "D5:e C5:e E5:e C5:e E5:e C5:e A4:q C5:e B4:q.",
+  "degrees_text": "2':e 1':e 3':e 1':e 3':e 1':e 6:q 1':e 7:q.",
+  "harmony_text": "I IV@6 V@9",
+  "note_count": 9,
+  "length": {
+   "num": 3,
+   "den": 2
+  },
+  "bars": {
+   "num": 2,
+   "den": 1
+  },
+  "key": {
+   "tonic_pitch_class": 0,
+   "material": "omt.material.major",
+   "source": "given"
+  },
+  "intervals": [
+   {
+    "semitones": -2,
+    "steps": -1
+   },
+   {
+    "semitones": 4,
+    "steps": 2
+   },
+   {
+    "semitones": -4,
+    "steps": -2
+   },
+   {
+    "semitones": 4,
+    "steps": 2
+   },
+   {
+    "semitones": -4,
+    "steps": -2
+   },
+   {
+    "semitones": -3,
+    "steps": -2
+   },
+   {
+    "semitones": 3,
+    "steps": 2
+   },
+   {
+    "semitones": -1,
+    "steps": -1
+   }
+  ],
+  "contour": {
+   "shape": "wave",
+   "directions": [
+    "down",
+    "up",
+    "down",
+    "up",
+    "down",
+    "down",
+    "up",
+    "down"
+   ]
+  },
+  "rhythm": [
+   {
+    "onset": {
+     "num": 0,
+     "den": 1
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    },
+    "bar": 0,
+    "beat": {
+     "num": 0,
+     "den": 1
+    },
+    "on_beat": true,
+    "dotted": false,
+    "rest_before": {
+     "num": 0,
+     "den": 1
+    }
+   },
+   {
+    "onset": {
+     "num": 1,
+     "den": 8
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    },
+    "bar": 0,
+    "beat": {
+     "num": 1,
+     "den": 1
+    },
+    "on_beat": true,
+    "dotted": false,
+    "rest_before": {
+     "num": 0,
+     "den": 1
+    }
+   },
+   {
+    "onset": {
+     "num": 1,
+     "den": 4
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    },
+    "bar": 0,
+    "beat": {
+     "num": 2,
+     "den": 1
+    },
+    "on_beat": true,
+    "dotted": false,
+    "rest_before": {
+     "num": 0,
+     "den": 1
+    }
+   },
+   {
+    "onset": {
+     "num": 3,
+     "den": 8
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    },
+    "bar": 0,
+    "beat": {
+     "num": 3,
+     "den": 1
+    },
+    "on_beat": true,
+    "dotted": false,
+    "rest_before": {
+     "num": 0,
+     "den": 1
+    }
+   },
+   {
+    "onset": {
+     "num": 1,
+     "den": 2
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    },
+    "bar": 0,
+    "beat": {
+     "num": 4,
+     "den": 1
+    },
+    "on_beat": true,
+    "dotted": false,
+    "rest_before": {
+     "num": 0,
+     "den": 1
+    }
+   },
+   {
+    "onset": {
+     "num": 5,
+     "den": 8
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    },
+    "bar": 0,
+    "beat": {
+     "num": 5,
+     "den": 1
+    },
+    "on_beat": true,
+    "dotted": false,
+    "rest_before": {
+     "num": 0,
+     "den": 1
+    }
+   },
+   {
+    "onset": {
+     "num": 3,
+     "den": 4
+    },
+    "duration": {
+     "num": 1,
+     "den": 4
+    },
+    "bar": 1,
+    "beat": {
+     "num": 0,
+     "den": 1
+    },
+    "on_beat": true,
+    "dotted": false,
+    "rest_before": {
+     "num": 0,
+     "den": 1
+    }
+   },
+   {
+    "onset": {
+     "num": 1,
+     "den": 1
+    },
+    "duration": {
+     "num": 1,
+     "den": 8
+    },
+    "bar": 1,
+    "beat": {
+     "num": 2,
+     "den": 1
+    },
+    "on_beat": true,
+    "dotted": false,
+    "rest_before": {
+     "num": 0,
+     "den": 1
+    }
+   },
+   {
+    "onset": {
+     "num": 9,
+     "den": 8
+    },
+    "duration": {
+     "num": 3,
+     "den": 8
+    },
+    "bar": 1,
+    "beat": {
+     "num": 3,
+     "den": 1
+    },
+    "on_beat": true,
+    "dotted": true,
+    "rest_before": {
+     "num": 0,
+     "den": 1
+    }
+   }
+  ],
+  "range": {
+   "lowest": 69,
+   "highest": 76,
+   "semitones": 7
+  },
+  "scale_degrees": {
+   "start": {
+    "degree": 2,
+    "alteration": 0
+   },
+   "end": {
+    "degree": 7,
+    "alteration": 0
+   },
+   "all": [
+    {
+     "degree": 2,
+     "alteration": 0
+    },
+    {
+     "degree": 1,
+     "alteration": 0
+    },
+    {
+     "degree": 3,
+     "alteration": 0
+    },
+    {
+     "degree": 1,
+     "alteration": 0
+    },
+    {
+     "degree": 3,
+     "alteration": 0
+    },
+    {
+     "degree": 1,
+     "alteration": 0
+    },
+    {
+     "degree": 6,
+     "alteration": 0
+    },
+    {
+     "degree": 1,
+     "alteration": 0
+    },
+    {
+     "degree": 7,
+     "alteration": 0
+    }
+   ]
+  },
+  "implied_harmony": {
+   "key_known": true,
+   "candidates": [
+    {
+     "roman_numeral": "vi",
+     "function": "predominant",
+     "fit": 0.6667,
+     "chord_tones": 7,
+     "non_chord_tones": 2
+    },
+    {
+     "roman_numeral": "IV",
+     "function": "predominant",
+     "fit": 0.5333,
+     "chord_tones": 5,
+     "non_chord_tones": 4
+    },
+    {
+     "roman_numeral": "I",
+     "function": "tonic",
+     "fit": 0.4,
+     "chord_tones": 6,
+     "non_chord_tones": 3
+    },
+    {
+     "roman_numeral": "ii",
+     "function": "predominant",
+     "fit": 0.4,
+     "chord_tones": 2,
+     "non_chord_tones": 7
+    },
+    {
+     "roman_numeral": "V",
+     "function": "dominant",
+     "fit": 0.3333,
+     "chord_tones": 2,
+     "non_chord_tones": 7
+    },
+    {
+     "roman_numeral": "iii",
+     "function": "predominant",
+     "fit": 0.3333,
+     "chord_tones": 3,
+     "non_chord_tones": 6
+    },
+    {
+     "roman_numeral": "viio",
+     "function": "dominant",
+     "fit": 0.3333,
+     "chord_tones": 2,
+     "non_chord_tones": 7
+    },
+    {
+     "roman_numeral": "V7",
+     "function": "dominant",
+     "fit": 0.3333,
+     "chord_tones": 2,
+     "non_chord_tones": 7
+    }
+   ]
+  },
+  "base_harmony": {
+   "text": "I IV@6 V@9",
+   "given": true
+  },
+  "segments": {
+   "given": false,
+   "items": [
+    {
+     "label": "a",
+     "first": 0,
+     "last": 6
+    },
+    {
+     "label": "b",
+     "first": 7,
+     "last": 8
+    }
+   ]
+  },
+  "tones": [
+   {
+    "note": 1,
+    "role": "unclassified",
+    "type": null,
+    "resolves_to": 2,
+    "unresolved": false,
+    "overridden": false
+   },
+   {
+    "note": 2,
+    "role": "chord",
+    "type": null,
+    "resolves_to": null,
+    "unresolved": false,
+    "overridden": false
+   },
+   {
+    "note": 3,
+    "role": "chord",
+    "type": null,
+    "resolves_to": null,
+    "unresolved": false,
+    "overridden": false
+   },
+   {
+    "note": 4,
+    "role": "chord",
+    "type": null,
+    "resolves_to": null,
+    "unresolved": false,
+    "overridden": false
+   },
+   {
+    "note": 5,
+    "role": "chord",
+    "type": null,
+    "resolves_to": null,
+    "unresolved": false,
+    "overridden": false
+   },
+   {
+    "note": 6,
+    "role": "chord",
+    "type": null,
+    "resolves_to": null,
+    "unresolved": false,
+    "overridden": false
+   },
+   {
+    "note": 7,
+    "role": "chord",
+    "type": null,
+    "resolves_to": null,
+    "unresolved": false,
+    "overridden": false
+   },
+   {
+    "note": 8,
+    "role": "chord",
+    "type": null,
+    "resolves_to": null,
+    "unresolved": false,
+    "overridden": false
+   },
+   {
+    "note": 9,
+    "role": "chord",
+    "type": null,
+    "resolves_to": null,
+    "unresolved": false,
+    "overridden": false
+   }
+  ],
+  "warnings": []
+ }
+}
