@@ -535,6 +535,9 @@ GrowResult grow_blueprint_generate(const GrowRequest *request, const BlueprintPr
 /* --------------------------------------------------------------------------------------------- the climax and the sounds */
 
 #define CLIMAX_ABOVE_MOTIF 8
+#define CLIMAX_ABOVE_MOTIF_LEAST 3 /* the least a climax stands above the motif's highest note when the search comes down from the cap */
+#define CLIMAX_SPAN_TENTH 16       /* the climax at most a tenth above the motif's lowest note (R-775), or an eleventh when no tone is within a tenth */
+#define CLIMAX_SPAN_ELEVENTH 17
 #define SOUND_NONE_WEIGHT 2
 
 /* A bar's chords as the own-harmony syntax parsed them, and the tones of one. */
@@ -1018,10 +1021,20 @@ GrowResult grow_blueprint_generate_marks(const GrowRequest *request, const Bluep
             int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
             size_t members = tones_of(marks, &chords[sounding(chords, chord_count, at)], pcs);
             int climax = -1;
-            for (int midi = highest + CLIMAX_ABOVE_MOTIF; climax < 0 && midi <= *melody_high; midi++) {
-                for (size_t m = 0; m < members; m++) {
-                    climax = util_pitch_class(midi) == (pcs[m] % 12 + 12) % 12 ? midi : climax;
+            /* R-781 (1): inside a tenth of the motif's lowest note when a chord tone allows, then an eleventh: the lowest tone a sixth or more
+               above the motif's top, else the highest tone down to a third above it. Only then the old search up to the melody's top. */
+            const int caps[2] = {lowest + CLIMAX_SPAN_TENTH, lowest + CLIMAX_SPAN_ELEVENTH};
+            for (int c = 0; c < 2 && climax < 0; c++) {
+                int cap = caps[c] < *melody_high ? caps[c] : *melody_high;
+                for (int midi = highest + CLIMAX_ABOVE_MOTIF; climax < 0 && midi <= cap; midi++) {
+                    climax = is_chord_tone(midi, pcs, members) ? midi : climax;
                 }
+                for (int midi = cap; climax < 0 && midi >= highest + CLIMAX_ABOVE_MOTIF_LEAST; midi--) {
+                    climax = is_chord_tone(midi, pcs, members) ? midi : climax;
+                }
+            }
+            for (int midi = highest + CLIMAX_ABOVE_MOTIF; climax < 0 && midi <= *melody_high; midi++) {
+                climax = is_chord_tone(midi, pcs, members) ? midi : climax;
             }
             if (climax < 0) {
                 result = refuse(refusal, GROW_ERR_STUCK, "/blueprint/climax", "no chord tone of bar %zu lies %d to %d semitones above the motif",
