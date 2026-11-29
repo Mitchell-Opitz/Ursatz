@@ -5,8 +5,8 @@
 #include "theory/knowledge/knowledge_snapshot.h"
 
 /*
- * The K13 rule entries (R-717): the 21 repository entries load with their subtype, scope, weight and parameters (fourteen from
- * michelle: ten evaluators with weight 1 and four observations; seven constraints from fux, every one at stage melody with the
+ * The K13 rule entries (R-717): the 26 repository entries load with their subtype, scope, weight and parameters (fourteen from
+ * michelle: ten evaluators with weight 1 and four observations; seven constraints from fux at stage melody with the
  * setting melody.waive). A user file with a rule of an unknown subtype, a weight of 21, a parameter 1/0 or a message placeholder
  * outside the list is refused with the file, the id and the field.
  */
@@ -52,11 +52,13 @@ static void test_counts(void) {
             assert(strncmp(entry->id, "michelle.rule.", 14) == 0);
         } else {
             constraints++;
-            assert(strncmp(entry->id, "fux.rule.", 9) == 0);
-            assert(strcmp(rule->stage, "melody") == 0 && rule->waivable && strcmp(rule->setting, "melody.waive") == 0);
+            bool fux = strncmp(entry->id, "fux.rule.", 9) == 0;
+            assert(fux || strncmp(entry->id, "omt.rule.voicing-", 17) == 0);
+            /* the seven of the melody stage (fux) and the five of the texture stage (omt, P73 B9, R-793) */
+            assert(strcmp(rule->stage, fux ? "melody" : "texture") == 0 && rule->waivable && strcmp(rule->setting, fux ? "melody.waive" : "texture.waive") == 0);
         }
     }
-    assert(evaluators == 10 && observations == 4 && constraints == 7);
+    assert(evaluators == 10 && observations == 4 && constraints == 12);
     knowledge_snapshot_destroy(snapshot);
 }
 
