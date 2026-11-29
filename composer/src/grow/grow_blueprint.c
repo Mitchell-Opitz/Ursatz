@@ -879,7 +879,17 @@ static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, 
     case GROW_JOB_CONTRAST: {
         GrowPlace place = place_of(places, bar);
         size_t basic = places->first[GROW_PLACE_BASIC] + (place < GROW_PLACE_COUNT ? bar - places->first[place] : 0);
-        if (place >= GROW_PLACE_COUNT || basic >= places->first[GROW_PLACE_BASIC] + places->count[GROW_PLACE_BASIC] || !out->known[basic]) {
+        bool found = place < GROW_PLACE_COUNT && basic < places->first[GROW_PLACE_BASIC] + places->count[GROW_PLACE_BASIC] && out->known[basic];
+        /* A period's consequent contrasting idea varies its antecedent (R-783): the bar at its place there, when it has a rhythm. */
+        if (this->job == GROW_JOB_VARIANT && place < GROW_PLACE_COUNT && places->idea[place] == GROW_IDEA_CONSEQUENT_CONTRASTING &&
+            places->idea[GROW_PLACE_CONTRAST] == GROW_IDEA_CONTRASTING) {
+            size_t antecedent = places->first[GROW_PLACE_CONTRAST] + (bar - places->first[place]);
+            if (antecedent < places->first[GROW_PLACE_CONTRAST] + places->count[GROW_PLACE_CONTRAST] && out->known[antecedent]) {
+                basic = antecedent;
+                found = true;
+            }
+        }
+        if (!found) {
             return refuse(refusal, GROW_ERR_BAD_REQUEST, path, "bar %zu: %s takes the basic idea's bar at its place, and the basic idea has no bar there",
                           bar, word);
         }
