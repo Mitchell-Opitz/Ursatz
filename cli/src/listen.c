@@ -58,6 +58,7 @@ typedef struct {
     bool plans; /* --plans: each theme sample's JSON holds its plan */
     bool themes;
     bool meter_given;
+    bool material_given; /* --material was on the command line: it overrides the mode of a motif file's own key */
     unsigned long count;
     unsigned long seed;
 } Options;
@@ -170,6 +171,7 @@ static int check_options(Options *options) {
         return cli_fail(CLI_EXIT_USAGE, "--seed must be a whole number from 0 to %lu, not '%s'", LISTEN_SEED_MAX,
                         options->seed_text);
     }
+    options->material_given = options->material_text != NULL;
     if (!options->material_text) {
         options->material_text = "major";
     }
@@ -508,21 +510,45 @@ static bool add_sample(cJSON *request, unsigned long seed, const cJSON *preferen
            (!preferences || set_member(request, "preferences", cJSON_Duplicate(preferences, true)));
 }
 
-/* The motif as the `motive` command reads it: the motive document {"motive", "analysis"} the API answers with, in key C. */
+/* Whether the motif file states its own key: a MIDI file, a MusicXML file or a motive document. A note list, degrees, a
+   rhythm or a contour has no key and is read in C (R-786 (4)). */
+static bool file_states_key(const char *path) {
+    unsigned char *bytes = NULL;
+    size_t size = 0;
+    char error[512];
+    if (motive_input_read_file(path, &bytes, &size, error, sizeof error) != 0) {
+        return false;
+    }
+    size_t at = 0;
+    while (at < size && (bytes[at] == ' ' || bytes[at] == '\t' || bytes[at] == '\r' || bytes[at] == '\n')) {
+        at++;
+    }
+    bool states = (size >= 4 && memcmp(bytes, "MThd", 4) == 0) || (at < size && (bytes[at] == '<' || bytes[at] == '{'));
+    free(bytes);
+    return states;
+}
+
+/* The motif as the `motive` command reads it: the motive document {"motive", "analysis"} the API answers with. A file that
+   states a key is read in it and written in C in its own mode (`write_in_c`); any other is read in C and --material. */
 static int read_motif_file(const Options *options, cJSON **document) {
     char key[48];
     snprintf(key, sizeof key, "C %s", options->material_text);
+    bool own_key = file_states_key(options->motif_path);
     MotiveInput input;
     memset(&input, 0, sizeof input);
     input.path = options->motif_path;
     input.meter_text = options->meter_given ? options->meter_text : NULL;
-    input.key_text = key;
+    input.key_text = own_key ? NULL : key;
     cJSON *request = NULL;
     MotiveFile file;
     memset(&file, 0, sizeof file);
     int status = motive_input_text_request(&input, &request, &file);
     if (status != 0) {
         return status;
+    }
+    if (own_key && !set_member(request, "write_in_c", cJSON_CreateTrue())) {
+        cJSON_Delete(request);
+        return cli_fail(CLI_EXIT_UNSATISFIABLE, "out of memory");
     }
     /* A MIDI file was read already; its motive is the text input of the request. */
     CliResponse response;
@@ -573,6 +599,13 @@ static cJSON *theme_request_from_motive(const Options *options, const cJSON *doc
     } else {
         snprintf(meter_text, sizeof meter_text, "%.0f/%.0f", beats->valuedouble, unit->valuedouble);
     }
+    /* The mode: --material, else the mode of the key the file was read in (write_in_c), else major. */
+    const char *material = options->material_text;
+    const cJSON *found = cJSON_GetObjectItemCaseSensitive(analysis, "key_text");
+    const char *mode = cJSON_IsString(found) ? strrchr(found->valuestring, ' ') : NULL;
+    if (!options->material_given) {
+        material = mode ? mode + 1 : "major";
+    }
     cJSON *request = cJSON_CreateObject();
     cJSON *list = request ? cJSON_AddArrayToObject(request, "motives") : NULL;
     cJSON *entry = list ? cJSON_CreateObject() : NULL;
@@ -585,7 +618,7 @@ static cJSON *theme_request_from_motive(const Options *options, const cJSON *doc
     }
     ok = cJSON_AddStringToObject(request, "schema", "ursatz-theme-request") && cJSON_AddNumberToObject(request, "schema_version", 2) &&
          cJSON_AddStringToObject(request, "into", options->into_text) && cJSON_AddStringToObject(request, "key", "C") &&
-         cJSON_AddStringToObject(request, "material", options->material_text) && cJSON_AddStringToObject(request, "meter", meter_text) &&
+         cJSON_AddStringToObject(request, "material", material) && cJSON_AddStringToObject(request, "meter", meter_text) &&
          cJSON_AddNumberToObject(request, "bars", options->bars_text[0] - '0') &&
          (!options->development_given || cJSON_AddStringToObject(request, "development", options->development_text)) &&
          cJSON_AddStringToObject(entry, "id", "M1") && cJSON_AddStringToObject(entry, "form", "full") &&
