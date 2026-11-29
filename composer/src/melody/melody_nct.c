@@ -128,7 +128,8 @@ static bool search(const MelodyContext *context, const MelodyFillParams *params,
     size_t kept = 0;
     int high = params->range_high < cap ? params->range_high : cap;
     for (int pitch = params->range_low; pitch <= high; pitch++) {
-        if (!((allowed >> util_pitch_class(pitch)) & 1u) || !leap_allowed(pitch - notes[j - 1].pitch)) {
+        if (!((allowed >> util_pitch_class(pitch)) & 1u) || !leap_allowed(pitch - notes[j - 1].pitch) ||
+            (context->has_climax && pitch == notes[j - 1].pitch)) {
             continue;
         }
         Try candidate = {pitch, util_absolute(pitch - ideal[j]) * JITTER + (int)fill_rng_below(rng, JITTER)};
