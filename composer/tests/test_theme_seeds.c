@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,7 +17,7 @@
 
 /*
  * The seeds of a theme request (P73 B1, R-789): the attempts of a request draw seeds no neighbouring request draws, so requests at seeds
- * 1 to 6 give six different melodies (before, seed 1 and seed 2 both composed seed 3's theme); a request at the seed a theme names composes
+ * 1 to 6 give six different melodies (slow, about 15 s; `fast` runs seeds 1 and 2, test_theme_seeds_smoke) (before, seed 1 and seed 2 both composed seed 3's theme); a request at the seed a theme names composes
  * that theme; attempt 0 is the request's seed and the attempts of neighbouring seeds never meet.
  */
 
@@ -54,14 +55,15 @@ static uint64_t compose_at(unsigned long seed, unsigned long *composed_at) {
     return hash;
 }
 
-static void test_neighbours_differ(void) {
+/* The melodies of seeds 1 to `count` are pairwise different. */
+static void test_neighbours_differ(size_t count) {
     uint64_t hashes[SEEDS];
     unsigned long composed[SEEDS];
-    for (unsigned long seed = 1; seed <= SEEDS; seed++) {
+    for (unsigned long seed = 1; seed <= count; seed++) {
         hashes[seed - 1] = compose_at(seed, &composed[seed - 1]);
     }
-    for (size_t a = 0; a < SEEDS; a++) {
-        for (size_t b = a + 1; b < SEEDS; b++) {
+    for (size_t a = 0; a < count; a++) {
+        for (size_t b = a + 1; b < count; b++) {
             if (hashes[a] == hashes[b]) {
                 fprintf(stderr, "seeds %zu and %zu compose the same melody (at %lu and %lu)\n", a + 1, b + 1, composed[a], composed[b]);
             }
@@ -86,10 +88,11 @@ static void test_attempt_seeds(void) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    bool fast = argc > 1 && strcmp(argv[1], "fast") == 0; /* the smoke test: seeds 1 and 2 only (before R-789 both composed seed 3's theme) */
     test_attempt_seeds();
-    test_neighbours_differ();
+    test_neighbours_differ(fast ? 2 : SEEDS);
     test_named_seed_reproduces();
-    printf("test_theme_seeds: ok\n");
+    printf("test_theme_seeds%s: ok\n", fast ? " fast" : "");
     return 0;
 }
