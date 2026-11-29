@@ -154,6 +154,7 @@ typedef struct {
     int beam_group;    /* 0 when not beamed, else the number of the beat group in the measure (from 1) */
     int beam_levels;   /* beams a beamed note carries: 1 for an eighth, 2 for a 16th, and so on */
     unsigned char beam[MAX_BEAM_LEVELS]; /* the state of beam level n + 1 on this note: a BEAM_* value */
+    bool accidental;   /* the note prints the sign of its own alter (R-786 (2)); set once per measure before the cells are written */
 } Segment;
 
 typedef struct {
