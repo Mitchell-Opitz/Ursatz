@@ -59,9 +59,9 @@ static const char *DEFAULT_HARMONY =
     "\"persichetti.chord-type.minor-ninth\",\"persichetti.chord-type.quartal-three\",\"persichetti.chord-type.quartal-four\"]}}";
 static const char *DEFAULT_BLUEPRINT =
     "{\"sounds\":{\"ninth_downbeat\":3,\"sus4_dominant\":2,\"appoggiatura\":3,\"major_seventh\":1,\"leading_tone\":2,\"long_weak\":2},"
-    "\"chords\":{\"add9\":0,\"maj7\":0,\"sus4\":0},"
+    "\"chords\":{\"add9\":2,\"maj7\":2,\"sus4\":2},"
     "\"jobs\":{\"basic\":{\"running\":2,\"long\":3,\"syncopated\":1,\"variant\":2,\"contrast\":1,\"fragment\":0},"
-    "\"fragment\":{\"running\":3,\"long\":0,\"syncopated\":2,\"variant\":1,\"contrast\":1,\"fragment\":0},"
+    "\"fragment\":{\"running\":0,\"long\":0,\"syncopated\":0,\"variant\":0,\"contrast\":0,\"fragment\":20},"
     "\"contrasting\":{\"running\":1,\"long\":1,\"syncopated\":1,\"variant\":0,\"contrast\":3,\"fragment\":0},"
     "\"cadential\":{\"running\":2,\"long\":2,\"syncopated\":1,\"variant\":1,\"contrast\":0,\"fragment\":0}},"
     "\"climax\":{\"m6\":1,\"m7\":2},\"range\":16,\"candidates\":3}";
@@ -714,8 +714,11 @@ static void blueprint_group(void) {
     ComposerPreferences defaults;
     composer_preferences_default(&defaults);
     assert(defaults.blueprint.sounds[BLUEPRINT_SOUND_NINTH_DOWNBEAT] == 3 && defaults.blueprint.sounds[BLUEPRINT_SOUND_LONG_WEAK] == 2);
-    assert(defaults.blueprint.jobs[BLUEPRINT_FUNCTION_FRAGMENT][BLUEPRINT_JOB_LONG] == 0 &&
+    assert(defaults.blueprint.jobs[BLUEPRINT_FUNCTION_FRAGMENT][BLUEPRINT_JOB_RUNNING] == 0 &&
+           defaults.blueprint.jobs[BLUEPRINT_FUNCTION_FRAGMENT][BLUEPRINT_JOB_FRAGMENT] == 20 &&
            defaults.blueprint.jobs[BLUEPRINT_FUNCTION_CONTRASTING][BLUEPRINT_JOB_CONTRAST] == 3);
+    assert(defaults.blueprint.chords[BLUEPRINT_CHORD_ADD9] == 2 && defaults.blueprint.chords[BLUEPRINT_CHORD_MAJ7] == 2 &&
+           defaults.blueprint.chords[BLUEPRINT_CHORD_SUS4] == 2);
     assert(defaults.blueprint.climax[0] == 1 && defaults.blueprint.climax[1] == 2 && defaults.blueprint.range == 16 && defaults.blueprint.candidates == 3);
     assert(read_text("{\"blueprint\":{\"sounds\":{\"ninth_downbeat\":0,\"long_weak\":20},\"jobs\":{\"fragment\":{\"contrast\":7},"
                      "\"cadential\":{\"running\":0}},\"climax\":{\"m6\":0},\"range\":24,\"candidates\":8}}",
@@ -723,7 +726,7 @@ static void blueprint_group(void) {
     assert(read.blueprint.sounds[BLUEPRINT_SOUND_NINTH_DOWNBEAT] == 0 && read.blueprint.sounds[BLUEPRINT_SOUND_LONG_WEAK] == 20 &&
            read.blueprint.sounds[BLUEPRINT_SOUND_APPOGGIATURA] == 3);
     assert(read.blueprint.jobs[BLUEPRINT_FUNCTION_FRAGMENT][BLUEPRINT_JOB_CONTRAST] == 7 &&
-           read.blueprint.jobs[BLUEPRINT_FUNCTION_FRAGMENT][BLUEPRINT_JOB_RUNNING] == 3 &&
+           read.blueprint.jobs[BLUEPRINT_FUNCTION_FRAGMENT][BLUEPRINT_JOB_RUNNING] == 0 &&
            read.blueprint.jobs[BLUEPRINT_FUNCTION_CADENTIAL][BLUEPRINT_JOB_RUNNING] == 0);
     assert(read.blueprint.climax[0] == 0 && read.blueprint.climax[1] == 2 && read.blueprint.range == 24 && read.blueprint.candidates == 8);
     assert(!test_preferences_are_default(&read));

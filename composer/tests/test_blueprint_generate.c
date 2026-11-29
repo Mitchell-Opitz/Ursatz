@@ -249,6 +249,10 @@ static void test_weights(void) {
     late.climax[0] = 0;
     blueprint_preferences_default(&silent);
     memset(silent.sounds, 0, sizeof silent.sounds);
+    memset(silent.chords, 0, sizeof silent.chords);
+    for (size_t f = 0; f < BLUEPRINT_FUNCTION_COUNT; f++) {
+        silent.jobs[f][BLUEPRINT_JOB_FRAGMENT] = 0; /* a fragment bar writes anchors too (R-782) */
+    }
     BlueprintPreferences ninths = silent;
     ninths.chords[BLUEPRINT_CHORD_ADD9] = 20;
     size_t added = 0;

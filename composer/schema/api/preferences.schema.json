@@ -1155,19 +1155,19 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 20,
-              "description": "A major or minor triad in root position other than V gains add9. Weight 0 to 20. Default 0."
+              "description": "A major or minor triad in root position other than V gains add9. Weight 0 to 20. Default 2."
             },
             "maj7": {
               "type": "integer",
               "minimum": 0,
               "maximum": 20,
-              "description": "I or IV in major, III or VI in minor gains maj7. Weight 0 to 20. Default 0."
+              "description": "I or IV in major, III or VI in minor gains maj7. Weight 0 to 20. Default 2."
             },
             "sus4": {
               "type": "integer",
               "minimum": 0,
               "maximum": 20,
-              "description": "A V or V7 that fills its bar is written Vsus4, then V on the second cell. Weight 0 to 20. Default 0."
+              "description": "A V or V7 that fills its bar is written Vsus4, then V on the second cell. Weight 0 to 20. Default 2."
             }
           }
         },
@@ -1178,7 +1178,7 @@
           "properties": {
             "basic": {
               "type": "object",
-              "description": "The basic idea's second bar (the motif strategy blueprint reads it). Defaults running 2, long 3, syncopated 1, variant 2, contrast 1.",
+              "description": "The basic idea's second bar (the motif strategy blueprint reads it). Defaults running 2, long 3, syncopated 1, variant 2, contrast 1, fragment 0.",
               "additionalProperties": false,
               "properties": {
                 "running": {
@@ -1221,7 +1221,7 @@
             },
             "fragment": {
               "type": "object",
-              "description": "The sentence's first fragment. Defaults running 3, long 0, syncopated 2, variant 1, contrast 1.",
+              "description": "The sentence's first fragment. Defaults running 0, long 0, syncopated 0, variant 0, contrast 0, fragment 20.",
               "additionalProperties": false,
               "properties": {
                 "running": {
@@ -1258,13 +1258,13 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 20,
-                  "description": "The weight of the job fragment (the basic idea's first half bar, twice). Weight 0 to 20. Default 0."
+                  "description": "The weight of the job fragment (the basic idea's first half bar, twice). Weight 0 to 20. Default 20."
                 }
               }
             },
             "contrasting": {
               "type": "object",
-              "description": "The contrasting idea of a period and its consequent. Defaults running 1, long 1, syncopated 1, variant 0, contrast 3.",
+              "description": "The contrasting idea of a period and its consequent. Defaults running 1, long 1, syncopated 1, variant 0, contrast 3, fragment 0.",
               "additionalProperties": false,
               "properties": {
                 "running": {
@@ -1307,7 +1307,7 @@
             },
             "cadential": {
               "type": "object",
-              "description": "The sentence's cadential idea's first bar. Defaults running 2, long 2, syncopated 1, variant 1, contrast 0.",
+              "description": "The sentence's cadential idea's first bar. Defaults running 2, long 2, syncopated 1, variant 1, contrast 0, fragment 0.",
               "additionalProperties": false,
               "properties": {
                 "running": {

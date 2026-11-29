@@ -16,11 +16,13 @@ static const char *const CLIMAX_NAMES[2] = {"m6", "m7"};
 
 void blueprint_preferences_default(BlueprintPreferences *out) {
     static const unsigned SOUNDS[BLUEPRINT_SOUND_COUNT] = {3, 2, 3, 1, 2, 2};
+    static const unsigned CHORDS[BLUEPRINT_CHORD_COUNT] = {2, 2, 2};
     static const unsigned JOBS[BLUEPRINT_FUNCTION_COUNT][BLUEPRINT_JOB_COUNT] = {
-        {2, 3, 1, 2, 1, 0}, {3, 0, 2, 1, 1, 0}, {1, 1, 1, 0, 3, 0}, {2, 2, 1, 1, 0, 0}};
+        {2, 3, 1, 2, 1, 0}, {0, 0, 0, 0, 0, 20}, {1, 1, 1, 0, 3, 0}, {2, 2, 1, 1, 0, 0}};
     memset(out, 0, sizeof(*out));
     memcpy(out->sounds, SOUNDS, sizeof(SOUNDS));
     memcpy(out->jobs, JOBS, sizeof(JOBS));
+    memcpy(out->chords, CHORDS, sizeof(CHORDS));
     out->climax[0] = 1;
     out->climax[1] = 2;
     out->range = 16;
