@@ -372,7 +372,8 @@ static int blueprint_job_of(unsigned theme_job) {
            : theme_job == THEME_JOB_LONG ? BLUEPRINT_JOB_LONG
            : theme_job == THEME_JOB_SYNCOPATED ? BLUEPRINT_JOB_SYNCOPATED
            : theme_job == THEME_JOB_VARIANT ? BLUEPRINT_JOB_VARIANT
-                                            : BLUEPRINT_JOB_CONTRAST;
+           : theme_job == THEME_JOB_FRAGMENT ? BLUEPRINT_JOB_FRAGMENT
+                                             : BLUEPRINT_JOB_CONTRAST;
 }
 
 static BlueprintFunction function_of(const ThemeTypeIdea *idea) {
@@ -406,6 +407,10 @@ static const PatternEntry *whole_note_cell(const GrowRequest *request, PlanNote 
 static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout, const Cells *cells, const BlueprintPreferences *preferences,
                                FillRng *rng, GrowBlueprint *out, GrowRefusal *refusal) {
     BarInfo info[GEN_BARS];
+    GrowBlueprintLine segment;
+    Rational cell_length;
+    /* The fragment job needs a segment in the motif's first bar (R-782): its notes before the end of the first harmony cell, none crossing it. */
+    size_t fragment_fits = grow_blueprint_fragment_of(&request->meter, request->motive, &segment, &cell_length);
     memset(info, 0, sizeof info);
     motive_info(request, cells, info, layout->bars[0]);
     for (size_t i = 1; i < layout->type->idea_count; i++) {
@@ -443,16 +448,16 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
             if (bits == THEME_JOB_CADENCE) {
                 chosen = THEME_JOB_CADENCE;
             } else {
-                unsigned jobs[5];
-                unsigned weights[5];
+                unsigned jobs[6];
+                unsigned weights[6];
                 size_t candidates = 0;
-                for (unsigned bit = THEME_JOB_VARIANT; bit <= THEME_JOB_SYNCOPATED; bit <<= 1) {
-                    if ((bits & bit) == 0) {
+                for (unsigned bit = THEME_JOB_VARIANT; bit <= THEME_JOB_FRAGMENT; bit <<= 1) {
+                    if ((bits & bit) == 0 || bit == THEME_JOB_LIQUIDATION || bit == THEME_JOB_CADENCE) {
                         continue;
                     }
                     unsigned weight = preferences->jobs[function][blueprint_job_of(bit)];
-                    bool cell_job = bit != THEME_JOB_VARIANT && bit != THEME_JOB_CONTRAST;
-                    if (weight == 0 || (cell_job && !composer_rhythm_draw_cell(request->knowledge, &request->meter, pattern_job_of(bit), before_half,
+                    bool cell_job = bit != THEME_JOB_VARIANT && bit != THEME_JOB_CONTRAST && bit != THEME_JOB_FRAGMENT;
+                    if (weight == 0 || (bit == THEME_JOB_FRAGMENT && fragment_fits == 0) || (cell_job && !composer_rhythm_draw_cell(request->knowledge, &request->meter, pattern_job_of(bit), before_half,
                                                                   preferences->sounds[BLUEPRINT_SOUND_LONG_WEAK], false, rng, cell_notes, &cell_count))) {
                         continue;
                     }
@@ -463,12 +468,12 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
                    preferred; the two are kept only when no cell job has weight. */
                 size_t cell_jobs = 0;
                 for (size_t k = 0; before_half && k < candidates; k++) {
-                    cell_jobs += jobs[k] != THEME_JOB_VARIANT && jobs[k] != THEME_JOB_CONTRAST;
+                    cell_jobs += jobs[k] != THEME_JOB_VARIANT && jobs[k] != THEME_JOB_CONTRAST && jobs[k] != THEME_JOB_FRAGMENT;
                 }
                 if (before_half && cell_jobs > 0 && cell_jobs < candidates) {
                     size_t kept = 0;
                     for (size_t k = 0; k < candidates; k++) {
-                        if (jobs[k] != THEME_JOB_VARIANT && jobs[k] != THEME_JOB_CONTRAST) {
+                        if (jobs[k] != THEME_JOB_VARIANT && jobs[k] != THEME_JOB_CONTRAST && jobs[k] != THEME_JOB_FRAGMENT) {
                             jobs[kept] = jobs[k];
                             weights[kept++] = weights[k];
                         }
@@ -482,8 +487,8 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
                     chosen = bits & (~bits + 1u); /* the unit's first listed job: the lowest bit */
                 }
             }
-            if (chosen == THEME_JOB_VARIANT || chosen == THEME_JOB_CONTRAST) {
-                this->job = chosen == THEME_JOB_VARIANT ? GROW_JOB_VARIANT : GROW_JOB_CONTRAST;
+            if (chosen == THEME_JOB_VARIANT || chosen == THEME_JOB_CONTRAST || chosen == THEME_JOB_FRAGMENT) {
+                this->job = chosen == THEME_JOB_VARIANT ? GROW_JOB_VARIANT : chosen == THEME_JOB_FRAGMENT ? GROW_JOB_FRAGMENT : GROW_JOB_CONTRAST;
                 info[bar] = (BarInfo){false, false};
             } else if (chosen == THEME_JOB_MOTIF || chosen == THEME_JOB_LIQUIDATION) {
                 this->job = chosen == THEME_JOB_MOTIF ? GROW_JOB_MOTIF : GROW_JOB_LIQUIDATION;
@@ -908,6 +913,68 @@ static BlueprintSound sound_index(unsigned kind) {
                                                : BLUEPRINT_SOUND_LEADING_TONE;
 }
 
+/* A pitch moved by diatonic steps of the key (up for a positive count, down for a negative one). */
+static int scale_move(const Marks *marks, int pitch, int steps) {
+    int direction = steps > 0 ? 1 : -1;
+    for (int left = steps * direction; left > 0; left--) {
+        do {
+            pitch += direction;
+        } while (!pitch_material_contains(marks->request->key.material, ((pitch - tonic_pc(marks->request)) % 12 + 12) % 12));
+    }
+    return pitch;
+}
+
+/*
+ * The anchors of each fragment bar (R-782): the segment's motif pitches in two statements, the first moved by one pair's first step count, the
+ * second by its second (+1 and +2, else +2 and +3, else -1 and -2). A pair fits when each statement's first note is a tone of the chord sounding
+ * there and every anchor lies in [low, high]; the first that fits is written, none: no anchor. The bar is taken for the sounds.
+ */
+static void place_fragments(Marks *marks) {
+    static const int PAIRS[3][2] = {{1, 2}, {2, 3}, {-1, -2}};
+    GrowBlueprintLine segment;
+    Rational cell;
+    size_t count = grow_blueprint_fragment_of(&marks->request->meter, marks->request->motive, &segment, &cell);
+    for (size_t bar = 0; bar < marks->out->bar_count; bar++) {
+        GrowBlueprintBar *this = &marks->out->bars[bar];
+        MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
+        if (this->job != GROW_JOB_FRAGMENT) {
+            continue;
+        }
+        marks->taken[bar] = true;
+        size_t chord_count = count > 0 ? read_chords(&(Reading){&marks->keyed, marks->request}, this->chords, chords) : 0;
+        if (chord_count == 0 || !room(this, 2 * count, 0)) {
+            continue;
+        }
+        for (size_t p = 0; p < 3; p++) {
+            int pitches[2][GROW_BLUEPRINT_ANCHORS];
+            Rational offsets[2][GROW_BLUEPRINT_ANCHORS];
+            bool fits = true;
+            for (size_t statement = 0; fits && statement < 2; statement++) {
+                for (size_t i = 0; fits && i < count; i++) {
+                    offsets[statement][i] = segment.notes[i].offset;
+                    pitches[statement][i] = scale_move(marks, segment.notes[i].midi, PAIRS[p][statement]);
+                    fits = (statement == 0 || rational_add(segment.notes[i].offset, cell, &offsets[statement][i]) == RATIONAL_OK) &&
+                           pitches[statement][i] >= marks->low && pitches[statement][i] <= marks->high &&
+                           !is_climax(marks, bar, offsets[statement][i]);
+                }
+                if (fits) {
+                    int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
+                    size_t members = tones_of(marks, &chords[sounding(chords, chord_count, offsets[statement][0])], pcs);
+                    fits = is_chord_tone(pitches[statement][0], pcs, members);
+                }
+            }
+            for (size_t statement = 0; fits && statement < 2; statement++) {
+                for (size_t i = 0; i < count; i++) {
+                    add_anchor(this, offsets[statement][i], pitches[statement][i]);
+                }
+            }
+            if (fits) {
+                break;
+            }
+        }
+    }
+}
+
 /* The sounds of the K8 places in bar order, the basic-slot ideas left out. */
 static void place_sounds(Marks *marks, FillRng *rng) {
     for (size_t i = 1; i < marks->layout->type->idea_count; i++) {
@@ -1050,6 +1117,7 @@ GrowResult grow_blueprint_generate_marks(const GrowRequest *request, const Bluep
                 *melody_low = climax - span;
                 marks->high = climax - 1;
                 marks->low = *melody_low;
+                place_fragments(marks);
                 place_sounds(marks, rng);
             }
         }

@@ -818,6 +818,10 @@ bool grow_blueprint_cell_line(const PatternEntry *entry, const KnowledgeSnapshot
 bool grow_blueprint_fragment_segment(const PlanMeter *meter, Rational bar_length, const GrowBlueprintLine *basic, GrowBlueprintLine *segment,
                                      Rational *cell);
 
+/* The fragment segment of the motive's first bar, with its notes' pitches (the first notes of the motive), and the cell's length: the count of
+   its notes, 0 when the job has no segment (grow_blueprint_fragment_segment). */
+size_t grow_blueprint_fragment_of(const PlanMeter *meter, const Motive *motive, GrowBlueprintLine *segment, Rational *cell);
+
 /*
  * The blueprint the Composer writes itself from a motif (R-751, grow_blueprint_generate.c, docs/blueprint-generator.md): an 8-bar sentence
  * or period (request->pairing) over the basic motive request->motive, from the K8 slot expectations of its theme type and the blueprint

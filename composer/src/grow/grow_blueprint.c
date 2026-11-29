@@ -797,6 +797,16 @@ bool grow_blueprint_fragment_segment(const PlanMeter *meter, Rational bar_length
     return segment->count > 0;
 }
 
+size_t grow_blueprint_fragment_of(const PlanMeter *meter, const Motive *motive, GrowBlueprintLine *segment, Rational *cell) {
+    Rational bar_length;
+    GrowBlueprintLine first;
+    if (plan_meter_bar_length(meter, &bar_length) != PLAN_OK) {
+        return 0;
+    }
+    motive_bar(motive, 0, bar_length, &first);
+    return grow_blueprint_fragment_segment(meter, bar_length, &first, segment, cell) ? segment->count : 0;
+}
+
 /* The rhythm of a bar's job. */
 static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, Rational bar_length, size_t bar, FillRng *rng,
                            GrowBlueprintDraw *out, GrowRefusal *refusal) {
