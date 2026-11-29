@@ -735,6 +735,22 @@ static void motive_bar(const Motive *motive, size_t bar, Rational bar_length, Gr
     }
 }
 
+void grow_blueprint_motive_bar(const Motive *motive, size_t bar, Rational bar_length, GrowBlueprintLine *out) {
+    motive_bar(motive, bar, bar_length, out);
+}
+
+bool grow_blueprint_lines_equal(const GrowBlueprintLine *a, const GrowBlueprintLine *b) {
+    if (a->count != b->count) {
+        return false;
+    }
+    for (size_t i = 0; i < a->count; i++) {
+        if (rational_cmp(a->notes[i].offset, b->notes[i].offset) != 0 || rational_cmp(a->notes[i].duration, b->notes[i].duration) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* The cells of K11 of the meter: with the job's bit, or every one for a mask of 0. */
 size_t grow_blueprint_cells(const KnowledgeSnapshot *knowledge, const PlanMeter *meter, unsigned job, const PatternEntry **out, size_t capacity) {
     return composer_rhythm_cells(knowledge, meter, job, out, capacity);
@@ -902,22 +918,34 @@ static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, 
         if (this->job == GROW_JOB_VARIANT) {
             snprintf(out->source[bar], sizeof(out->source[bar]), "variant:%zu", basic);
             /* A variant that joins two quarters can leave a half note beside another half note (inside the bar, or after a bar that ends
-               with one): drawn again, up to VARIANT_TRIES times, then kept. */
+               with one), and can equal the bar before: drawn again, up to VARIANT_TRIES times, then kept. */
             bool ends_half = bar > 0 && out->known[bar - 1] && out->rhythm[bar - 1].count > 0 &&
                              is_half_note(out->rhythm[bar - 1].notes[out->rhythm[bar - 1].count - 1].duration);
             for (int attempt = 0; attempt < VARIANT_TRIES; attempt++) {
                 if (!composer_rhythm_variant(motif->notes, motif->count, rng, out->rhythm[bar].notes, &out->rhythm[bar].count)) {
                     return refuse(refusal, GROW_ERR_BAD_REQUEST, path, "bar %zu: the basic idea's bar has no variant", bar);
                 }
-                if (!halves_in_a_row(out->rhythm[bar].notes, out->rhythm[bar].count, ends_half)) {
+                /* Nor the rhythm of the bar before (R-783): neighbouring drawn bars differ. */
+                if (!halves_in_a_row(out->rhythm[bar].notes, out->rhythm[bar].count, ends_half) &&
+                    !(bar > 0 && out->known[bar - 1] && grow_blueprint_lines_equal(&out->rhythm[bar], &out->rhythm[bar - 1]))) {
                     break;
                 }
             }
             return GROW_OK;
         }
-        if (!composer_rhythm_contrast(request->knowledge, &request->meter, motif->notes, motif->count, rng, out->rhythm[bar].notes,
-                                      &out->rhythm[bar].count)) {
-            return refuse(refusal, GROW_ERR_BAD_REQUEST, path, "no contrast rhythm in %s", meter);
+        /* A contrast draws again (up to VARIANT_TRIES times, then kept) when it equals the bar before or a cell the bar after names (R-783). */
+        GrowBlueprintLine after;
+        bool has_after = bar + 1 < request->blueprint->bar_count && request->blueprint->bars[bar + 1].job == GROW_JOB_ENTRY &&
+                         grow_blueprint_cell_line(request->blueprint->bars[bar + 1].job_entry, request->knowledge, &request->meter, bar_length, &after);
+        for (int attempt = 0; attempt < VARIANT_TRIES; attempt++) {
+            if (!composer_rhythm_contrast(request->knowledge, &request->meter, motif->notes, motif->count, rng, out->rhythm[bar].notes,
+                                          &out->rhythm[bar].count)) {
+                return refuse(refusal, GROW_ERR_BAD_REQUEST, path, "no contrast rhythm in %s", meter);
+            }
+            if (!(bar > 0 && out->known[bar - 1] && grow_blueprint_lines_equal(&out->rhythm[bar], &out->rhythm[bar - 1])) &&
+                !(has_after && grow_blueprint_lines_equal(&out->rhythm[bar], &after))) {
+                break;
+            }
         }
         snprintf(out->source[bar], sizeof(out->source[bar]), "contrast");
         return GROW_OK;

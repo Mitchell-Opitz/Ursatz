@@ -817,6 +817,12 @@ size_t grow_blueprint_cells(const KnowledgeSnapshot *knowledge, const PlanMeter 
 bool grow_blueprint_cell_line(const PatternEntry *entry, const KnowledgeSnapshot *knowledge, const PlanMeter *meter, Rational bar_length,
                               GrowBlueprintLine *out);
 
+/* The notes of a motive that start in bar `bar` of it, offsets from that bar's start (grow_blueprint.c). */
+void grow_blueprint_motive_bar(const Motive *motive, size_t bar, Rational bar_length, GrowBlueprintLine *out);
+
+/* Whether two bars' lines have the same notes' offsets and durations (the pitches are not read). */
+bool grow_blueprint_lines_equal(const GrowBlueprintLine *a, const GrowBlueprintLine *b);
+
 /* The fragment job's segment (R-782): the notes of `basic` (a bar's line) that start before the end of the bar's first harmony cell, into
    `segment`, and the cell's length. False when the meter has one cell a bar, no note starts in the cell or a note ends after it. */
 bool grow_blueprint_fragment_segment(const PlanMeter *meter, Rational bar_length, const GrowBlueprintLine *basic, GrowBlueprintLine *segment,

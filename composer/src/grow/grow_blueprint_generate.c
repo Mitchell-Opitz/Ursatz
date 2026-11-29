@@ -325,7 +325,33 @@ static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, 
 typedef struct {
     bool known;
     bool ends_half;
+    bool has_line; /* the bar's rhythm is known (a motif bar or a drawn cell), in `line` */
+    GrowBlueprintLine line;
 } BarInfo;
+
+/* The same rhythm as the bar before is drawn again, up to this many times, then kept (R-783). */
+#define CELL_TRIES 8
+
+/* Whether every note of a line is an eighth. */
+static bool all_eighths(const GrowBlueprintLine *line) {
+    for (size_t i = 0; i < line->count; i++) {
+        if (line->notes[i].duration.num != 1 || line->notes[i].duration.den != 8) {
+            return false;
+        }
+    }
+    return line->count > 0;
+}
+
+/* Whether a cell as the bar after `before` repeats its rhythm, or follows a bar of eighths with a bar of eighths (R-783). */
+static bool neighbours_clash(const BarInfo *before, const PlanNote *notes, size_t count) {
+    GrowBlueprintLine line;
+    if (!before || !before->has_line || count > GROW_BLUEPRINT_NOTES) {
+        return false;
+    }
+    memcpy(line.notes, notes, count * sizeof(PlanNote));
+    line.count = count;
+    return grow_blueprint_lines_equal(&line, &before->line) || (all_eighths(&before->line) && all_eighths(&line));
+}
 
 static bool is_half(Rational duration) {
     return duration.num == 1 && duration.den == 2;
@@ -345,6 +371,10 @@ static void motive_info(const GrowRequest *request, const Cells *cells, BarInfo 
                 info[bar].known = true;
                 info[bar].ends_half = is_half(motive->notes[i].duration);
             }
+        }
+        if (info[bar].known) {
+            grow_blueprint_motive_bar(motive, bar, cells->bar, &info[bar].line);
+            info[bar].has_line = info[bar].line.count > 0;
         }
     }
 }
@@ -441,7 +471,7 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
             snprintf(path, sizeof path, "/blueprint/bars/%zu/job", bar);
             if (bits == THEME_JOB_LIQUIDATION) {
                 this->job = GROW_JOB_LIQUIDATION;
-                info[bar] = bar > 0 ? info[bar - 1] : (BarInfo){false, false};
+                info[bar] = bar > 0 ? info[bar - 1] : (BarInfo){false, false, false, {0}};
                 continue;
             }
             unsigned chosen = 0;
@@ -489,15 +519,22 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
             }
             if (chosen == THEME_JOB_VARIANT || chosen == THEME_JOB_CONTRAST || chosen == THEME_JOB_FRAGMENT) {
                 this->job = chosen == THEME_JOB_VARIANT ? GROW_JOB_VARIANT : chosen == THEME_JOB_FRAGMENT ? GROW_JOB_FRAGMENT : GROW_JOB_CONTRAST;
-                info[bar] = (BarInfo){false, false};
+                info[bar] = (BarInfo){false, false, false, {0}};
             } else if (chosen == THEME_JOB_MOTIF || chosen == THEME_JOB_LIQUIDATION) {
                 this->job = chosen == THEME_JOB_MOTIF ? GROW_JOB_MOTIF : GROW_JOB_LIQUIDATION;
-                info[bar] = (BarInfo){false, false};
+                info[bar] = (BarInfo){false, false, false, {0}};
             } else {
                 bool whole = chosen == THEME_JOB_CADENCE && request->final_whole && bar == GEN_BARS - 1;
-                const PatternEntry *cell = whole ? whole_note_cell(request, cell_notes, &cell_count, rng)
-                                                  : composer_rhythm_draw_cell(request->knowledge, &request->meter, pattern_job_of(chosen), before_half,
-                                                                     preferences->sounds[BLUEPRINT_SOUND_LONG_WEAK], true, rng, cell_notes, &cell_count);
+                const PatternEntry *cell = NULL;
+                for (int attempt = 0; attempt < CELL_TRIES; attempt++) {
+                    cell = whole ? whole_note_cell(request, cell_notes, &cell_count, rng)
+                                 : composer_rhythm_draw_cell(request->knowledge, &request->meter, pattern_job_of(chosen), before_half,
+                                                             preferences->sounds[BLUEPRINT_SOUND_LONG_WEAK], true, rng, cell_notes, &cell_count);
+                    /* The same job again when the cell repeats the bar before, or follows a bar of eighths with eighths (R-783). */
+                    if (!cell || whole || !neighbours_clash(before, cell_notes, cell_count)) {
+                        break;
+                    }
+                }
                 if (!cell) {
                     char meter[16];
                     snprintf(meter, sizeof meter, "%d/%d", request->meter.beats_per_bar, request->meter.beat_unit);
@@ -507,6 +544,9 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
                 this->job_entry = cell;
                 info[bar].known = true;
                 info[bar].ends_half = is_half(cell_notes[cell_count - 1].duration);
+                memcpy(info[bar].line.notes, cell_notes, cell_count * sizeof(PlanNote));
+                info[bar].line.count = cell_count;
+                info[bar].has_line = true;
             }
         }
     }
