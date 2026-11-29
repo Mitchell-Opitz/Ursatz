@@ -75,6 +75,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>half</type>
+        <accidental>flat</accidental>
         <staff>1</staff>
       </note>
       <backup>
@@ -211,6 +212,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>half</type>
+        <accidental>flat</accidental>
         <staff>1</staff>
       </note>
       <backup>
@@ -490,6 +492,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <note xml:id="piano-n66">

@@ -631,6 +631,7 @@
         <duration>2</duration>
         <voice>2</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
     </measure>
@@ -721,6 +722,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
@@ -844,6 +846,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
@@ -939,6 +942,7 @@
         <duration>1</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
       </note>
@@ -1075,6 +1079,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
@@ -1399,6 +1404,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
@@ -1822,6 +1828,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
@@ -1868,6 +1875,7 @@
         <duration>8</duration>
         <voice>2</voice>
         <type>whole</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
     </measure>
@@ -1907,6 +1915,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <note xml:id="midi-note-152">
@@ -2263,6 +2272,7 @@
         <duration>2</duration>
         <voice>2</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note xml:id="midi-note-176">
@@ -2317,6 +2327,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
@@ -2339,6 +2350,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
@@ -2362,6 +2374,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
@@ -2373,6 +2386,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>

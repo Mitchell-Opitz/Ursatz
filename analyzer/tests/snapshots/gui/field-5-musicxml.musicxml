@@ -43,6 +43,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -72,6 +73,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -88,6 +90,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -119,6 +122,7 @@
         <voice>2</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -256,6 +260,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -435,6 +440,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -451,6 +457,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -588,6 +595,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -604,6 +612,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -636,6 +645,7 @@
         <voice>2</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -721,6 +731,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -756,6 +767,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -772,6 +784,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -882,6 +895,7 @@
         <voice>2</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -983,6 +997,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -999,6 +1014,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -1107,6 +1123,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <note xml:id="midi-note-72">
         <pitch>
@@ -1130,6 +1147,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -1146,6 +1164,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -1176,6 +1195,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -1191,6 +1211,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -1278,6 +1299,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -1330,6 +1352,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <note xml:id="midi-note-87">
         <pitch>
@@ -1402,6 +1425,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-85">
@@ -1499,6 +1523,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -1559,6 +1584,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -1659,6 +1685,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -1674,6 +1701,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -1792,6 +1820,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-111">
@@ -1818,6 +1847,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-116">
@@ -1829,6 +1859,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">end</beam>
       </note>
       <note>
@@ -1856,6 +1887,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">end</beam>
       </note>
       <note>
@@ -1875,6 +1907,7 @@
         <tie type="start"/>
         <voice>1</voice>
         <type>32nd</type>
+        <accidental>sharp</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -1972,6 +2005,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2097,6 +2131,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2140,6 +2175,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note xml:id="midi-note-138">
         <pitch>
@@ -2175,6 +2211,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2204,6 +2241,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-128">
@@ -2303,6 +2341,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2334,6 +2373,7 @@
         <voice>4</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -2384,6 +2424,7 @@
         <duration>4</duration>
         <voice>5</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -2491,6 +2532,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2641,6 +2683,7 @@
         <voice>5</voice>
         <type>half</type>
         <dot/>
+        <accidental>sharp</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -2700,6 +2743,7 @@
         <duration>4</duration>
         <voice>6</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2771,6 +2815,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2787,6 +2832,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2819,6 +2865,7 @@
         <voice>2</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2904,6 +2951,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -2939,6 +2987,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -2955,6 +3004,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3065,6 +3115,7 @@
         <voice>2</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -3166,6 +3217,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3182,6 +3234,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3282,6 +3335,7 @@
         <type>half</type>
         <dot/>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note xml:id="midi-note-199">
         <pitch>
@@ -3291,6 +3345,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -3322,6 +3377,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -3350,6 +3406,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3382,6 +3439,7 @@
         <voice>2</voice>
         <type>half</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -3401,6 +3459,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3580,6 +3639,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>32nd</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
         <beam number="3">begin</beam>
@@ -3714,6 +3774,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -3730,6 +3791,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3777,6 +3839,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3846,6 +3909,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
     </measure>
     <measure number="15">
@@ -3879,6 +3943,7 @@
         <duration>8</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3896,6 +3961,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3912,6 +3978,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -3992,6 +4059,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -4020,6 +4088,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4086,6 +4155,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4137,6 +4207,7 @@
         <voice>1</voice>
         <type>half</type>
         <dot/>
+        <accidental>sharp</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -4164,6 +4235,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4182,6 +4254,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -4198,6 +4271,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4260,6 +4334,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -4279,6 +4354,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4341,6 +4417,7 @@
         <voice>3</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -4368,6 +4445,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4418,6 +4496,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4434,6 +4513,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4498,6 +4578,7 @@
         <duration>8</duration>
         <voice>2</voice>
         <type>quarter</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -4538,6 +4619,7 @@
         <duration>8</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4583,6 +4665,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4650,6 +4733,7 @@
         <voice>5</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -4672,6 +4756,7 @@
         <duration>4</duration>
         <voice>5</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
     </measure>
     <measure number="18">
@@ -4690,6 +4775,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-276">
@@ -4700,6 +4786,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-281">
@@ -4721,6 +4808,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-291">
@@ -4742,6 +4830,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">end</beam>
       </note>
       <note xml:id="midi-note-301">
@@ -4752,6 +4841,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-306">
@@ -4763,6 +4853,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-311">
@@ -4773,6 +4864,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">end</beam>
       </note>
       <note xml:id="midi-note-316">
@@ -4794,6 +4886,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-326">
@@ -4818,6 +4911,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-277">
@@ -4948,6 +5042,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-283">
@@ -5352,6 +5447,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-336">
@@ -5362,6 +5458,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-341">
@@ -5382,6 +5479,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-351">
@@ -5413,6 +5511,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-366">
@@ -5423,6 +5522,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-371">
@@ -5477,6 +5577,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-337">
@@ -5735,6 +5836,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-339">
@@ -5992,6 +6094,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-395">
@@ -6002,6 +6105,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-400">
@@ -6023,6 +6127,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-410">
@@ -6044,6 +6149,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">end</beam>
       </note>
       <note xml:id="midi-note-420">
@@ -6054,6 +6160,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-425">
@@ -6065,6 +6172,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-430">
@@ -6075,6 +6183,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">end</beam>
       </note>
       <note xml:id="midi-note-435">
@@ -6096,6 +6205,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-445">
@@ -6243,6 +6353,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-397">
@@ -6507,6 +6618,7 @@
         <duration>4</duration>
         <voice>5</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-404">
@@ -6630,6 +6742,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-455">
@@ -6640,6 +6753,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-460">
@@ -6660,6 +6774,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-470">
@@ -6691,6 +6806,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-485">
@@ -6701,6 +6817,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-490">
@@ -6755,6 +6872,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-456">
@@ -7013,6 +7131,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-458">
@@ -7337,6 +7456,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -7404,6 +7524,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -7522,6 +7643,7 @@
         <duration>2</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -7616,6 +7738,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -7696,6 +7819,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -7712,6 +7836,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -7743,6 +7868,7 @@
         <voice>3</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -7793,6 +7919,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -7892,6 +8019,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -7923,6 +8051,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -7973,6 +8102,7 @@
         <tie type="start"/>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -8020,6 +8150,7 @@
         <duration>2</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -8039,6 +8170,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8055,6 +8187,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8285,6 +8418,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -8319,6 +8453,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8335,6 +8470,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8367,6 +8503,7 @@
         <voice>3</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8402,6 +8539,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8418,6 +8556,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8438,6 +8577,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -8467,6 +8607,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <beam number="1">end</beam>
         <beam number="2">backward hook</beam>
       </note>
@@ -8543,6 +8684,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8559,6 +8701,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8574,6 +8717,7 @@
         <duration>2</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -8792,6 +8936,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8821,6 +8966,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8837,6 +8983,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -8868,6 +9015,7 @@
         <voice>2</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -8948,6 +9096,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -8963,6 +9112,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -9067,6 +9217,7 @@
         <voice>1</voice>
         <type>16th</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -9113,6 +9264,7 @@
         <voice>1</voice>
         <type>16th</type>
         <dot/>
+        <accidental>natural</accidental>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
       </note>
@@ -9313,6 +9465,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -9330,6 +9483,7 @@
         <voice>3</voice>
         <type>16th</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -9441,6 +9595,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -9504,6 +9659,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -9599,6 +9755,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -9619,6 +9776,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -9634,6 +9792,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -9662,6 +9821,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-654">
@@ -9692,6 +9852,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-659">
@@ -9713,6 +9874,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">end</beam>
       </note>
       <note xml:id="midi-note-663">
@@ -9745,6 +9907,7 @@
         <voice>1</voice>
         <type>16th</type>
         <dot/>
+        <accidental>sharp</accidental>
         <beam number="1">continue</beam>
         <beam number="2">begin</beam>
       </note>
@@ -9757,6 +9920,7 @@
         <tie type="start"/>
         <voice>1</voice>
         <type>32nd</type>
+        <accidental>natural</accidental>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
         <beam number="3">backward hook</beam>
@@ -9850,6 +10014,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -9905,6 +10070,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -9982,6 +10148,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -9998,6 +10165,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -10054,6 +10222,7 @@
         <voice>2</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -10069,6 +10238,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -10123,6 +10293,7 @@
         <duration>2</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -10169,6 +10340,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -10181,6 +10353,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -10342,6 +10515,7 @@
         <voice>2</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note xml:id="midi-note-700">
         <pitch>
@@ -10386,6 +10560,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -10401,6 +10576,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note xml:id="midi-note-696">
         <pitch>
@@ -10547,6 +10723,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-706">
@@ -10619,6 +10796,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -10654,6 +10832,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -10685,6 +10864,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -10736,6 +10916,7 @@
         <type>half</type>
         <dot/>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note xml:id="midi-note-728">
         <pitch>
@@ -10805,6 +10986,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -10836,6 +11018,7 @@
         <tie type="start"/>
         <voice>2</voice>
         <type>quarter</type>
+        <accidental>natural</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -10874,6 +11057,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -10938,6 +11122,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -10991,6 +11176,7 @@
         <type>half</type>
         <dot/>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note xml:id="midi-note-743">
         <pitch>
@@ -11000,6 +11186,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -11017,6 +11204,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -11036,6 +11224,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11052,6 +11241,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11100,6 +11290,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11134,6 +11325,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11166,6 +11358,7 @@
         <voice>3</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -11202,6 +11395,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11217,6 +11411,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -11232,6 +11427,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -11256,6 +11452,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11272,6 +11469,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11298,6 +11496,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <beam number="1">end</beam>
         <beam number="2">backward hook</beam>
       </note>
@@ -11316,6 +11515,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11385,6 +11585,7 @@
         <duration>1</duration>
         <voice>1</voice>
         <type>32nd</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
         <beam number="3">begin</beam>
@@ -11438,6 +11639,7 @@
         <duration>2</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -11468,6 +11670,7 @@
         <duration>2</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -11544,6 +11747,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -11620,6 +11824,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11661,6 +11866,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11699,6 +11905,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
     </measure>
     <measure number="37">
@@ -11767,6 +11974,7 @@
         <duration>8</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -11795,6 +12003,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">end</beam>
       </note>
       <note>
@@ -11812,6 +12021,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11827,6 +12037,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -11843,6 +12054,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11859,6 +12071,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11884,6 +12097,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11900,6 +12114,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11917,6 +12132,7 @@
         <voice>3</voice>
         <type>quarter</type>
         <dot/>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -11995,6 +12211,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
     </measure>
     <measure number="38">
@@ -12013,6 +12230,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-798">
@@ -12023,6 +12241,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-803">
@@ -12044,6 +12263,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-813">
@@ -12065,6 +12285,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">end</beam>
       </note>
       <note xml:id="midi-note-823">
@@ -12075,6 +12296,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-828">
@@ -12086,6 +12308,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-833">
@@ -12096,6 +12319,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">end</beam>
       </note>
       <note xml:id="midi-note-838">
@@ -12117,6 +12341,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-848">
@@ -12141,6 +12366,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-799">
@@ -12271,6 +12497,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-805">
@@ -12647,6 +12874,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-858">
@@ -12657,6 +12885,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-863">
@@ -12677,6 +12906,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-873">
@@ -12708,6 +12938,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-888">
@@ -12718,6 +12949,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-893">
@@ -12772,6 +13004,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-859">
@@ -13030,6 +13263,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-861">
@@ -13287,6 +13521,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-917">
@@ -13297,6 +13532,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-922">
@@ -13318,6 +13554,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-932">
@@ -13339,6 +13576,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">end</beam>
       </note>
       <note xml:id="midi-note-942">
@@ -13349,6 +13587,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-947">
@@ -13360,6 +13599,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-952">
@@ -13370,6 +13610,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">end</beam>
       </note>
       <note xml:id="midi-note-957">
@@ -13391,6 +13632,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-967">
@@ -13538,6 +13780,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-919">
@@ -13802,6 +14045,7 @@
         <duration>4</duration>
         <voice>5</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-926">
@@ -13931,6 +14175,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-977">
@@ -13941,6 +14186,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-982">
@@ -13961,6 +14207,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-992">
@@ -13992,6 +14239,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-1007">
@@ -14002,6 +14250,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">continue</beam>
       </note>
       <note xml:id="midi-note-1012">
@@ -14056,6 +14305,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-978">
@@ -14314,6 +14564,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <beam number="1">begin</beam>
       </note>
       <note xml:id="midi-note-980">
@@ -14612,6 +14863,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -14670,6 +14922,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -14686,6 +14939,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -14701,6 +14955,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -14716,6 +14971,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -14732,6 +14988,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -14780,6 +15037,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -14827,6 +15085,7 @@
         <duration>4</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <backup>
         <duration>48</duration>
@@ -14840,6 +15099,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -14877,6 +15137,7 @@
         <duration>4</duration>
         <voice>4</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -14997,6 +15258,7 @@
         <duration>4</duration>
         <voice>6</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <note>
         <rest/>
@@ -15082,6 +15344,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <beam number="1">end</beam>
       </note>
       <note>
@@ -15133,6 +15396,7 @@
         <duration>4</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -15169,6 +15433,7 @@
         <duration>16</duration>
         <voice>2</voice>
         <type>half</type>
+        <accidental>sharp</accidental>
       </note>
       <backup>
         <duration>40</duration>
@@ -15221,6 +15486,7 @@
         <tie type="start"/>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>natural</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -15353,6 +15619,7 @@
         <tie type="start"/>
         <voice>5</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -15425,6 +15692,7 @@
         <duration>4</duration>
         <voice>6</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -15463,6 +15731,7 @@
         <tie type="start"/>
         <voice>6</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <notations>
           <tied type="start"/>
         </notations>
@@ -15509,6 +15778,7 @@
         <duration>4</duration>
         <voice>7</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
       <note>
         <rest/>
@@ -15530,6 +15800,7 @@
         <duration>4</duration>
         <voice>7</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
       </note>
       <backup>
         <duration>24</duration>
@@ -15543,6 +15814,7 @@
         <duration>4</duration>
         <voice>8</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
       </note>
     </measure>
   </part>

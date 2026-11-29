@@ -110,6 +110,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <note xml:id="piano-n69">
@@ -133,6 +134,7 @@
         <tie type="start"/>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <notations>
@@ -222,6 +224,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>half</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <backup>
@@ -346,6 +349,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>half</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <backup>
@@ -613,6 +617,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <note xml:id="piano-n40">
@@ -748,6 +753,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>half</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <backup>
@@ -938,6 +944,7 @@
         <duration>2</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <note xml:id="piano-n127">
@@ -961,6 +968,7 @@
         <tie type="start"/>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <notations>
