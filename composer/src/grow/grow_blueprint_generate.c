@@ -787,6 +787,7 @@ typedef struct {
     Rational beat; /* a beat of the meter */
     Cells cells;
     bool taken[GEN_BARS];
+    unsigned kind[GEN_BARS]; /* the sound a bar took (THEME_SOUND_*), 0 for none */
     bool once[BLUEPRINT_SOUND_COUNT];
 } Marks;
 
@@ -948,6 +949,12 @@ static bool sound_appoggiatura(Marks *marks, size_t bar) {
     return true;
 }
 
+/* Whether the first chord of a bar's text already carries a color suffix (a drawn color chord, R-784). */
+static bool first_chord_has(const char *text, const char *suffix) {
+    const char *found = strstr(text, suffix);
+    return found && (size_t)(found - text) < strcspn(text, " ");
+}
+
 /* A ninth on the downbeat over a major or minor triad in root position held a beat or more: the chord gains add9, the first note the ninth, the second the root. */
 static bool sound_ninth(Marks *marks, size_t bar) {
     GrowBlueprintBar *this = &marks->out->bars[bar];
@@ -961,9 +968,11 @@ static bool sound_ninth(Marks *marks, size_t bar) {
     if (is_climax(marks, bar, line->notes[0].offset) || is_climax(marks, bar, line->notes[1].offset)) {
         return false;
     }
+    /* A chord that is add9 already keeps its text: the sound does not add the suffix again. */
+    bool had = first_chord_has(this->chords, "add9");
     int third = triad_third(marks, &chords[0]);
     int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
-    if (third == 0 || tones_of(marks, &chords[0], pcs) < 1) {
+    if ((third == 0 && !had) || tones_of(marks, &chords[0], pcs) < 1) {
         return false;
     }
     int root = place_pc(pcs[0], target_of(marks, bar), marks->low, marks->high - 2);
@@ -973,7 +982,9 @@ static bool sound_ninth(Marks *marks, size_t bar) {
     add_anchor(this, line->notes[0].offset, root + 2);
     add_event(this, line->notes[0].offset, PLAN_EVENT_APPOGGIATURA);
     add_anchor(this, line->notes[1].offset, root);
-    suffix_first_chord(this->chords, third, "add9");
+    if (!had) {
+        suffix_first_chord(this->chords, third, "add9");
+    }
     return true;
 }
 
@@ -988,7 +999,8 @@ static bool sound_major_seventh(Marks *marks, size_t bar) {
         return false;
     }
     int degree = chords[0].degree;
-    int third = triad_third(marks, &chords[0]);
+    bool had = first_chord_has(this->chords, "maj7"); /* a maj7 drawn already: no second suffix */
+    int third = had ? 4 : triad_third(marks, &chords[0]);
     bool fits = minor ? (degree == 3 || degree == 6) : (degree == 1 || degree == 4);
     int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
     if (!fits || third != 4 || tones_of(marks, &chords[0], pcs) < 1) {
@@ -999,7 +1011,9 @@ static bool sound_major_seventh(Marks *marks, size_t bar) {
         return false;
     }
     add_anchor(this, marks->drawn->rhythm[bar].notes[note].offset, seventh);
-    suffix_first_chord(this->chords, third, "maj7");
+    if (!had) {
+        suffix_first_chord(this->chords, third, "maj7");
+    }
     return true;
 }
 
@@ -1009,7 +1023,8 @@ static bool sound_sus4(Marks *marks, size_t bar) {
     const GrowBlueprintLine *line = &marks->drawn->rhythm[bar];
     MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
     size_t count = read_chords(&(Reading){&marks->keyed, marks->request}, this->chords, chords);
-    if (count != 1 || chords[0].degree != 5 || chords[0].inversion != 0 || chords[0].alteration != 0 || marks->cells.cells < 2 ||
+    bool had = strstr(this->chords, "sus4") != NULL; /* a suspended fourth drawn already ("Vsus4 V@2"): no second rewrite */
+    if (count != (had ? 2u : 1u) || chords[0].degree != 5 || chords[0].inversion != 0 || chords[0].alteration != 0 || marks->cells.cells < 2 ||
         !marks->drawn->known[bar] || !room(this, 2, 0) || note_at_offset(marks, bar, (Rational){0, 1}) < 0) {
         return false;
     }
@@ -1031,7 +1046,9 @@ static bool sound_sus4(Marks *marks, size_t bar) {
     size_t length = strcspn(this->chords, " ");
     size_t letters = strspn(this->chords, "IVXivx"); /* the numeral without its figure: "V" of "V7" */
     snprintf(text, sizeof text, "%.*ssus4 %.*s@%s", (int)letters, this->chords, (int)length, this->chords, at);
-    snprintf(this->chords, GROW_BLUEPRINT_TEXT, "%s", text);
+    if (!had) {
+        snprintf(this->chords, GROW_BLUEPRINT_TEXT, "%s", text);
+    }
     add_anchor(this, (Rational){0, 1}, tonic);
     add_anchor(this, line->notes[next].offset, leading);
     return true;
@@ -1145,6 +1162,11 @@ static void place_fragments(Marks *marks) {
     }
 }
 
+/* Whether a theme may have the sound more than once: the ninth and the appoggiatura repeat (R-784), the others sound once. */
+static bool repeatable(unsigned kind) {
+    return kind == THEME_SOUND_APPOGGIATURA || kind == THEME_SOUND_NINTH_DOWNBEAT;
+}
+
 /* The sounds of the K8 places in bar order, the basic-slot ideas left out. */
 static void place_sounds(Marks *marks, FillRng *rng) {
     for (size_t i = 1; i < marks->layout->type->idea_count; i++) {
@@ -1155,12 +1177,23 @@ static void place_sounds(Marks *marks, FillRng *rng) {
         for (size_t unit = 0; unit < (size_t)idea->units; unit++) {
             size_t bar = marks->layout->first[i] + unit;
             unsigned allowed = idea->expect.sounds[unit];
+            /* A variant bar follows its source's sound (R-784): the source bar's kind, when a bar may repeat it and the unit allows it, tried first. */
+            size_t source = SIZE_MAX;
+            if (strncmp(marks->drawn->source[bar], "variant:", 8) == 0) {
+                source = (size_t)strtoul(marks->drawn->source[bar] + 8, NULL, 10);
+            }
+            unsigned followed = source < GEN_BARS ? marks->kind[source] : 0;
+            if (!marks->taken[bar] && followed != 0 && repeatable(followed) && (allowed & followed) != 0 && sound_realize(marks, followed, bar)) {
+                marks->kind[bar] = followed;
+                marks->taken[bar] = true;
+                continue;
+            }
             unsigned kinds[5];
             unsigned weights[6];
             size_t count = 0;
             for (unsigned bit = THEME_SOUND_NINTH_DOWNBEAT; bit <= THEME_SOUND_LEADING_TONE; bit <<= 1) {
                 BlueprintSound index = sound_index(bit);
-                bool repeats = bit == THEME_SOUND_APPOGGIATURA;
+                bool repeats = repeatable(bit);
                 if ((allowed & bit) == 0 || (!repeats && marks->once[index]) || marks->preferences->sounds[index] == 0) {
                     continue;
                 }
@@ -1174,6 +1207,7 @@ static void place_sounds(Marks *marks, FillRng *rng) {
             size_t pick = composer_draw_weighted(rng, weights, count + 1);
             if (pick < count && sound_realize(marks, kinds[pick], bar)) {
                 marks->once[sound_index(kinds[pick])] = true;
+                marks->kind[bar] = kinds[pick];
                 marks->taken[bar] = true;
             }
         }
