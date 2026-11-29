@@ -15,13 +15,13 @@ The `blueprint` group of the settings document: the weights the blueprint genera
 | `range` | 16 | 12 to 24 | The semitones the melody spans below the climax. |
 | `candidates` | 3 | 1 to 8 | The themes drawn for one request, of which the critic keeps one ([ranking](critic.md#ranking-blueprint-candidates-r-755)); 1 judges nothing. |
 
-`jobs` holds four functions, each with the five jobs `running`, `long`, `syncopated`, `variant` and `contrast`:
+`jobs` holds four functions, each with the six jobs `running`, `long`, `syncopated`, `variant`, `contrast` and `fragment` (R-782, API 4.11: the basic idea's first half bar twice):
 
-| Function | running | long | syncopated | variant | contrast |
-| --- | --- | --- | --- | --- | --- |
-| `basic` | 2 | 3 | 1 | 2 | 1 |
-| `fragment` | 3 | 0 | 2 | 1 | 1 |
-| `contrasting` | 1 | 1 | 1 | 0 | 3 |
-| `cadential` | 2 | 2 | 1 | 1 | 0 |
+| Function | running | long | syncopated | variant | contrast | fragment |
+| --- | --- | --- | --- | --- | --- | --- |
+| `basic` | 2 | 3 | 1 | 2 | 1 | 0 |
+| `fragment` | 3 | 0 | 2 | 1 | 1 | 0 |
+| `contrasting` | 1 | 1 | 1 | 0 | 3 | 0 |
+| `cadential` | 2 | 2 | 1 | 1 | 0 | 0 |
 
-A weight of 0 never draws that job or sound. The 30 setting keys (`blueprint.sounds.ninth_downbeat` to `blueprint.candidates`) are soft and sit after the harmony keys in the key table ([preferences.md](preferences.md#the-key-and-rule-tables-r-672)). A value outside its limit is refused at its path (`/blueprint/range`), and the vocabulary's preference limits give `blueprint_range_min` 12, `blueprint_range_max` 24 and `blueprint_candidates_max` 8.
+A weight of 0 never draws that job or sound. The 34 setting keys (`blueprint.sounds.ninth_downbeat` to `blueprint.candidates`) are soft and sit after the harmony keys in the key table ([preferences.md](preferences.md#the-key-and-rule-tables-r-672)). A value outside its limit is refused at its path (`/blueprint/range`), and the vocabulary's preference limits give `blueprint_range_min` 12, `blueprint_range_max` 24 and `blueprint_candidates_max` 8.

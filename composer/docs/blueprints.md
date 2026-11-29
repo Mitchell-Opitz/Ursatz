@@ -38,6 +38,7 @@ Drawn when the plan is built (R-745), with one random stream seeded with the run
 | `variant` | That rhythm with one note split in two equal halves or two neighbours joined, one draw among all of them. |
 | `contrast` | A K11 cell of the meter whose rhythm similarity (`similarity_rhythm_score`) to that bar is at most 1/2, drawn; the least similar when none is. |
 | `liquidation` | The rhythm of the bar before. |
+| `fragment` | The basic idea's first half bar (its notes before the end of its first harmony cell), then again one cell later; refused when a note crosses the cell or the meter has one cell a bar (3/4). |
 
 A bar whose idea restates the basic motive (the repetition, the consequent's basic idea) and gives nothing has the basic idea's bar at its place as its rhythm, for a later job and for its anchors.
 
@@ -52,7 +53,7 @@ When the request is read (`URSATZ_ERR_REQUEST`, the path of the member):
 | `/blueprint/bars` | A bar count other than the theme's ("the blueprint has 7 bars; the theme has 8"). |
 | `/blueprint/bars/<n>/rhythm`, `.../job` | Two of melody, rhythm and job in a bar ("bar 0 gives a melody and a rhythm"). |
 | `.../anchors`, `.../events` | Anchors or events in a bar that gives its melody. |
-| `.../job` | A word that is no job and no K11 rhythm id; a rhythm of another meter; `motif`, `variant` or `contrast` in the basic idea; `liquidation` in bar 0. |
+| `.../job` | A word that is no job and no K11 rhythm id; a rhythm of another meter; `motif`, `variant`, `contrast` or `fragment` in the basic idea; `liquidation` in bar 0. |
 | `.../melody`, `.../rhythm`, `.../bass`, `.../inner/<k>` | A text that does not read, ends on a tie or does not fill the bar ("bar 7 rhythm: the notes fill 2 beats; a bar has 4"); a melody, rhythm or bass of rests only. |
 | `/blueprint/bars/<n>` | An idea (`grow_layout_of`) whose bars mix a melody and none, or a rhythm or job and none ("bars 2 and 3 are one idea: give a melody in both or neither"); a basic idea with neither and no `slots.basic` (with it, its bars give none of them); a rhythm or job in a construction's extension; a bass in some bars only. |
 | `.../bass` | A bass that rests in a bar whose melody is composed. |
