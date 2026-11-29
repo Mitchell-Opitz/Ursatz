@@ -127,7 +127,7 @@ The checker refuses a candidate whose anchor or climax has no note starting ther
 
 1. The motive's notes are realized (a rhythm-only motive has none: see below); those at an anchor or the climax take its pitch.
 2. The anchors after them in order: a note with an anchor's or the climax's pitch takes it; the others take the chord tone the arch asks for, as before. The first note, when nothing is placed before it, starts from the last note of the melody before the target, else from the middle of the range.
-3. The notes between two anchors are filled as before; a run that holds events is left to the last step.
+3. The notes between two anchors are filled as before, except that in a blueprint theme (a plan with a climax) they do not repeat a pitch; a run that holds events is left to the last step.
 4. Each event without an anchor's pitch takes its pitch from the note before it (or the melody before the target) and the next note that is not such an event (or the melody after it). An event on the first or the last note is placed as an anchor first, then moved to its pitch.
 
 ### Where an event sounds
