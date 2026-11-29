@@ -8,7 +8,9 @@ export function takes it first (`rendered_plan_midi_bytes(knowledge, rendered, o
 `variations`, `harmonize`, `progression`, `counterpoint`, `develop`, `export`) shares these options. Back to the [docs index](README.md).
 
 Notes are spelled in the key in force at their onset: a note of the key's scale takes its signature spelling
-(`standard_tonality_key_signature_of`), any other is placed on the line of fifths, sharp in a sharp key or none, flat in a
+(`standard_tonality_key_signature_of`), a note that is a member of the chord sounding at its onset (the plan's harmony lane: root, third, fifth,
+seventh or ninth of its Roman numeral, an applied numeral through its target; not a borrowed chord) is written as that member (C-sharp in D minor over V),
+any other is placed on the line of fifths, sharp in a sharp key or none, flat in a
 flat key (`pitch_spelling_from_fifths`), and its octave is the one that sounds at the MIDI
 pitch (octave 4 C is 60). The key's signature count is `standard_tonality_key_fifths` of its tonic.
 
