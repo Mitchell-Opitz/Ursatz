@@ -144,6 +144,10 @@ ursatz_test(workshop_harmony_items SOURCES test_harmony_items.c LIBS ursatz_work
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_knowledge_commands)
 ursatz_test(workshop_knowledge_commands SOURCES test_knowledge_commands.c LIBS ursatz_workshop_internal ursatz_test_support
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_knowledge_commands TIMEOUT 300)
+# The knowledge.extract query (R-793): the Field left hand as an entry, the refusals.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_extract)
+ursatz_test(workshop_extract SOURCES test_extract.c LIBS ursatz_workshop_internal ursatz_test_support
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_extract TIMEOUT 300)
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_base_version)
 ursatz_test(workshop_base_version SOURCES test_base_version.c LIBS ursatz_workshop_internal ursatz_test_support
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_base_version)

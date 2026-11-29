@@ -43,3 +43,8 @@ ursatz_test(cli_text_apply COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursat
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/cli_listening_round)
 ursatz_test(cli_listening_round COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursatz> -DFIXTURES=${URSATZ_FIXTURES_DIR}/settings
     -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_listening_round/work -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_listening_round.cmake TIMEOUT 300)
+
+# ursatz extract (R-793): the entry of a passage, --keep into a data folder, the refusals.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/cli_extract)
+ursatz_test(cli_extract COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursatz> -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_extract/work
+    -DSCORE=${URSATZ_FIXTURES_DIR}/scores/field-1.musicxml -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_extract.cmake)
