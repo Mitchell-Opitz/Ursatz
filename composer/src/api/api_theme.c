@@ -768,6 +768,7 @@ static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOu
     setup->preset = state->brief.preset;
     if (state->has_preferences) {
         setup->melody = &state->preferences.melody;
+        setup->voicing_waive = state->preferences.texture.waive;
         setup->fidelity = &state->preferences.development;
         setup->continuation = &state->preferences.continuation;
         setup->basic_as_written = state->preferences.basic_as_written;

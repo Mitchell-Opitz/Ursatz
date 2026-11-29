@@ -253,7 +253,8 @@
       "bass_octave": 1
      }
     ],
-    "compound": true
+    "compound": true,
+    "layer": "bass"
    },
    "citations": [
     {

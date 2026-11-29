@@ -40,9 +40,27 @@
 #define VOICING_DEFAULT_CANDIDATES 4
 #define VOICING_DEFAULT_BEAM 64
 
+/*
+ * The checks of a connection that texture.waive can skip (R-793, P73 B9): the K13 constraints omt.rule.voicing-parallel-fifths, -parallel-octaves,
+ * -direct-perfects, -seventh-resolves and -leading-tone-resolves. The words of the setting are the codes without "voicing-".
+ */
+typedef enum {
+    VOICING_RULE_PARALLEL_FIFTHS,
+    VOICING_RULE_PARALLEL_OCTAVES,
+    VOICING_RULE_DIRECT_PERFECTS,
+    VOICING_RULE_SEVENTH_RESOLVES,
+    VOICING_RULE_LEADING_TONE_RESOLVES,
+    VOICING_RULE_COUNT
+} VoicingRule;
+
+/* The name of a rule ("parallel-fifths"), NULL for a value out of range; and the rule a name gives (false for any other text, *rule untouched). */
+const char *voicing_rule_name(VoicingRule rule);
+bool voicing_rule_find(const char *name, VoicingRule *rule);
+
 typedef struct {
     size_t candidates; /* the voicings proposed; 0 means VOICING_DEFAULT_CANDIDATES */
     size_t beam;       /* the paths kept at each chord; 0 means VOICING_DEFAULT_BEAM */
+    unsigned waive;    /* bits (1u << VoicingRule) of the checks to skip, in the search and in the checker; 0 skips none */
 } VoicingParams;
 
 VoicingParams voicing_params_default(void);

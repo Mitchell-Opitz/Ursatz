@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <limits.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,6 +18,7 @@
 #include "cli_options.h"
 #include "cli_params.h"
 #include "flags.h"
+#include "listen_heard.h"
 #include "motive_input.h"
 #include "session.h"
 #include "workflow.h"
@@ -46,6 +48,7 @@ typedef struct {
     const char *bars_text;
     const char *motif_path;
     const char *theme_request_path;
+    const char *heard_path;     /* --heard: the motives already heard, which the batch builds its motifs unlike (R-790) */
     const char *blueprint_path; /* --blueprint: a theme request with a blueprint, as JSON or as Ursatz Text (R-747) */
     const char *blend_path;
     const char *blend_weight_text;
@@ -69,7 +72,16 @@ typedef struct {
     size_t file_count;
     char status[512];
     bool ok;
+    bool composed;               /* a theme: the seed it composed at (themes[0].seed of the response), which may be a later attempt's than the sample's */
+    unsigned long composed_seed;
 } Sample;
+
+/* The melodies of the themes written so far in the batch, to skip a theme whose melody an earlier one has (R-789). */
+typedef struct {
+    uint64_t hash[LISTEN_COUNT_MAX];
+    unsigned long sample[LISTEN_COUNT_MAX]; /* the sample's number, from 1 */
+    size_t count;
+} Melodies;
 
 
 static const CliOptionRow ROWS[] = {
@@ -93,6 +105,7 @@ static const CliOptionRow ROWS[] = {
     {"--motif", offsetof(Options, motif_path), false},
     {"--theme-request", offsetof(Options, theme_request_path), false},
     {"--blueprint", offsetof(Options, blueprint_path), false},
+    {"--heard", offsetof(Options, heard_path), false},
     {"--blend", offsetof(Options, blend_path), false},
     {"--blend-weight", offsetof(Options, blend_weight_text), false},
     {"--blend-weights", offsetof(Options, blend_weights_text), false},
@@ -123,6 +136,9 @@ static int check_options(Options *options) {
                              options->theme_request_path || options->blueprint_path || options->blend_path || options->blend_weight_text ||
                              options->blend_weights_text || options->check || options->plans)) {
         return cli_fail(CLI_EXIT_USAGE, "--into, --development, --bars, --check, --plans, --motif, --theme-request, --blueprint and the --blend options need --what themes");
+    }
+    if (options->heard_path && (options->motif_path || options->theme_request_path || options->blueprint_path)) {
+        return cli_fail(CLI_EXIT_USAGE, "--heard cannot be given together with --motif, --theme-request or --blueprint (they give no generated motif to vary)");
     }
     if (options->motif_path && options->theme_request_path) {
         return cli_fail(CLI_EXIT_USAGE, "--motif and --theme-request cannot be given together");
@@ -341,6 +357,8 @@ static int manifest_add(const Manifest *manifest, unsigned long index, unsigned 
     ok = ok && (!manifest->options->preset_text || cJSON_AddStringToObject(line, "preset", manifest->options->preset_text) != NULL);
     ok = ok && (manifest->preferences ? cJSON_AddItemToObject(line, "preferences", cJSON_Duplicate(manifest->preferences, true))
                                       : cJSON_AddNullToObject(line, "preferences") != NULL);
+    ok = ok && (sample->composed ? cJSON_AddNumberToObject(line, "composed_seed", (double)sample->composed_seed) != NULL
+                                 : cJSON_AddNullToObject(line, "composed_seed") != NULL);
     ok = ok && cJSON_AddItemToObject(line, "files", files) && cJSON_AddStringToObject(line, "status", sample->status);
     char *text = ok ? cJSON_PrintUnformatted(line) : NULL;
     if (!ok) {
@@ -419,8 +437,8 @@ static UrsatzStatus call(const char *entry, cJSON *request, CliResponse *respons
     return status;
 }
 
-/* The most motives a varied batch hands to the next sample: the API's limit of avoid. */
-#define LISTEN_AVOID_MAX 64
+/* The most motives a varied batch hands to the next sample: the API's limit of avoid (256 since API 4.12). */
+#define LISTEN_AVOID_MAX 256
 
 /* One motif: a random motive, rendered to MIDI and MusicXML, and its API response as json. */
 static int make_motif(const Options *options, unsigned long index, unsigned long seed, const cJSON *preferences, cJSON *avoid,
@@ -636,9 +654,48 @@ static cJSON *theme_request_from_motive(const Options *options, const cJSON *doc
     return request;
 }
 
+/* A hash of the melody of a theme's plan: the start of each span of the melody lane's voice 0 that begins inside the theme (the plan goes on with the
+   forms built from it) and each note's offset, duration and pitch, as the plan writes them. Two themes with the same hash have the same melody notes.
+   `whole_notes` is the theme's length in whole notes. */
+static uint64_t melody_hash(const char *plan_json, double whole_notes) {
+    uint64_t hash = COMMON_FNV1A64_OFFSET;
+    cJSON *plan = plan_json ? cJSON_Parse(plan_json) : NULL;
+    const cJSON *span = NULL;
+    cJSON_ArrayForEach(span, cJSON_GetObjectItemCaseSensitive(plan, "melody")) {
+        const cJSON *composer = cJSON_GetObjectItemCaseSensitive(span, "composer");
+        const cJSON *lane = cJSON_GetObjectItemCaseSensitive(composer, "lane");
+        const cJSON *voice = cJSON_GetObjectItemCaseSensitive(composer, "voice");
+        if (!cJSON_IsString(lane) || strcmp(lane->valuestring, "melody") != 0 || !cJSON_IsNumber(voice) || voice->valuedouble != 0) {
+            continue;
+        }
+        const cJSON *parts[1] = {cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(span, "span"), "start")};
+        const cJSON *num = cJSON_GetObjectItemCaseSensitive(parts[0], "num");
+        const cJSON *den = cJSON_GetObjectItemCaseSensitive(parts[0], "den");
+        if (!cJSON_IsNumber(num) || !cJSON_IsNumber(den) || den->valuedouble <= 0 || num->valuedouble / den->valuedouble >= whole_notes - 1e-9) {
+            continue;
+        }
+        const cJSON *note = NULL;
+        char *text = parts[0] ? cJSON_PrintUnformatted(parts[0]) : NULL;
+        hash = text ? common_fnv1a64(text, strlen(text), hash) : hash;
+        cJSON_free(text);
+        cJSON_ArrayForEach(note, cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(composer, "payload"), "notes")) {
+            const char *names[3] = {"offset", "duration", "midi_pitch"};
+            for (size_t n = 0; n < 3; n++) {
+                const cJSON *member = cJSON_GetObjectItemCaseSensitive(note, names[n]);
+                char *value = member ? cJSON_PrintUnformatted(member) : NULL;
+                hash = value ? common_fnv1a64(value, strlen(value), hash) : hash;
+                cJSON_free(value);
+                hash = common_fnv1a64(";", 1, hash);
+            }
+        }
+    }
+    cJSON_Delete(plan);
+    return hash;
+}
+
 /* One theme: the request composed, with its MIDI, MusicXML and API response written. */
 static int make_theme(const Options *options, unsigned long index, unsigned long seed, const cJSON *preferences,
-                      const cJSON *motif_document, const cJSON *theme_request, cJSON *avoid, Sample *sample) {
+                      const cJSON *motif_document, const cJSON *theme_request, cJSON *avoid, Melodies *melodies, Sample *sample) {
     cJSON *request = NULL;
     cJSON *kept = NULL; /* the generated motif, which a varied batch (R-722) hands to the themes after this one */
     if (theme_request) {
@@ -689,6 +746,31 @@ static int make_theme(const Options *options, unsigned long index, unsigned long
         cJSON_Delete(kept);
         return 0;
     }
+    /* The seed the theme composed at, and a theme whose melody an earlier sample of the batch has is not written (R-789). */
+    cJSON *document = cJSON_Parse(response.json);
+    const cJSON *composed_at = cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(document, "themes"), 0), "seed");
+    if (cJSON_IsNumber(composed_at)) {
+        sample->composed = true;
+        sample->composed_seed = (unsigned long)composed_at->valuedouble;
+    }
+    const cJSON *bars = cJSON_GetObjectItemCaseSensitive(document, "bars");
+    const cJSON *meter = cJSON_GetObjectItemCaseSensitive(document, "meter");
+    unsigned beats = 4;
+    unsigned unit = 4;
+    if (cJSON_IsString(meter)) {
+        sscanf(meter->valuestring, "%u/%u", &beats, &unit);
+    }
+    double whole_notes = (cJSON_IsNumber(bars) ? bars->valuedouble : 8) * beats / (unit > 0 ? unit : 4);
+    cJSON_Delete(document);
+    uint64_t hash = melody_hash(response.plan_json, whole_notes);
+    for (size_t k = 0; k < melodies->count; k++) {
+        if (melodies->hash[k] == hash) {
+            snprintf(sample->status, sizeof sample->status, "repeat: sample %lu", melodies->sample[k]);
+            cli_response_destroy(&response);
+            cJSON_Delete(kept);
+            return 0;
+        }
+    }
     int result = write_sample_file(options, index, ".mid", response.midi, response.midi_size, sample);
     if (result == 0) {
         result = write_sample_file(options, index, ".musicxml", response.musicxml, strlen(response.musicxml), sample);
@@ -700,6 +782,10 @@ static int make_theme(const Options *options, unsigned long index, unsigned long
     if (result == 0) {
         sample->ok = true;
         snprintf(sample->status, sizeof sample->status, "ok");
+        if (melodies->count < LISTEN_COUNT_MAX) {
+            melodies->hash[melodies->count] = hash;
+            melodies->sample[melodies->count++] = index;
+        }
         if (kept) {
             while (cJSON_GetArraySize(avoid) >= LISTEN_AVOID_MAX) {
                 cJSON_DeleteItemFromArray(avoid, 0);
@@ -1002,8 +1088,19 @@ int run_listen(const CliArgs *args) {
     }
     Manifest manifest = {file, &options, sent};
     unsigned long written = 0;
+    Melodies melodies;
+    memset(&melodies, 0, sizeof melodies);
     /* A varied batch (settings with candidates.variety above 0, R-673, themes R-722) collects its motives to hand to the samples after them. */
     cJSON *avoid = NULL;
+    /* --heard (R-790): the batch starts with the motives of the file, is always varied, and hands the file the motives it writes. */
+    cJSON *fresh = NULL;
+    if (status == 0 && options.heard_path) {
+        status = listen_heard_read(options.heard_path, LISTEN_AVOID_MAX, &avoid);
+        fresh = status == 0 ? cJSON_CreateArray() : NULL;
+        if (status == 0 && !fresh) {
+            status = cli_fail(CLI_EXIT_UNSATISFIABLE, "out of memory");
+        }
+    }
     for (unsigned long i = 0; status == 0 && i < options.count; i++) {
         Sample sample;
         memset(&sample, 0, sizeof sample);
@@ -1016,6 +1113,15 @@ int run_listen(const CliArgs *args) {
             sample_preferences = cJSON_IsObject(document) ? document : NULL;
         }
         manifest.preferences = data.session ? sample_preferences : sent;
+        cJSON *heard_settings = NULL;
+        if (status == 0 && options.heard_path) {
+            heard_settings = listen_heard_settings(manifest.preferences);
+            if (!heard_settings) {
+                status = cli_fail(CLI_EXIT_UNSATISFIABLE, "out of memory");
+            }
+            sample_preferences = heard_settings;
+            manifest.preferences = heard_settings;
+        }
         const cJSON *variety = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(manifest.preferences, "candidates"), "variety");
         /* Themes made from a motif or a request of the user have no generated motif to vary. */
         bool generated = !options.themes || (!motif_document && !theme_request);
@@ -1023,8 +1129,16 @@ int run_listen(const CliArgs *args) {
             avoid = cJSON_CreateArray();
         }
         if (status == 0) {
-            status = options.themes ? make_theme(&options, i + 1, options.seed + i, sample_preferences, motif_document, theme_request, avoid, &sample)
+            status = options.themes ? make_theme(&options, i + 1, options.seed + i, sample_preferences, motif_document, theme_request, avoid, &melodies, &sample)
                                     : make_motif(&options, i + 1, options.seed + i, sample_preferences, variety && avoid ? avoid : NULL, &sample);
+        }
+        if (status == 0 && options.heard_path && sample.ok && cJSON_GetArraySize(avoid) > 0) {
+            /* the motive this sample added is the last of the list */
+            cJSON *added = cJSON_Duplicate(cJSON_GetArrayItem(avoid, cJSON_GetArraySize(avoid) - 1), true);
+            if (!added || !cJSON_AddItemToArray(fresh, added)) {
+                cJSON_Delete(added);
+                status = cli_fail(CLI_EXIT_UNSATISFIABLE, "out of memory");
+            }
         }
         if (status == 0) {
             status = manifest_add(&manifest, i + 1, options.seed + i, &sample);
@@ -1033,6 +1147,7 @@ int run_listen(const CliArgs *args) {
             status = record_sample(&data, i + 1, options.seed + i, &sample, resolution);
         }
         cJSON_Delete(resolution);
+        cJSON_Delete(heard_settings);
         if (status == 0) {
             written += sample.ok ? 1 : 0;
             printf("%02lu  seed %lu  %s\n", i + 1, options.seed + i, sample.status);
@@ -1041,6 +1156,10 @@ int run_listen(const CliArgs *args) {
     if (status == 0 && data.session) {
         status = record_batch(&options, &data);
     }
+    if (status == 0 && options.heard_path && cJSON_GetArraySize(fresh) > 0) {
+        status = listen_heard_append(options.heard_path, fresh);
+    }
+    cJSON_Delete(fresh);
     data_mode_close(&data);
     if (file) {
         fclose(file);

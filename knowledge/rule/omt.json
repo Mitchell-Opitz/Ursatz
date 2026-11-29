@@ -1,0 +1,162 @@
+{
+  "schema": "ursatz-knowledge",
+  "schema_version": 1,
+  "source": "omt",
+  "entries": [
+    {
+      "id": "omt.rule.voicing-parallel-fifths",
+      "kind": "rule",
+      "subtype": "constraint",
+      "name": "voicing: parallel fifths",
+      "content": {
+        "code": "voicing-parallel-fifths",
+        "scope": "line-pair",
+        "function": "voicing_connection_ok",
+        "message": "parallel fifths in bar {bar}",
+        "stage": "texture",
+        "waivable": true,
+        "setting": "texture.waive"
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "II",
+          "chapter": 2,
+          "section": "First species",
+          "note": "parallel fifths and octaves between two voices are avoided in first species"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "parallel fifths in bar 3"
+        }
+      ]
+    },
+    {
+      "id": "omt.rule.voicing-parallel-octaves",
+      "kind": "rule",
+      "subtype": "constraint",
+      "name": "voicing: parallel octaves",
+      "content": {
+        "code": "voicing-parallel-octaves",
+        "scope": "line-pair",
+        "function": "voicing_connection_ok",
+        "message": "parallel octaves in bar {bar}",
+        "stage": "texture",
+        "waivable": true,
+        "setting": "texture.waive"
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "II",
+          "chapter": 2,
+          "section": "First species",
+          "note": "parallel fifths and octaves between two voices are avoided in first species"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "parallel octaves in bar 3"
+        }
+      ]
+    },
+    {
+      "id": "omt.rule.voicing-direct-perfects",
+      "kind": "rule",
+      "subtype": "constraint",
+      "name": "voicing: direct fifths or octaves",
+      "content": {
+        "code": "voicing-direct-perfects",
+        "scope": "line-pair",
+        "function": "voicing_connection_ok",
+        "message": "direct fifths or octaves in the outer voices in bar {bar}",
+        "stage": "texture",
+        "waivable": true,
+        "setting": "texture.waive"
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "II",
+          "chapter": 2,
+          "section": "First species",
+          "note": "the outer voices do not approach a perfect fifth or octave by similar motion"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "direct fifths or octaves in the outer voices in bar 3"
+        }
+      ]
+    },
+    {
+      "id": "omt.rule.voicing-seventh-resolves",
+      "kind": "rule",
+      "subtype": "constraint",
+      "name": "voicing: chordal seventh resolves",
+      "content": {
+        "code": "voicing-seventh-resolves",
+        "scope": "line",
+        "function": "voice_resolves",
+        "message": "a chordal seventh that does not resolve in bar {bar}",
+        "stage": "texture",
+        "waivable": true,
+        "setting": "texture.waive"
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "IV",
+          "chapter": 2,
+          "section": "The dominant seventh",
+          "note": "the chordal seventh of V7 resolves down by step"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "a chordal seventh that does not resolve in bar 3"
+        }
+      ]
+    },
+    {
+      "id": "omt.rule.voicing-leading-tone-resolves",
+      "kind": "rule",
+      "subtype": "constraint",
+      "name": "voicing: leading tone resolves",
+      "content": {
+        "code": "voicing-leading-tone-resolves",
+        "scope": "line",
+        "function": "voice_resolves",
+        "message": "a leading tone that does not resolve in bar {bar}",
+        "stage": "texture",
+        "waivable": true,
+        "setting": "texture.waive"
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "IV",
+          "chapter": 2,
+          "section": "The dominant seventh",
+          "note": "the leading tone of V7 resolves up to the tonic"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "a leading tone that does not resolve in bar 3"
+        }
+      ]
+    }
+  ]
+}

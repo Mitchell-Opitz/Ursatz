@@ -203,12 +203,55 @@ static void test_user_files(void) {
     knowledge_snapshot_destroy(snapshot);
 }
 
+/* R-792: the octave pulse is a bass layer, and a user pattern may write role steps with octaves and fallbacks, a layer and a character. */
+static void test_roles_and_layers(void) {
+    KnowledgeSnapshot *snapshot = build();
+    assert(accompaniment(snapshot, "michelle.pattern.octave-pulse")->layer == PATTERN_LAYER_BASS);
+    assert(accompaniment(snapshot, "michelle.pattern.ostinato")->layer == PATTERN_LAYER_CHORDS);
+    assert(accompaniment(snapshot, "michelle.pattern.ostinato")->character_count == 0);
+    knowledge_snapshot_destroy(snapshot);
+
+    KnowledgeUserFile good = {"mine.json",
+        "{\"entries\":[{\"id\":\"user.pattern.roles\",\"kind\":\"pattern\",\"subtype\":\"accompaniment\",\"name\":\"roles\","
+        "\"content\":{\"grid\":\"eighth\",\"steps\":[{\"role\":\"root\"},{\"role\":\"fifth\",\"octave\":1},"
+        "{\"role\":\"seventh\",\"or\":[\"fifth\",\"third\"]},\"rest\"],\"layer\":\"arpeggio\",\"character\":[\"lyrical\",\"calm\"],"
+        "\"by_meter\":{\"3/4\":[{\"role\":\"bass\"},\"chord\"]}},\"status\":\"reference\",\"version\":1}]}"};
+    KnowledgeSnapshot *user = NULL;
+    char message[256];
+    assert(knowledge_snapshot_build(&good, 1, &user, message, sizeof(message)) == KNOWLEDGE_OK);
+    const PatternAccompaniment *roles = accompaniment(user, "user.pattern.roles");
+    assert(roles->layer == PATTERN_LAYER_ARPEGGIO && roles->character_count == 2);
+    assert(strcmp(roles->character[0], "lyrical") == 0 && strcmp(roles->character[1], "calm") == 0);
+    assert(roles->step_count == 4);
+    assert(roles->steps[0].kind == PATTERN_STEP_ROLE && roles->steps[0].role == PATTERN_ROLE_ROOT && roles->steps[0].octave == 0 &&
+           roles->steps[0].or_count == 0);
+    assert(roles->steps[1].kind == PATTERN_STEP_ROLE && roles->steps[1].role == PATTERN_ROLE_FIFTH && roles->steps[1].octave == 1);
+    assert(roles->steps[2].role == PATTERN_ROLE_SEVENTH && roles->steps[2].or_count == 2 && roles->steps[2].or[0] == PATTERN_ROLE_FIFTH &&
+           roles->steps[2].or[1] == PATTERN_ROLE_THIRD);
+    assert(roles->steps[3].kind == PATTERN_STEP_REST);
+    size_t count = 0;
+    const PatternStep *waltz = meter_steps(roles, "3/4", &count);
+    assert(waltz != NULL && count == 2 && waltz[0].kind == PATTERN_STEP_ROLE && waltz[0].role == PATTERN_ROLE_BASS && waltz[1].kind == PATTERN_STEP_CHORD);
+    knowledge_snapshot_destroy(user);
+
+    refused("{\"entries\":[{\"id\":\"user.pattern.bad-role\",\"kind\":\"pattern\",\"subtype\":\"accompaniment\",\"name\":\"x\","
+            "\"content\":{\"grid\":\"eighth\",\"steps\":[{\"role\":\"ninth\"}]},\"status\":\"reference\",\"version\":1}]}",
+            "user.pattern.bad-role", "content.steps");
+    refused("{\"entries\":[{\"id\":\"user.pattern.bad-octave\",\"kind\":\"pattern\",\"subtype\":\"accompaniment\",\"name\":\"x\","
+            "\"content\":{\"grid\":\"eighth\",\"steps\":[{\"role\":\"root\",\"octave\":3}]},\"status\":\"reference\",\"version\":1}]}",
+            "user.pattern.bad-octave", "content.steps");
+    refused("{\"entries\":[{\"id\":\"user.pattern.bad-layer\",\"kind\":\"pattern\",\"subtype\":\"accompaniment\",\"name\":\"x\","
+            "\"content\":{\"grid\":\"eighth\",\"steps\":[\"chord\"],\"layer\":\"drums\"},\"status\":\"reference\",\"version\":1}]}",
+            "user.pattern.bad-layer", "content.layer");
+}
+
 int main(void) {
     test_schoenberg();
     test_reference_patterns();
     test_rhythm_cells();
     test_sus_types();
     test_user_files();
+    test_roles_and_layers();
     puts("test_pattern_entries: ok");
     return 0;
 }

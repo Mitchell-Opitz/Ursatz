@@ -54,7 +54,7 @@ for each section with a piece part, its first `CADENCE` constraint, and the key.
 
 Only declared constraints refuse (R-539, A20261115-85). A cadence or a key the plan asks for is such a constraint, so a
 contradiction of either refuses; the voice-leading faults of a whole piece are reported as observations, and the texture stage's
-voicing checks become waivable constraint entries with P73. The Composer's other refusals check an operator's own output and stay
+voicing checks are waivable constraint entries since P73 (`omt.rule.voicing-*`, setting `texture.waive`, [preferences-texture.md](preferences-texture.md)). The Composer's other refusals check an operator's own output and stay
 unnamed.
 
 `compose_run` with `analyzer_check` uses it for a structure plan: `ComposeOutcome.analyzer_checks` holds that one check

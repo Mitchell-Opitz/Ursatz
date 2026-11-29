@@ -131,6 +131,46 @@ static void test_keep_schema(void) {
     composer_response_destroy(&response);
 }
 
+/* knowledge.patterns (R-793): the accompaniment patterns of the snapshot with their layer and character, her own marked as hers. A user pattern with role steps is
+ * accepted by knowledge.add and listed with user true; the octave pulse of the built-in entries is a bass layer. */
+static const char *kRolePattern =
+    "{\"kind\":\"pattern\",\"subtype\":\"accompaniment\",\"name\":\"role figure\",\"content\":{\"grid\":\"eighth\",\"steps\":[{\"role\":\"root\",\"octave\":0},"
+    "\"rest\",{\"role\":\"fifth\",\"octave\":1,\"or\":[\"third\"]},\"rest\"],\"layer\":\"arpeggio\",\"character\":[\"lyrical\",\"calm\"]},"
+    "\"citations\":[],\"status\":\"active\",\"version\":1}";
+
+static const cJSON *pattern_listed(const cJSON *reply, const char *id) {
+    const cJSON *pattern;
+    cJSON_ArrayForEach(pattern, member(reply, "patterns")) {
+        if (strcmp(str(pattern, "id"), id) == 0) {
+            return pattern;
+        }
+    }
+    return NULL;
+}
+
+static void test_patterns(void) {
+    WorkshopReply reply;
+    UrsatzError error;
+    char params[2048];
+    check(query("knowledge.patterns", NULL, &reply, &error) == URSATZ_OK, "knowledge.patterns answers");
+    const cJSON *pulse = pattern_listed(reply.json, "michelle.pattern.octave-pulse");
+    check(pulse != NULL && strcmp(str(pulse, "layer"), "bass") == 0 && !cJSON_IsTrue(member(pulse, "user")), "the octave pulse is a built-in bass pattern");
+    check(pattern_listed(reply.json, "user.pattern.role-figure") == NULL && pattern_listed(reply.json, "michelle.pattern.run-groups") == NULL,
+          "her pattern is not there yet, and a rhythm cell is not a pattern of this list");
+    workshop_reply_destroy(&reply);
+    snprintf(params, sizeof(params), "{\"entry\":{\"id\":\"user.pattern.role-figure\",%s}", kRolePattern + 1);
+    check(command("knowledge.add", NULL, params, -1, &reply, &error) == URSATZ_OK, "knowledge.add keeps a pattern with role steps");
+    workshop_reply_destroy(&reply);
+    check(query("knowledge.patterns", NULL, &reply, &error) == URSATZ_OK, "knowledge.patterns answers again");
+    const cJSON *mine = pattern_listed(reply.json, "user.pattern.role-figure");
+    check(mine != NULL && cJSON_IsTrue(member(mine, "user")) && strcmp(str(mine, "layer"), "arpeggio") == 0 && cJSON_GetArraySize(member(mine, "character")) == 2 &&
+              strcmp(cJSON_GetArrayItem(member(mine, "character"), 0)->valuestring, "lyrical") == 0,
+          "her pattern is listed with user true, its layer and its character");
+    workshop_reply_destroy(&reply);
+    check(command("knowledge.delete", NULL, "{\"id\":\"user.pattern.role-figure\"}", -1, &reply, &error) == URSATZ_OK, "knowledge.delete takes it out again");
+    workshop_reply_destroy(&reply);
+}
+
 int main(void) {
     if (!harness_open(18998)) {
         return 1;
@@ -138,6 +178,7 @@ int main(void) {
     test_add_update_delete();
     test_refusals();
     test_keep_schema();
+    test_patterns();
     harness_close();
     return test_finish("workshop_knowledge_commands");
 }

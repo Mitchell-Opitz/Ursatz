@@ -284,6 +284,17 @@ void api_grow_request_for(const GrowSetup *setup, unsigned long seed, GrowReques
     request->seed = seed;
 }
 
+unsigned long api_grow_generator_seed(unsigned long seed, const Motive *motive) {
+    /* A hash of the motif's notes (pitch, onset and duration), so the generator's draws depend on the motif as well as the seed (R-789). */
+    uint64_t hash = 0x6d6f746966ULL;
+    for (size_t n = 0; n < motive->note_count; n++) {
+        hash = common_fnv1a64_u64((uint64_t)(int64_t)motive_pitch(motive, n), hash);
+        hash = common_fnv1a64_u64((uint64_t)motive->notes[n].onset.num * 1000003ULL + (uint64_t)motive->notes[n].onset.den, hash);
+        hash = common_fnv1a64_u64((uint64_t)motive->notes[n].duration.num * 1000003ULL + (uint64_t)motive->notes[n].duration.den, hash);
+    }
+    return (unsigned long)(common_fnv1a64_u64((uint64_t)seed + 11, hash) & GROW_SEED_MAX);
+}
+
 /* Builds the plan and runs the stages for one seed. GROW_ERR_STUCK is the only result a later seed can mend. */
 static GrowResult grow_one(const GrowSetup *setup, unsigned long seed, size_t attempt, GrowTheme *theme, GrowRun *run,
                            bool *cancelled) {
@@ -302,7 +313,7 @@ static GrowResult grow_one(const GrowSetup *setup, unsigned long seed, size_t at
         if (!generated) {
             return GROW_ERR_ALLOC;
         }
-        fill_rng_seed(&generator_rng, seed + 11);
+        fill_rng_seed(&generator_rng, api_grow_generator_seed(seed, setup->motive));
         GrowResult written = grow_blueprint_generate(&request, setup->blueprint_preferences, &generator_rng, &generated->blueprint, &run->refusal);
         UrsatzError checked;
         memset(&checked, 0, sizeof checked);
@@ -397,6 +408,7 @@ static GrowResult grow_one(const GrowSetup *setup, unsigned long seed, size_t at
     config.mixture = setup->mixture;
     config.color = setup->color;
     config.block_voicing = setup->block_voicing;
+    config.voicing_waive = setup->voicing_waive;
     config.style = setup->style;
     config.style_weight = setup->style_weight;
     config.tempo = setup->tempo;
@@ -565,7 +577,7 @@ UrsatzStatus api_grow_run(const GrowSetup *setup, GrowRun *run, UrsatzError *err
         }
         GrowTheme theme;
         bool cancelled = false;
-        run->last_seed = (setup->seed + attempt) & GROW_SEED_MAX;
+        run->last_seed = api_seed_attempt(setup->seed, attempt);
         GrowResult result = grow_one(setup, run->last_seed, attempt, &theme, run, &cancelled);
         if (cancelled) {
             return api_fail(error, URSATZ_ERR_CANCELLED, "", "cancelled");
@@ -597,8 +609,8 @@ UrsatzStatus api_grow_run(const GrowSetup *setup, GrowRun *run, UrsatzError *err
     }
     if (run->made == 0) {
         return api_fail(error, URSATZ_ERR_UNSATISFIABLE, "",
-                        "no theme could be grown for %s, %s, %zu bars, %s from seeds %lu to %lu", text->key, text->meter,
-                        setup->bars, text->into, setup->seed, run->last_seed);
+                        "no theme could be grown for %s, %s, %zu bars, %s from seed %lu (%lu tries)", text->key, text->meter,
+                        setup->bars, text->into, setup->seed, tries);
     }
     return ranking ? rank_by_critic(setup, run, error) : URSATZ_OK;
 }

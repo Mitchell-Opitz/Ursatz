@@ -72,6 +72,12 @@ typedef struct {
     const ComposerChords *composer_chords; /* the chord types the chords are read with (R-728); NULL: the fallback tables */
 } AccompContext;
 
+/* The register a pattern of the snapshot writes in by its layer when the plan names none (R-792); chords and pad take PLAN_ACCOMPANIMENT_DEFAULT_LOW and _HIGH. */
+#define ACCOMP_LAYER_BASS_LOW 36
+#define ACCOMP_LAYER_BASS_HIGH 60
+#define ACCOMP_LAYER_ARPEGGIO_LOW 43
+#define ACCOMP_LAYER_ARPEGGIO_HIGH 72
+
 typedef struct {
     Rational onset;
     Rational duration;

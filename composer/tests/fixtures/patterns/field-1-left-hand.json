@@ -1,0 +1,47 @@
+{
+  "content": {
+    "steps": [{
+        "role": "root",
+        "octave": 0
+      }, {
+        "role": "third",
+        "octave": 1
+      }, "rest", {
+        "role": "fifth",
+        "octave": 1
+      }, "rest", {
+        "role": "root",
+        "octave": 1
+      }],
+    "by_meter": {
+      "6/8": [{
+          "role": "root",
+          "octave": 0
+        }, {
+          "role": "third",
+          "octave": 1
+        }, "rest", {
+          "role": "fifth",
+          "octave": 1
+        }, "rest", {
+          "role": "root",
+          "octave": 1
+        }]
+    },
+    "grid": "eighth",
+    "compound": true,
+    "layer": "arpeggio"
+  },
+  "id": "user.pattern.field-1-left-hand",
+  "kind": "pattern",
+  "subtype": "accompaniment",
+  "name": "field-1-left-hand",
+  "citations": [{
+      "source": "michelle",
+      "chapter": "Extracted patterns",
+      "section": "field-1.musicxml",
+      "note": "bars 2 to 5, part 0, staff 1"
+    }],
+  "status": "active",
+  "version": 1
+}

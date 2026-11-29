@@ -9,6 +9,7 @@
 #include "show.h"
 #include "status.h"
 #include "analyze.h"
+#include "extract.h"
 #include "corpus.h"
 #include "counterpoint.h"
 #include "critique.h"
@@ -34,6 +35,7 @@
 #include "flags.h"
 
 
+static const char *const FLAGS_EXTRACT[] = {"--bars", "--keep", "--layer", "--name", "--part", "--staff", NULL};
 static const char *const FLAGS_ANALYZE[] = {"--input-format", "--layers", "--measures", "--meter", "--model-plan", "--pickup", "--title", "--value-scale", "--view", NULL};
 static const char *const FLAGS_CORPUS[] = {"--out", "--resume", NULL};
 static const char *const FLAGS_STYLE_PROFILE[] = {"--name", "--out", NULL};
@@ -66,7 +68,7 @@ static const char *const FLAGS_RATE[] = {"--better", "--note", "--rating", "--ro
 static const char *const FLAGS_VARIATIONS[] = {"--count", "--format", "--lane", "--node", "--out-dir", "--plain-midi", "--section", "--seed", "--tempo", "--write-midi", "--write-musicxml", NULL};
 static const char *const FLAGS_HARMONIZE[] = {"--count", "--format", "--out-dir", "--plain-midi", "--section", "--seed", "--tempo", "--write-midi", "--write-musicxml", NULL};
 static const char *const FLAGS_RENDER[] = {"--midi", "--musicxml", "--plain-midi", "--tempo", NULL};
-static const char *const FLAGS_LISTEN[] = {"--bars", "--batch", "--blend", "--blend-weight", "--blend-weights", "--blueprint", "--check", "--count", "--development", "--into", "--material", "--meter", "--motif", "--out-dir", "--plans", "--preset", "--print-settings", "--round", "--seed", "--session", "--settings", "--strategy", "--style", "--taste", "--tempo", "--theme-request", "--what", NULL};
+static const char *const FLAGS_LISTEN[] = {"--bars", "--batch", "--blend", "--blend-weight", "--blend-weights", "--blueprint", "--check", "--count", "--development", "--heard", "--into", "--material", "--meter", "--motif", "--out-dir", "--plans", "--preset", "--print-settings", "--round", "--seed", "--session", "--settings", "--strategy", "--style", "--taste", "--tempo", "--theme-request", "--what", NULL};
 
 const CliCommand CLI_COMMANDS[] = {
     {"progression",
@@ -577,7 +579,7 @@ const CliCommand CLI_COMMANDS[] = {
     "  ursatz critique --verdict obs-1c9e agree item:itm-3f2a",
      FLAGS_CRITIQUE, 0, 16, run_critique},
     {"listen",
-    "listen --what <motifs|themes> --out-dir <dir> [--count <n>] [--seed <n>] [--settings <file>] [--material <word>] [--meter <n/m>] [--style <file>] [--blend <file>] [--blend-weight <n/d>] [--blend-weights <list>] [--tempo <bpm>] [--strategy <name>] [--into <form>] [--development <name>] [--bars <n>] [--check] [--plans] [--preset <name>] [--motif <file>] [--theme-request <file>] [--blueprint <file>] [--session <ses-id> --round <n> --batch <name> [--taste <name>]]\n"
+    "listen --what <motifs|themes> --out-dir <dir> [--count <n>] [--seed <n>] [--settings <file>] [--material <word>] [--meter <n/m>] [--style <file>] [--blend <file>] [--blend-weight <n/d>] [--blend-weights <list>] [--tempo <bpm>] [--strategy <name>] [--into <form>] [--development <name>] [--bars <n>] [--check] [--plans] [--preset <name>] [--motif <file>] [--theme-request <file>] [--blueprint <file>] [--heard <file>] [--session <ses-id> --round <n> --batch <name> [--taste <name>]]\n"
     "listen --print-settings",
      "Make batches of motifs or themes from fixed seeds for listening",
     "Makes a batch of motifs or themes from fixed seeds, with a settings file, and writes them as files a listening\n"
@@ -604,6 +606,8 @@ const CliCommand CLI_COMMANDS[] = {
     "  --theme-request is a theme request (docs/theme-request.md) with the sample's seed, instead of a motif.\n"
     "  --blueprint is a theme request with a blueprint (docs/blueprints.md), as JSON or as Ursatz Text, made as --theme-request is; it\n"
     "  cannot be given with --motif or --theme-request.\n"
+    "  --heard is a JSON Lines file of motive documents, the motifs already heard: the batch builds each motif unlike the last 256 of them (variety 20\n"
+    "  when the settings give none), and adds the motifs it writes to the file. A missing file is an empty list; not with --motif, --theme-request or --blueprint.\n"
     "  --plans puts each theme's plan in its JSON (themes[0].plan), for ursatz critique; the files' notes stay the same.\n"
     "  --preset names a preset of the Composer (ff7 or hollow-knight): the settings of her listening and, for themes, the\n"
     "  accompaniment that goes with them; --settings and the session's settings apply over it. It applies to motifs and themes.\n"
@@ -639,6 +643,22 @@ const CliCommand CLI_COMMANDS[] = {
     "  ursatz analyze song.mid\n"
     "  ursatz analyze song.mid --view reading --measures 1-4",
      FLAGS_ANALYZE, 1, 1, run_analyze},
+    {"extract",
+    "extract <input> --part <n> [--staff <n>] --bars <first>-<last> --name <name> [--layer <bass|chords|arpeggio|pad>] [--keep]",
+     "Extract an accompaniment pattern from a passage of a MIDI or MusicXML file",
+    "Reads the accompaniment figure of one part of a MIDI or MusicXML file in a range of bars and prints it as a K11 accompaniment entry, user.pattern.<name>, whose steps name chord roles (docs/extract.md): the figure the Composer writes under a theme as accompaniment.pattern.\n"
+    "\n"
+    "Notes on options:\n"
+    "  --part is the stream to read from 0 (a MIDI track and channel, a MusicXML part); --staff the staff of it as the file numbers them from 1 (default: every staff); --bars the bars to read, as 2-5, from bar 1. --name is lowercase letters, digits and hyphens.\n"
+    "  --layer is bass, chords, arpeggio or pad (default: bass for a low part, arpeggio on an eighth grid, else chords). --keep also adds the entry to the data folder (ursatz --data <dir> extract ... --keep), as ursatz apply sends knowledge.add; the entry is then found by ursatz knowledge show.\n"
+    "  Rows are written for 2/4, 3/4, 4/4 and 6/8 (12/8 as two 6/8 halves).\n"
+    "\n"
+    "Exit status: 0 success; 1 usage, an input that cannot be read, bars or a part the file does not have, a meter the rows do not cover; 2 the data folder cannot be opened (--keep) or any other failure.\n"
+    "\n"
+    "Example:\n"
+    "  ursatz extract nocturne.musicxml --part 0 --staff 1 --bars 2-5 --name field-left-hand\n"
+    "  ursatz --data ~/ursatz-data extract bass.mid --part 1 --bars 1-4 --name mega-bass --layer bass --keep",
+     FLAGS_EXTRACT, 1, 1, run_extract},
     {"corpus",
     "corpus <dir> [--out <dir>] [--resume]",
      "Analyze every piece of a folder into a corpus of analysis documents",

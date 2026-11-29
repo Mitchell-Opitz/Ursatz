@@ -855,6 +855,10 @@ bool composer_preferences_apply(const cJSON *object, ComposerPreferences *out, c
             if (!preferences_read_blueprint(item, out, &refusal)) {
                 return false;
             }
+        } else if (strcmp(item->string, "texture") == 0) {
+            if (!preferences_read_texture(item, out, &refusal)) {
+                return false;
+            }
         } else {
             return preferences_refuse(&refusal, item->string, "unknown member");
         }
@@ -1072,6 +1076,12 @@ cJSON *composer_preferences_write(const ComposerPreferences *preferences) {
         cJSON_Delete(document);
         return NULL;
     }
+    cJSON *texture = preferences_write_texture(preferences);
+    if (!texture || !cJSON_AddItemToObject(document, "texture", texture)) {
+        cJSON_Delete(texture);
+        cJSON_Delete(document);
+        return NULL;
+    }
     return document;
 }
 
@@ -1080,6 +1090,7 @@ cJSON *composer_preferences_write(const ComposerPreferences *preferences) {
 static const char *const WORDS_NCT[] = {"passing", "neighbor", "appoggiatura", "suspension", "anticipation", NULL};
 static const char *const WORDS_WAIVE[] = {"forbidden-leap",         "forbidden-outline",      "no-crossing", "parallel-octaves",
                                           "parallel-fifths",        "dissonance-against-bass", "strong-beat-chord-tone", NULL};
+static const char *const WORDS_TEXTURE_WAIVE[] = {"parallel-fifths", "parallel-octaves", "direct-perfects", "seventh-resolves", "leading-tone-resolves", NULL};
 static const char *const WORDS_CRITIC_REVERSE[] = {"rhythmic_monotony", "contrast_distance", "leap_load",      "open_ending",
                                                    "stray_syncopation", "one_rhythm",        "repeated_notes", "wide_range", "register_shift", "half_notes", NULL};
 static const char *const WORDS_MIXTURE_FROM[] = {"parallel", "one step darker", "one step brighter", "two steps darker", "two steps brighter", NULL};
@@ -1282,7 +1293,8 @@ static const ComposerPreferenceKey KEYS[] = {
     {"blueprint.climax.m6", COMPOSER_KEY_INTEGER, 0, WEIGHT_MAX, false, NULL},
     {"blueprint.climax.m7", COMPOSER_KEY_INTEGER, 0, WEIGHT_MAX, false, NULL},
     {"blueprint.range", COMPOSER_KEY_INTEGER, COMPOSER_PREFERENCES_BLUEPRINT_RANGE_MIN, COMPOSER_PREFERENCES_BLUEPRINT_RANGE_MAX, false, NULL},
-    {"blueprint.candidates", COMPOSER_KEY_INTEGER, 1, COMPOSER_PREFERENCES_BLUEPRINT_CANDIDATES_MAX, false, NULL}};
+    {"blueprint.candidates", COMPOSER_KEY_INTEGER, 1, COMPOSER_PREFERENCES_BLUEPRINT_CANDIDATES_MAX, false, NULL},
+    {"texture.waive", COMPOSER_KEY_WORDS, 0, 0, true, WORDS_TEXTURE_WAIVE}};
 
 const ComposerPreferenceKey *composer_preferences_keys(size_t *count) {
     if (count) {
@@ -1322,7 +1334,12 @@ static const ComposerRule RULES[] = {
     {"repeated_notes", false, "critic.weights.repeated_notes"},
     {"wide_range", false, "critic.weights.wide_range"},
     {"register_shift", false, "critic.weights.register_shift"},
-    {"half_notes", false, "critic.weights.half_notes"}};
+    {"half_notes", false, "critic.weights.half_notes"},
+    {"voicing-parallel-fifths", true, "texture.waive"},
+    {"voicing-parallel-octaves", true, "texture.waive"},
+    {"voicing-direct-perfects", true, "texture.waive"},
+    {"voicing-seventh-resolves", true, "texture.waive"},
+    {"voicing-leading-tone-resolves", true, "texture.waive"}};
 
 const ComposerRule *composer_preferences_rules(size_t *count) {
     if (count) {

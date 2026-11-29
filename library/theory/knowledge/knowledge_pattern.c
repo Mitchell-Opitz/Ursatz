@@ -2,12 +2,15 @@
 
 #include "theory/knowledge/knowledge_internal.h"
 
-/* K11 pattern: a rhythm cell (content.meter, rhythm, jobs) or an accompaniment (content.grid, steps, by_meter, compound, planing). */
+/* K11 pattern: a rhythm cell (content.meter, rhythm, jobs) or an accompaniment (content.grid, steps, by_meter, compound, planing, layer, character). */
 
 static const char *const METERS[] = {"2/4", "3/4", "4/4", "6/8"};
 static const unsigned BAR_UNITS[] = {48, 72, 96, 72}; /* a bar of each meter in 96ths of a whole note */
 static const char *const JOBS[] = {"running", "long", "syncopated", "cadence"};
 static const char *const GRIDS[] = {"beat", "eighth"};
+static const char *const ROLES[] = {"root", "third", "fifth", "seventh", "color", "bass"};
+static const char *const LAYERS[] = {"chords", "bass", "arpeggio", "pad"};
+static const char *const CHARACTERS[] = {"lyrical", "driving", "dance", "calm", "bright", "dark"};
 
 /* The 96ths of a whole note a duration token (a letter, then up to two dots or a 3, then an optional tie) fills; 0 when it is none. */
 static unsigned duration_units(const char *text) {
@@ -59,6 +62,38 @@ static const char *rhythm_problem(const char *text, size_t meter) {
     return total == BAR_UNITS[meter] ? NULL : "the durations do not fill one bar of the meter";
 }
 
+/* A role step {"role", "octave", "or"} (R-792) into step; NULL, or why it is not one. */
+static const char *read_role_step(const cJSON *item, PatternStep *step) {
+    static const char *const BAD = "a role step is not {\"role\": root, third, fifth, seventh, color or bass}";
+    int role = knowledge_word_index(knowledge_string_of(knowledge_member(item, "role")), ROLES, 6);
+    if (role < 0) {
+        return BAD;
+    }
+    step->kind = PATTERN_STEP_ROLE;
+    step->role = (PatternRole)role;
+    const cJSON *octave = knowledge_member(item, "octave");
+    if (octave != NULL && !knowledge_in_range(octave, 0, 2)) {
+        return "a role step's octave is not an integer from 0 to 2";
+    }
+    step->octave = octave != NULL ? (unsigned char)octave->valueint : 0;
+    const cJSON *or_list = knowledge_member(item, "or");
+    if (or_list != NULL) {
+        int size = cJSON_IsArray(or_list) ? cJSON_GetArraySize(or_list) : -1;
+        if (size < 1 || size > PATTERN_OR_MAX) {
+            return "a role step's or is not 1 to 3 roles";
+        }
+        const cJSON *other;
+        cJSON_ArrayForEach(other, or_list) {
+            int named = knowledge_word_index(knowledge_string_of(other), ROLES, 6);
+            if (named < 0) {
+                return "a role step's or names a role that is not root, third, fifth, seventh, color or bass";
+            }
+            step->or[step->or_count++] = (PatternRole)named;
+        }
+    }
+    return NULL;
+}
+
 static const char *read_steps(const cJSON *list, PatternStep *out, size_t *count) {
     int size = cJSON_IsArray(list) ? cJSON_GetArraySize(list) : -1;
     if (size < 1 || size > PATTERN_STEP_MAX) {
@@ -68,7 +103,7 @@ static const char *read_steps(const cJSON *list, PatternStep *out, size_t *count
     const cJSON *item;
     cJSON_ArrayForEach(item, list) {
         PatternStep *step = &out[(*count)++];
-        step->member = 0;
+        memset(step, 0, sizeof *step);
         if (cJSON_IsString(item) && strcmp(item->valuestring, "rest") == 0) {
             step->kind = PATTERN_STEP_REST;
         } else if (cJSON_IsString(item) && strcmp(item->valuestring, "chord") == 0) {
@@ -82,8 +117,13 @@ static const char *read_steps(const cJSON *list, PatternStep *out, size_t *count
             step->member = member->valueint;
         } else if (cJSON_IsObject(item) && knowledge_in_range(knowledge_member(item, "bass_octave"), 1, 1)) {
             step->kind = PATTERN_STEP_BASS_OCTAVE;
+        } else if (cJSON_IsObject(item) && knowledge_member(item, "role") != NULL) {
+            const char *problem = read_role_step(item, step);
+            if (problem != NULL) {
+                return problem;
+            }
         } else {
-            return "a step is not rest, chord, {\"member\": 0 to 7} or {\"bass_octave\": 1}";
+            return "a step is not rest, chord, {\"member\": 0 to 7}, {\"bass_octave\": 1} or {\"role\": ...}";
         }
     }
     return NULL;
@@ -145,6 +185,30 @@ static KnowledgeStatus read_accompaniment(Slot *slot, const cJSON *content, cons
         return KNOWLEDGE_ERR_FIELD;
     }
     accompaniment->planing = planing != NULL && cJSON_IsTrue(planing);
+    const cJSON *layer = knowledge_member(content, "layer");
+    int layer_index = layer == NULL ? 0 : knowledge_word_index(knowledge_string_of(layer), LAYERS, 4);
+    if (layer_index < 0) {
+        knowledge_fail(message, message_size, path, id, "content.layer", "not bass, chords, arpeggio or pad");
+        return KNOWLEDGE_ERR_FIELD;
+    }
+    accompaniment->layer = (PatternLayer)layer_index;
+    const cJSON *character = knowledge_member(content, "character");
+    if (character != NULL) {
+        int size = cJSON_IsArray(character) ? cJSON_GetArraySize(character) : -1;
+        if (size < 1 || size > PATTERN_CHARACTER_MAX) {
+            knowledge_fail(message, message_size, path, id, "content.character", "not 1 to 4 words");
+            return KNOWLEDGE_ERR_FIELD;
+        }
+        const cJSON *word;
+        cJSON_ArrayForEach(word, character) {
+            int index = knowledge_word_index(knowledge_string_of(word), CHARACTERS, 6);
+            if (index < 0) {
+                knowledge_fail(message, message_size, path, id, "content.character", "a word is not lyrical, driving, dance, calm, bright or dark");
+                return KNOWLEDGE_ERR_FIELD;
+            }
+            accompaniment->character[accompaniment->character_count++] = CHARACTERS[index];
+        }
+    }
     const char *problem = read_steps(knowledge_member(content, "steps"), accompaniment->steps, &accompaniment->step_count);
     if (problem != NULL) {
         knowledge_fail(message, message_size, path, id, "content.steps", problem);

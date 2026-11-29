@@ -12,6 +12,7 @@ import { mountProjectPicker, refreshMaterialsView, renderMaterialsDetail, render
 import { openSubject, renderSubjectsView } from "./subjects-view.js";
 import { reloadMotiveLinkRuns, renderMotiveLinksView } from "./motive-links-view.js";
 import { refreshHarmonyLab, renderHarmonyLabView } from "./harmony-lab-view.js";
+import { refreshPatterns, renderPatternsView } from "./patterns-view.js";
 import { setShell } from "./shell-context.js";
 import { fetchJsonResult } from "../core/api.js";
 
@@ -26,6 +27,7 @@ const TOOLS = [
   { id: "themes", label: "Themes", active: false, render: () => renderMaterialsView("theme") },
   { id: "pieces", label: "Pieces", active: false, render: () => renderMaterialsView("piece") },
   { id: "harmony", label: "Harmony Lab", active: false, render: renderHarmonyLabView },
+  { id: "patterns", label: "Patterns", active: false, render: renderPatternsView },
   { id: "subjects", label: "Subjects", active: false, render: renderSubjectsView },
   { id: "motive-links", label: "Motive links", active: false, render: renderMotiveLinksView },
 ];
@@ -187,12 +189,15 @@ function startFollowingEvents() {
       }
     });
   const reloadHarmony = () => later("harmony", () => activeToolId() === "harmony" && refreshHarmonyLab());
+  const reloadPatterns = () => later("patterns", () => activeToolId() === "patterns" && refreshPatterns());
   const reloadLinks = () => later("links", () => activeToolId() === "motive-links" && reloadMotiveLinkRuns && reloadMotiveLinkRuns());
   Events.on("library-changed", reloadLibrary);
   Events.on("item-changed", reloadMaterials);
   Events.on("item-removed", reloadMaterials);
   Events.on("item-changed", reloadHarmony);
   Events.on("item-removed", reloadHarmony);
+  Events.on("item-changed", reloadPatterns);
+  Events.on("item-removed", reloadPatterns);
   Events.on("collection-changed", reloadCollections);
   Events.on("subject-changed", reloadSubjects);
   Events.on("links-changed", reloadLinks);
@@ -200,6 +205,7 @@ function startFollowingEvents() {
     reloadLibrary();
     reloadMaterials();
     reloadHarmony();
+    reloadPatterns();
     reloadCollections();
     reloadSubjects();
     reloadLinks();

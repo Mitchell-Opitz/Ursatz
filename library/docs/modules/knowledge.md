@@ -96,7 +96,7 @@ A `jobs` or `chords` list whose length is not the idea's `units`, a unit at or p
 
 `theory/knowledge/rule_entry.h` holds a `RuleEntry`: a judgment of a candidate, or a limit on it, as an entry a person can read, cite and change. The kind has three subtypes:
 
-- `constraint`: a declared limit (R-539). It has a `stage` (motive, harmony, melody, texture or counterpoint), `waivable` and the `setting` that waives it. The repository holds the seven melody rules of Fux (`knowledge/rule/fux.json`, setting `melody.waive`).
+- `constraint`: a declared limit (R-539). It has a `stage` (motive, harmony, melody, texture or counterpoint), `waivable` and the `setting` that waives it. The repository holds the seven melody rules of Fux (`knowledge/rule/fux.json`, setting `melody.waive`) and the five voicing checks of the texture stage (`knowledge/rule/omt.json`, stage `texture`, setting `texture.waive`: `omt.rule.voicing-parallel-fifths`, `-parallel-octaves`, `-direct-perfects`, `-seventh-resolves`, `-leading-tone-resolves`, P73 B9).
 - `evaluator`: a weighted judgment in her words (`knowledge/rule/michelle.json`, source `michelle`). It has a `default_weight` from 0 to 20 and up to four `parameters`, each a `Rational` (an integer, or a string `n/d` with a positive denominator).
 - `observation`: a plain-word note on what was heard. It is never scored and never refuses.
 
@@ -107,7 +107,7 @@ const RuleEntry *rule = knowledge_snapshot_rule(snapshot, "michelle.rule.rhythmi
 /* rule->subtype == RULE_EVALUATOR, rule->default_weight == 1, parameter "run" == 3 */
 ```
 
-The lookup returns NULL for an id that is absent or of another kind. An unknown subtype, a bad code, scope or function, a message longer than 200 characters or with a placeholder outside the list, a weight outside 0 to 20, a parameter that is neither an integer nor `n/d`, or a constraint without its stage, `waivable` or setting refuses the build with `KNOWLEDGE_ERR_FIELD` and `<file>: <id>: <field>: <problem>`. The test `rule_entries` pins the 21 entries and the refusals; `tools/ci/check-knowledge.py` repeats the code, placeholder and parameter rules over the files.
+The lookup returns NULL for an id that is absent or of another kind. An unknown subtype, a bad code, scope or function, a message longer than 200 characters or with a placeholder outside the list, a weight outside 0 to 20, a parameter that is neither an integer nor `n/d`, or a constraint without its stage, `waivable` or setting refuses the build with `KNOWLEDGE_ERR_FIELD` and `<file>: <id>: <field>: <problem>`. The test `rule_entries` pins the 26 entries and the refusals; `tools/ci/check-knowledge.py` repeats the code, placeholder and parameter rules over the files.
 
 ## The pattern kind and the sus types (K11, P69b B1, R-744, R-745)
 
@@ -116,9 +116,9 @@ A `pattern` entry has one of two subtypes. `pattern_entry.h` holds the `PatternE
 | Subtype | Content | Becomes |
 |---|---|---|
 | `rhythm` | `meter` (`2/4`, `3/4`, `4/4`, `6/8`), `rhythm` (one bar as a note-list text: `x:e x:e x:q`, `r` for a rest), `jobs` (1 to 3 of `running`, `long`, `syncopated`, `cadence`) | `PatternRhythm`: the meter, the rhythm text and the `PATTERN_JOB_*` bits |
-| `accompaniment` | `grid` (`beat` or `eighth`), `steps` (1 to 16), optional `by_meter` (a step list for a meter that has its own), `compound` (default true) and `planing` (default false) | `PatternAccompaniment`: `beat_grid`, `compound`, `planing`, the steps and one step list per `by_meter` key |
+| `accompaniment` | `grid` (`beat` or `eighth`), `steps` (1 to 16), optional `by_meter` (a step list for a meter that has its own), `compound` (default true), `planing` (default false), `layer` (`bass`, `chords`, `arpeggio` or `pad`; default `chords`) and `character` (1 to 4 of `lyrical`, `driving`, `dance`, `calm`, `bright`, `dark`) | `PatternAccompaniment`: `beat_grid`, `compound`, `planing`, `layer`, `character`, the steps and one step list per `by_meter` key |
 
-A step is `rest`, `chord` (every voice of the chord), `{"member": 0 to 7}` (one member of the voicing) or `{"bass_octave": 1}` (the bass note an octave up), read as `PatternStep` (`PATTERN_STEP_REST`, `_CHORD`, `_MEMBER`, `_BASS_OCTAVE`). The loader checks the rhythm's tokens (`x` or `r`, a colon, a duration letter with up to two dots or a 3, an optional tie) and that the durations fill one bar of the meter; the Composer's note-list reader reads the text. A rhythm that does not fill its bar is refused with `<file>: <id>: content.rhythm: <why>`; a bad grid, step, member or `by_meter` key with the same form.
+A step is `rest`, `chord` (every voice of the chord), `{"member": 0 to 7}` (one member of the voicing), `{"bass_octave": 1}` (the bass note an octave up) or, since P73 (R-792), `{"role": root|third|fifth|seventh|color|bass, "octave": 0 to 2, "or": [1 to 3 roles]}` (the chord's member of that role, with the roles to try when the chord lacks it or the note leaves its window), read as `PatternStep` (`PATTERN_STEP_REST`, `_CHORD`, `_MEMBER`, `_BASS_OCTAVE`, `_ROLE`; `role`, `octave`, `or_count` and `or`). A bad role step is refused with `content.steps: a role step is not {"role": root, third, fifth, seventh, color or bass}`, a bad layer or character with `content.layer` or `content.character`. The loader checks the rhythm's tokens (`x` or `r`, a colon, a duration letter with up to two dots or a 3, an optional tie) and that the durations fill one bar of the meter; the Composer's note-list reader reads the text. A rhythm that does not fill its bar is refused with `<file>: <id>: content.rhythm: <why>`; a bad grid, step, member or `by_meter` key with the same form.
 
 ```c
 const PatternEntry *cell = knowledge_snapshot_pattern(snapshot, "michelle.pattern.run-groups");

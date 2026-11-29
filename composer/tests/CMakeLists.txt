@@ -274,6 +274,11 @@ ursatz_test(test_accompaniment_patterns_smoke_b TARGET test_accompaniment_patter
 ursatz_test(test_accompaniment_planed TARGET test_accompaniment_patterns ARGS planed)
 
 ursatz_test(test_voicing LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src)
+# Extracted accompaniments under themes (P73 B10, R-793): the Field left hand and the Mega Man bass as accompaniment entries; 10 composes. Slow.
+ursatz_test(test_extracted_accompaniment LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures" LABELS slow)
+# texture.waive (P73 B9): the voicing checks that can be skipped; nothing waived voices as before.
+ursatz_test(test_voicing_waive LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src)
 
 ursatz_test_executable(test_voicing_heard LIBS ursatz_composer_engine composer_test_support)
 ursatz_test(test_voicing_heard_chorale TARGET test_voicing_heard ARGS chorale)
@@ -486,18 +491,22 @@ ursatz_test(test_variations_cli COMMAND ${CMAKE_COMMAND} -DCOMPOSER=$<TARGET_FIL
 # settings and the style file, the blueprint case --blueprint (R-747). The slow case runs every section and also makes a style model
 # from the sonatina folder with the Analyzer (about 53 s at -j1 in a Debug build, 2026-11-21). The fast cases: motifs 0.2 s, themes 8 s, theme_settings 13 s
 # and overrides 12 s (kept in the fast set with their times).
-foreach(case motifs themes theme_settings overrides plans theme_variety blueprint style_folder)
+foreach(case motifs themes theme_settings overrides plans theme_variety blueprint heard heard_themes style_folder)
     set(folder OFF)
     set(labels)
+    set(limit 300)
     if(case STREQUAL "style_folder")
         set(folder ON)
         set(labels slow)
+    elseif(case STREQUAL "heard_themes")
+        set(labels slow)
+        set(limit 900)
     endif()
     ursatz_test(test_listen_cli_${case}
         COMMAND ${CMAKE_COMMAND} -DCOMPOSER=$<TARGET_FILE:ursatz> -DANALYZER=$<TARGET_FILE:ursatz>
                 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/listen_cli_${case} -DFIXTURES=${CMAKE_CURRENT_SOURCE_DIR}/fixtures
                 -DSTYLE_FOLDER=${folder} -DCASE=${case} -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_listen.cmake
-        LABELS ${labels} TIMEOUT 300)
+        LABELS ${labels} TIMEOUT ${limit})
 endforeach()
 
 # The DAW-friendly export (docs/export.md): names, markers and tempo in the MIDI file, tempo in the MusicXML.
@@ -683,6 +692,12 @@ ursatz_test(test_harmony_lab_sweep_smoke TARGET test_harmony_lab_sweep ARGS fast
 ursatz_test(test_presets LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_theme_files)
+
+# The seeds of a theme request (P73 B1, R-789): seeds 1 to 6 compose six different melodies, a request at the seed a theme names composes it, attempt seeds of neighbours never meet.
+# Slow (about 15 s: seven composes); the smoke test runs seeds 1 and 2.
+ursatz_test_executable(test_theme_seeds LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src)
+ursatz_test(test_theme_seeds TARGET test_theme_seeds LABELS slow)
+ursatz_test(test_theme_seeds_smoke TARGET test_theme_seeds ARGS fast)
 
 # Gate 2 of P69b (R-740): the full blueprint of each reference theme in fixtures/references renders the reference's notes on seed 1.
 ursatz_test(test_reference_blueprints LIBS ursatz_composer_engine composer_test_support cjson

@@ -155,9 +155,9 @@ static void bad_requests_are_refused(void) {
             "/preferences/candidates/variety");
     refused("{\"mode\":\"major\",\"meter\":\"4/4\",\"avoid\":\"nothing\"}", "/avoid");
     refused("{\"mode\":\"major\",\"meter\":\"4/4\",\"avoid\":[{\"notes\":\"not a motive\"}]}", "/avoid/0");
-    /* 65 entries are too many. */
+    /* 257 entries are too many (256 since API 4.12). */
     char many[2048] = "[";
-    for (int i = 0; i < 65; i++) {
+    for (int i = 0; i < 257; i++) {
         strcat(many, i ? ",{}" : "{}");
     }
     strcat(many, "]");

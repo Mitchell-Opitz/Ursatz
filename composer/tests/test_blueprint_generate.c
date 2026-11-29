@@ -80,7 +80,7 @@ static Generated generate(size_t which, bool period, unsigned long seed, const B
     FillRng rng;
     GrowRefusal refusal;
     memset(&refusal, 0, sizeof refusal);
-    fill_rng_seed(&rng, seed + 11);
+    fill_rng_seed(&rng, api_grow_generator_seed(seed, request->motive));
     GrowResult result = grow_blueprint_generate(request, preferences, &rng, out.blueprint, &refusal);
     if (result == GROW_ERR_STUCK) {
         return out;
@@ -336,6 +336,58 @@ static void test_fragment(void) {
     assert(fragments >= 10);
 }
 
+/* R-789 (3): in every fragment bar with anchors of the four fixtures' sentences (seeds 1 to 10), an anchor that is not a tone of the chord sounding at it is a figure: it has an
+   anchor after it in its statement, and lies at most 2 semitones from the anchors before and after it. */
+static void test_fragment_figures(void) {
+    BlueprintPreferences only;
+    blueprint_preferences_default(&only);
+    memset(only.jobs, 0, sizeof only.jobs);
+    only.jobs[BLUEPRINT_FUNCTION_FRAGMENT][BLUEPRINT_JOB_FRAGMENT] = 20;
+    size_t checked = 0;
+    for (size_t which = 0; which < FIXTURES; which++) {
+        for (unsigned long seed = 1; seed <= SEEDS; seed++) {
+            GrowRequest request;
+            Generated g = generate(which, false, seed, &only, &request);
+            if (g.blueprint->bar_count == 0 || g.blueprint->bars[4].job != GROW_JOB_FRAGMENT || g.blueprint->bars[4].anchor_count == 0) {
+                release(&g);
+                continue;
+            }
+            const GrowBlueprintBar *bar = &g.blueprint->bars[4];
+            Motive keyed;
+            motive_init(&keyed, request.meter);
+            motive_set_key(&keyed, &request.key, MOTIVE_SKETCH_KEY_GIVEN);
+            MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
+            size_t chord_count = 0;
+            MotiveError error;
+            assert(motive_harmony_parse_in(request.knowledge, bar->chords, &request.meter, chords, &chord_count, &error) == MOTIVE_OK && chord_count > 0);
+            size_t count = bar->anchor_count / 2;
+            assert(bar->anchor_count == 2 * count);
+            for (size_t statement = 0; statement < 2; statement++) {
+                for (size_t i = 1; i < count; i++) {
+                    const PlanAnchor *anchor = &bar->anchors[statement * count + i];
+                    size_t at = 0;
+                    for (size_t c = 0; c < chord_count; c++) {
+                        at = rational_cmp(chords[c].onset, anchor->offset) <= 0 ? c : at;
+                    }
+                    int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
+                    size_t members = motive_sketch_chord_tones(&keyed, &chords[at], pcs);
+                    bool tone = false;
+                    for (size_t m = 0; m < members; m++) {
+                        tone = tone || ((anchor->midi % 12) + 12) % 12 == (pcs[m] % 12 + 12) % 12;
+                    }
+                    if (!tone) {
+                        assert(i + 1 < count);
+                        assert(abs(anchor->midi - anchor[-1].midi) <= 2 && abs(anchor[1].midi - anchor->midi) <= 2);
+                    }
+                }
+            }
+            checked++;
+            release(&g);
+        }
+    }
+    assert(checked >= 2); /* measured: 2 of the 30 fixture and seed cases keep anchors under the figure rule */
+}
+
 /* --- through the API ----------------------------------------------------------------------------- */
 
 static cJSON *read_request(void) {
@@ -523,6 +575,7 @@ int main(int argc, char **argv) {
         test_drawn_blueprints();
         test_weights();
         test_fragment();
+        test_fragment_figures();
         test_through_the_api();
         test_refusals();
     }

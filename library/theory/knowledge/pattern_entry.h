@@ -9,12 +9,16 @@
  * pattern, the figure written for each unit of a bar. A rhythm is a note-list text (`x` sounds, `r` rests, then a colon and a
  * duration); the loader checks its tokens and that the durations fill one bar, the Composer's note-list reader reads it. An
  * accompaniment is read in steps on a beat or an eighth grid: `rest`, `chord` (every voice of the chord), `member` (one member of the
- * voicing, 0 to 7) or `bass_octave` (the bass note an octave up); `by_meter` replaces the steps for a meter that has its own. A
+ * voicing, 0 to 7), `bass_octave` (the bass note an octave up) or a `role` step (P73, R-792: the chord's root, third, fifth, seventh, color
+ * or bass, the `octave`-th pitch of its class above the beat window's low, with `or` roles for a chord that lacks it); `by_meter` replaces
+ * the steps for a meter that has its own. An accompaniment may name its `layer` (the register it writes in) and its `character`. A
  * snapshot owns it; the strings live as long as the snapshot.
  */
 
 #define PATTERN_STEP_MAX 16
 #define PATTERN_METER_MAX 4
+#define PATTERN_OR_MAX 3
+#define PATTERN_CHARACTER_MAX 4
 
 /* The jobs a rhythm cell serves, as bits of PatternRhythm.jobs. */
 #define PATTERN_JOB_RUNNING 1u
@@ -26,8 +30,27 @@ typedef enum {
     PATTERN_STEP_REST,
     PATTERN_STEP_CHORD,
     PATTERN_STEP_MEMBER,
-    PATTERN_STEP_BASS_OCTAVE
+    PATTERN_STEP_BASS_OCTAVE,
+    PATTERN_STEP_ROLE
 } PatternStepKind;
+
+/* The chord member a role step writes (R-792). */
+typedef enum {
+    PATTERN_ROLE_ROOT,
+    PATTERN_ROLE_THIRD,
+    PATTERN_ROLE_FIFTH,
+    PATTERN_ROLE_SEVENTH,
+    PATTERN_ROLE_COLOR,
+    PATTERN_ROLE_BASS
+} PatternRole;
+
+/* The register an accompaniment writes in when the plan names none (R-792): bass 36 to 60, chords 48 to 67, arpeggio 43 to 72, pad 48 to 67. */
+typedef enum {
+    PATTERN_LAYER_CHORDS, /* the default */
+    PATTERN_LAYER_BASS,
+    PATTERN_LAYER_ARPEGGIO,
+    PATTERN_LAYER_PAD
+} PatternLayer;
 
 typedef struct {
     const char *meter; /* "2/4", "3/4", "4/4" or "6/8" */
@@ -38,12 +61,19 @@ typedef struct {
 typedef struct {
     PatternStepKind kind;
     int member; /* the voicing member of a PATTERN_STEP_MEMBER, 0 to 7 */
+    PatternRole role;        /* a PATTERN_STEP_ROLE */
+    unsigned char octave;    /* 0 to 2: the octave-th pitch of the role's class at or above the beat window's low */
+    size_t or_count;         /* the roles tried, in order, when the chord lacks the role or the pitch leaves the beat window */
+    PatternRole or[PATTERN_OR_MAX];
 } PatternStep;
 
 typedef struct {
     bool beat_grid; /* a step is a beat; else an eighth */
     bool compound;  /* false: the pattern is not written in a compound meter */
     bool planing;   /* true: each later chord keeps the first chord's voicing shape (R-763); absent is false */
+    PatternLayer layer;
+    unsigned character_count;
+    const char *character[PATTERN_CHARACTER_MAX]; /* lyrical, driving, dance, calm, bright, dark (static words) */
     size_t step_count;
     PatternStep steps[PATTERN_STEP_MAX];
     size_t meter_count;

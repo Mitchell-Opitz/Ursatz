@@ -201,7 +201,9 @@ static UrsatzStatus apply_override(State *state, const cJSON *entry, const char 
     } else if (strcmp(action, "reverse") == 0 && !rule->hard) {
         status = list_add(state, strncmp(rule->key, "critic.", 7) == 0 ? "critic.reverse" : "melody.reverse", rule->name, from, error);
     } else if (strcmp(action, "off") == 0 || strcmp(action, "waive") == 0) {
-        status = rule->hard ? list_add(state, "melody.waive", rule->name, from, error) : set_weight(state, rule, 0, from, error);
+        /* A hard rule is waived in the setting its row names: the melody stage's rules by their names, the texture stage's by their code without "voicing-". */
+        const char *word = strcmp(rule->key, "texture.waive") == 0 && strncmp(rule->name, "voicing-", 8) == 0 ? rule->name + 8 : rule->name;
+        status = rule->hard ? list_add(state, rule->key, word, from, error) : set_weight(state, rule, 0, from, error);
     }
     if (status != URSATZ_OK) {
         return status;

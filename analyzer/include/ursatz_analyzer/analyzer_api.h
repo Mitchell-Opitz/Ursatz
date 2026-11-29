@@ -577,6 +577,31 @@ void analyzer_links_destroy(MotiveLinks *links);
 UrsatzStatus analyzer_links_render(const MotiveLinks *links, char **out);
 
 
+/* ------------------------------------------------------------------ pattern extraction */
+
+/*
+ * Extracts an accompaniment figure from a passage as a K11 entry (R-793, P73 B6): one stream of a score (`part`, the ImportedScore stream:
+ * the MIDI track and channel, the MusicXML part), one staff of it (`staff`, -1 for every staff), the bars first_bar to last_bar (from 1).
+ * `name` makes the id `user.pattern.<name>`; `layer` is `bass`, `chords`, `arpeggio` or `pad`, NULL to guess it. See analyzer/docs/extract.md.
+ */
+typedef struct {
+    size_t part;
+    int staff;
+    size_t first_bar;
+    size_t last_bar;
+    const char *name;
+    const char *layer;
+} AnalyzerExtractOptions;
+
+/*
+ * Reads the file, analyzes it (the chords come from the Analyzer's reading) and writes the entry as JSON text in *entry_json, which the caller
+ * frees with free(); the entry is checked with the knowledge loader before it is returned. URSATZ_ERR_NOT_FOUND / _FORMAT as
+ * analyzer_import_file; URSATZ_ERR_REQUEST for a NULL argument, an empty name, a layer that is none of the four, bars out of order, no note in
+ * the bars (error->message says so) or a meter the rows do not cover (2/4, 3/4, 4/4, 6/8, and 12/8 read as two 6/8 halves).
+ */
+UrsatzStatus analyzer_extract_pattern(const char *path, const AnalyzerExtractOptions *options, const KnowledgeSnapshot *knowledge,
+                                      char **entry_json, UrsatzError *error);
+
 /* ------------------------------------------------------------------ corpus passages */
 
 /*

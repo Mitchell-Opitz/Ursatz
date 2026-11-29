@@ -408,3 +408,7 @@ ursatz_test(cli_model_plan COMMAND ${CMAKE_COMMAND} -DANALYZER=$<TARGET_FILE:urs
                      -DFRAGMENT=${CMAKE_SOURCE_DIR}/library/plan/schema/section.schema.json
                      -DPYTHON=${URSATZ_JSONSCHEMA_PYTHON} -DVALIDATOR=${CMAKE_SOURCE_DIR}/tests/support/validate_schema.py
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_model_plan.cmake)
+
+# Pattern extraction (P73 B6, R-793): the Field left hand and the Mega Man bass as K11 entries (about 1 s, fast).
+ursatz_test(test_extract_pattern LIBS ursatz_analyzer_engine analyzer_test_support cjson
+    DEFINITIONS URSATZ_COMPOSER_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/composer/tests/fixtures")

@@ -25,6 +25,7 @@ add_library(ursatz_analyzer_engine STATIC
     style/style_piece_document.c
     corpus/similar_material.c
     links/motive_links.c
+    extract/extract_pattern.c
     links/motive_link_cache.c
     links/motive_links_render.c
     util/misc_util.c

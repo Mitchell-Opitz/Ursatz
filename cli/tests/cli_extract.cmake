@@ -1,0 +1,65 @@
+# ursatz extract (R-793, P73 B7): the entry of John Field's Nocturne 1 left hand, --keep into a data folder that `knowledge show` then finds, and the refusals.
+# Run with: cmake -DURSATZ=<ursatz> -DWORK=<working directory> -DSCORE=<field-1.musicxml> -P cli_extract.cmake
+
+file(REMOVE_RECURSE "${WORK}")
+file(MAKE_DIRECTORY "${WORK}")
+
+function(run)
+    execute_process(COMMAND "${URSATZ}" ${ARGN} WORKING_DIRECTORY "${WORK}"
+                    OUTPUT_VARIABLE out ERROR_VARIABLE err RESULT_VARIABLE status)
+    set(OUT "${out}" PARENT_SCOPE)
+    set(ERR "${err}" PARENT_SCOPE)
+    set(STATUS "${status}" PARENT_SCOPE)
+endfunction()
+
+function(expect_status expected)
+    run(${ARGN})
+    if(NOT STATUS EQUAL expected)
+        message(FATAL_ERROR "ursatz ${ARGN}: exit ${STATUS}, expected ${expected}\n${OUT}\n${ERR}")
+    endif()
+    set(OUT "${OUT}" PARENT_SCOPE)
+    set(ERR "${ERR}" PARENT_SCOPE)
+endfunction()
+
+function(expect_match text pattern)
+    if(NOT text MATCHES "${pattern}")
+        message(FATAL_ERROR "expected /${pattern}/ in:\n${text}")
+    endif()
+endfunction()
+
+# the entry is printed: its id is user.pattern.<name>, an accompaniment of role steps on an eighth grid with a 6/8 row
+expect_status(0 extract "${SCORE}" --part 0 --staff 1 --bars 2-5 --name field-left-hand)
+string(JSON id GET "${OUT}" id)
+string(JSON subtype GET "${OUT}" subtype)
+string(JSON grid GET "${OUT}" content grid)
+string(JSON first_role GET "${OUT}" content by_meter 6/8 0 role)
+if(NOT id STREQUAL "user.pattern.field-left-hand" OR NOT subtype STREQUAL "accompaniment" OR NOT grid STREQUAL "eighth" OR NOT first_role STREQUAL "root")
+    message(FATAL_ERROR "the printed entry is not the Field left hand: ${OUT}")
+endif()
+expect_status(0 extract "${SCORE}" --part 0 --staff 1 --bars 2-5 --name field-pad --layer pad)
+string(JSON layer GET "${OUT}" content layer)
+if(NOT layer STREQUAL "pad")
+    message(FATAL_ERROR "--layer pad is not the layer: ${OUT}")
+endif()
+
+# --keep adds the entry to the data folder: `knowledge show` finds it, and a second keep is refused (the entry is there)
+file(MAKE_DIRECTORY "${WORK}/data")
+expect_status(0 --data "${WORK}/data" extract "${SCORE}" --part 0 --staff 1 --bars 2-5 --name field-left-hand --keep)
+expect_match("${OUT}" "kept user.pattern.field-left-hand\n")
+expect_status(0 --data "${WORK}/data" knowledge show user.pattern.field-left-hand)
+expect_match("${OUT}" "id user.pattern.field-left-hand")
+expect_status(1 --data "${WORK}/data" extract "${SCORE}" --part 0 --staff 1 --bars 2-5 --name field-left-hand --keep)
+expect_match("${ERR}" "already has an entry")
+
+# the refusals
+expect_status(1 extract "${SCORE}" --part 0 --bars 2-5)
+expect_match("${ERR}" "extract needs --part")
+expect_status(1 extract "${SCORE}" --part 0 --bars 5-2 --name x)
+expect_match("${ERR}" "--bars must be")
+expect_status(1 extract "${SCORE}" --part 0 --bars 2-5 --name x --layer drums)
+expect_match("${ERR}" "--layer must be")
+expect_status(1 extract "${SCORE}" --part 7 --staff 1 --bars 2-5 --name x)
+expect_match("${ERR}" "has no note")
+expect_status(1 extract "${WORK}/missing.mid" --part 0 --bars 1-2 --name x)
+expect_status(1 extract --part 0 --bars 1-2 --name x)
+message(STATUS "cli_extract: ok")

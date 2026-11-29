@@ -65,7 +65,10 @@ the Alberti bass is not). The steps are read in turn, by the unit's index modulo
 | `rest` | Nothing for the unit, and no draw from the run's rng: a beat whose units are all rests is not voiced. |
 | `chord` | Every voiced note, held for the unit (voice 1 the top). |
 | `{"member": k}` | The k-th note of the beat's voicing, low to high, in voice 1. A voicing of two notes alternates low and high by the unit's index, one of a single note repeats it; a member past the top is the top. |
-| `{"bass_octave": 1}` | The bass note sounding then, plus 12, in voice 1. The checker refuses it only for range or against the melody. |
+| `{"bass_octave": 1}` | The bass note sounding then, plus 12, in voice 1. A note that leaves the beat's window (below) is a rest. |
+| `{"role": r, "octave": k, "or": [r2, ...]}` | The chord's member of the role `r` (`root`, `third`, `fifth`, `seventh`, `color`, `bass`) in voice 1: the k-th pitch (0 to 2, default 0) of that pitch class at or above the low of the beat's window. A role the chord lacks (a triad's seventh, the color of a plain chord) takes the first of `or` it has, else the root. |
+
+The window of a beat is the register (the plan's `low` and `high`; else the entry's `layer`: `bass` 36 to 60, `arpeggio` 43 to 72, `chords` and `pad` 48 to 67, the default), above the bass note sounding and below the melody. A `role` or `bass_octave` note that leaves it takes the first `or` role whose pitch is inside, else it is a rest: the judge no longer has to refuse the whole candidate for one note (R-792, P73). An entry may also give `character` (1 to 4 of `lyrical`, `driving`, `dance`, `calm`, `bright`, `dark`), which names its sound and changes no note. Role steps name what a note means in its chord, so one figure is written over any chord.
 
 The unit's index counts from the bar line; on an `eighth` grid a chord that starts off the meter's cells counts from its own start. The
 voicing search, its slack for the first beat and the order of the rng draws are code and do not change with the entry. A plan in a meter
@@ -78,12 +81,16 @@ The five reference patterns are in `knowledge/pattern/michelle.json`, from the t
 | `michelle.pattern.arpeggio-eight` | A rest, then low, middle, high, middle, low, middle, low over the eight eighths of 4/4; in 3/4 its first six steps. Simple meters. |
 | `michelle.pattern.arpeggio-wave` | A rest, then low, middle, high, middle, low, middle, high in 4/4; in 3/4 its first six steps. Simple meters. |
 | `michelle.pattern.compound-oom-pah` | In 6/8, the chord on the third and sixth eighth only. |
-| `michelle.pattern.octave-pulse` | The bass an octave up on every off-beat eighth. It needs room between that note and the melody, which not every bar leaves. |
+| `michelle.pattern.octave-pulse` | The bass an octave up on every off-beat eighth, in the `bass` layer (36 to 60); a bass note whose octave leaves the window rests. |
 | `michelle.pattern.ostinato` | Low, rest, low, low, middle, rest, low, rest in 4/4; in 3/4 its first six steps. Simple meters. |
 
 A theme request names an entry by its id in `accompaniment.pattern` ([theme-request.md](theme-request.md)); an id the snapshot lacks, a rhythm
 cell, or an entry that is not written in the theme's meter is refused. The vocabulary's `accompaniment_patterns` lists the ids. An entry
 that the snapshot does not hold, or that is a rhythm cell, in a plan leaves its target open (the operator does not apply).
+
+### Extracted patterns in a theme
+
+A pattern read out of a piece (`ursatz extract`, [extract.md](../../cli/docs/extract.md); the Analyzer's [extraction](../../analyzer/docs/extract.md)) is an accompaniment entry of hers, `user.pattern.<name>`, with role steps and a layer; kept in the data folder it is named by `accompaniment.pattern` of a theme request like any entry. Two are pinned (`composer/tests/fixtures/patterns`, `test_extracted_accompaniment`): John Field's Nocturne 1 left hand (`user.pattern.field-1-left-hand`: root, third, fifth and the root again an octave up, as the 6/8 row of its 12/8 bars, layer `arpeggio`) under a 6/8 theme on a blueprint-strategy motif, and the bass of `ref-1-megaman` (`user.pattern.megaman-bass`: the root, then the root an octave up on the off-beat eighth, layer `bass`) under the u51 theme; each composes on seeds 1 to 5 of 5.
 
 ### Chords of any length in beats
 

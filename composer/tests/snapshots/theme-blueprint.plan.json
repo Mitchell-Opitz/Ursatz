@@ -1,13 +1,13 @@
 {
   "format": "ursatz-plan",
   "format_version": 6,
-  "next_note_id": 80,
+  "next_note_id": 86,
   "metadata": {
     "producer": "ursatz-composer",
     "producer_version": "",
     "producer_key": "",
     "composition_key": "",
-    "knowledge_hash": "d690d1191eb6b755"
+    "knowledge_hash": "93a59d9705b6603b"
   },
   "meter": {
     "spans": [{
@@ -214,13 +214,37 @@
           "den": 1
         },
         "end": {
+          "num": 13,
+          "den": 2
+        }
+      },
+      "label": "iio6",
+      "composer": {
+        "id": 13,
+        "owner": 2,
+        "lane": "harmony",
+        "voice": 0,
+        "state": "given",
+        "constraints": [],
+        "payload": {
+          "roman_numeral": "iio6",
+          "function": "predominant"
+        }
+      }
+    }, {
+      "span": {
+        "start": {
+          "num": 13,
+          "den": 2
+        },
+        "end": {
           "num": 7,
           "den": 1
         }
       },
       "label": "V7",
       "composer": {
-        "id": 13,
+        "id": 14,
         "owner": 2,
         "lane": "harmony",
         "voice": 0,
@@ -244,7 +268,7 @@
       },
       "label": "iadd9",
       "composer": {
-        "id": 14,
+        "id": 15,
         "owner": 2,
         "lane": "harmony",
         "voice": 0,
@@ -596,7 +620,7 @@
                               "onset": "0/1",
                               "length": "2/1"
                             }],
-                          "tones": ["rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm"]
+                          "tones": ["rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm", "rhythm"]
                         }]
                     }
                   }, {
@@ -930,14 +954,14 @@
                 "den": 1
               },
               "duration": {
-                "num": 3,
+                "num": 1,
                 "den": 8
               },
               "id": 17
             }, {
               "midi_pitch": 62,
               "offset": {
-                "num": 3,
+                "num": 1,
                 "den": 8
               },
               "duration": {
@@ -949,13 +973,46 @@
               "midi_pitch": 62,
               "offset": {
                 "num": 1,
+                "den": 4
+              },
+              "duration": {
+                "num": 1,
+                "den": 4
+              },
+              "id": 19
+            }, {
+              "midi_pitch": 62,
+              "offset": {
+                "num": 1,
                 "den": 2
               },
               "duration": {
                 "num": 1,
-                "den": 2
+                "den": 8
               },
-              "id": 19
+              "id": 20
+            }, {
+              "midi_pitch": 62,
+              "offset": {
+                "num": 5,
+                "den": 8
+              },
+              "duration": {
+                "num": 1,
+                "den": 8
+              },
+              "id": 21
+            }, {
+              "midi_pitch": 62,
+              "offset": {
+                "num": 3,
+                "den": 4
+              },
+              "duration": {
+                "num": 1,
+                "den": 4
+              },
+              "id": 22
             }, {
               "midi_pitch": 62,
               "offset": {
@@ -963,43 +1020,32 @@
                 "den": 1
               },
               "duration": {
-                "num": 3,
+                "num": 1,
                 "den": 8
-              },
-              "id": 20
-            }, {
-              "midi_pitch": 62,
-              "offset": {
-                "num": 11,
-                "den": 8
-              },
-              "duration": {
-                "num": 1,
-                "den": 16
-              },
-              "id": 21
-            }, {
-              "midi_pitch": 62,
-              "offset": {
-                "num": 23,
-                "den": 16
-              },
-              "duration": {
-                "num": 1,
-                "den": 16
-              },
-              "id": 22
-            }, {
-              "midi_pitch": 62,
-              "offset": {
-                "num": 3,
-                "den": 2
-              },
-              "duration": {
-                "num": 1,
-                "den": 2
               },
               "id": 23
+            }, {
+              "midi_pitch": 62,
+              "offset": {
+                "num": 9,
+                "den": 8
+              },
+              "duration": {
+                "num": 1,
+                "den": 8
+              },
+              "id": 24
+            }, {
+              "midi_pitch": 62,
+              "offset": {
+                "num": 5,
+                "den": 4
+              },
+              "duration": {
+                "num": 3,
+                "den": 4
+              },
+              "id": 25
             }]
         }
       }
@@ -1016,7 +1062,7 @@
       },
       "label": "melody",
       "composer": {
-        "id": 17,
+        "id": 18,
         "owner": 12,
         "lane": "melody",
         "voice": 0,
@@ -1036,7 +1082,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 45,
+              "id": 49,
               "source": 1,
               "operation": "motive"
             }, {
@@ -1049,7 +1095,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 46,
+              "id": 50,
               "source": 2,
               "operation": "motive"
             }, {
@@ -1062,7 +1108,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 47,
+              "id": 51,
               "source": 3,
               "operation": "motive"
             }, {
@@ -1075,7 +1121,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 48,
+              "id": 52,
               "source": 4,
               "operation": "motive"
             }, {
@@ -1088,7 +1134,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 49
+              "id": 53
             }, {
               "midi_pitch": 67,
               "offset": {
@@ -1099,7 +1145,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 50
+              "id": 54
             }, {
               "midi_pitch": 65,
               "offset": {
@@ -1110,7 +1156,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 51
+              "id": 55
             }, {
               "midi_pitch": 65,
               "offset": {
@@ -1121,7 +1167,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 52
+              "id": 56
             }]
         }
       }
@@ -1138,7 +1184,7 @@
       },
       "label": "melody",
       "composer": {
-        "id": 18,
+        "id": 19,
         "owner": 13,
         "lane": "melody",
         "voice": 0,
@@ -1159,8 +1205,8 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 53,
-              "source": 45,
+              "id": 57,
+              "source": 49,
               "operation": "motive"
             }, {
               "midi_pitch": 65,
@@ -1172,8 +1218,8 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 54,
-              "source": 46,
+              "id": 58,
+              "source": 50,
               "operation": "motive"
             }, {
               "midi_pitch": 69,
@@ -1185,8 +1231,8 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 55,
-              "source": 47,
+              "id": 59,
+              "source": 51,
               "operation": "motive"
             }, {
               "midi_pitch": 74,
@@ -1198,8 +1244,8 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 56,
-              "source": 48,
+              "id": 60,
+              "source": 52,
               "operation": "motive"
             }, {
               "midi_pitch": 69,
@@ -1211,8 +1257,8 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 57,
-              "source": 49,
+              "id": 61,
+              "source": 53,
               "operation": "motive"
             }, {
               "midi_pitch": 67,
@@ -1224,8 +1270,8 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 58,
-              "source": 50,
+              "id": 62,
+              "source": 54,
               "operation": "motive"
             }, {
               "midi_pitch": 65,
@@ -1237,8 +1283,8 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 59,
-              "source": 51,
+              "id": 63,
+              "source": 55,
               "operation": "motive"
             }, {
               "midi_pitch": 65,
@@ -1250,8 +1296,8 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 60,
-              "source": 52,
+              "id": 64,
+              "source": 56,
               "operation": "motive"
             }]
         }
@@ -1269,7 +1315,7 @@
       },
       "label": "melody",
       "composer": {
-        "id": 20,
+        "id": 21,
         "owner": 16,
         "lane": "melody",
         "voice": 0,
@@ -1281,7 +1327,7 @@
           }],
         "payload": {
           "notes": [{
-              "midi_pitch": 62,
+              "midi_pitch": 65,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1290,7 +1336,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 61
+              "id": 65
             }, {
               "midi_pitch": 64,
               "offset": {
@@ -1301,7 +1347,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 62
+              "id": 66
             }, {
               "midi_pitch": 62,
               "offset": {
@@ -1312,7 +1358,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 63
+              "id": 67
             }, {
               "midi_pitch": 62,
               "offset": {
@@ -1323,7 +1369,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 64
+              "id": 68
             }, {
               "midi_pitch": 64,
               "offset": {
@@ -1334,9 +1380,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 65
+              "id": 69
             }, {
-              "midi_pitch": 65,
+              "midi_pitch": 62,
               "offset": {
                 "num": 7,
                 "den": 8
@@ -1345,7 +1391,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 66
+              "id": 70
             }]
         }
       }
@@ -1362,7 +1408,7 @@
       },
       "label": "melody",
       "composer": {
-        "id": 21,
+        "id": 22,
         "owner": 17,
         "lane": "melody",
         "voice": 0,
@@ -1387,9 +1433,9 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 67
+              "id": 71
             }, {
-              "midi_pitch": 76,
+              "midi_pitch": 65,
               "offset": {
                 "num": 1,
                 "den": 4
@@ -1398,9 +1444,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 68
+              "id": 72
             }, {
-              "midi_pitch": 77,
+              "midi_pitch": 67,
               "offset": {
                 "num": 3,
                 "den": 8
@@ -1409,7 +1455,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 69
+              "id": 73
             }, {
               "midi_pitch": 79,
               "offset": {
@@ -1420,7 +1466,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 70
+              "id": 74
             }, {
               "midi_pitch": 67,
               "offset": {
@@ -1431,9 +1477,9 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 71
+              "id": 75
             }, {
-              "midi_pitch": 70,
+              "midi_pitch": 67,
               "offset": {
                 "num": 7,
                 "den": 8
@@ -1442,7 +1488,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 72
+              "id": 76
             }]
         }
       }
@@ -1459,7 +1505,7 @@
       },
       "label": "melody",
       "composer": {
-        "id": 22,
+        "id": 23,
         "owner": 18,
         "lane": "melody",
         "voice": 0,
@@ -1471,42 +1517,41 @@
           }, {
             "kind": "cadence",
             "type": "pac"
-          }, {
-            "kind": "anchor",
-            "offset": "1/1",
-            "midi": 64
-          }, {
-            "kind": "anchor",
-            "offset": "11/8",
-            "midi": 62
-          }, {
-            "kind": "event",
-            "offset": "1/1",
-            "type": "appoggiatura"
           }],
         "payload": {
           "notes": [{
-              "midi_pitch": 67,
+              "midi_pitch": 64,
               "offset": {
                 "num": 0,
                 "den": 1
               },
               "duration": {
-                "num": 3,
+                "num": 1,
                 "den": 8
               },
-              "id": 73
+              "id": 77
             }, {
-              "midi_pitch": 69,
+              "midi_pitch": 65,
               "offset": {
-                "num": 3,
+                "num": 1,
                 "den": 8
               },
               "duration": {
                 "num": 1,
                 "den": 8
               },
-              "id": 74
+              "id": 78
+            }, {
+              "midi_pitch": 67,
+              "offset": {
+                "num": 1,
+                "den": 4
+              },
+              "duration": {
+                "num": 1,
+                "den": 4
+              },
+              "id": 79
             }, {
               "midi_pitch": 67,
               "offset": {
@@ -1515,53 +1560,64 @@
               },
               "duration": {
                 "num": 1,
-                "den": 2
+                "den": 8
               },
-              "id": 75
+              "id": 80
             }, {
-              "midi_pitch": 64,
+              "midi_pitch": 69,
+              "offset": {
+                "num": 5,
+                "den": 8
+              },
+              "duration": {
+                "num": 1,
+                "den": 8
+              },
+              "id": 81
+            }, {
+              "midi_pitch": 67,
+              "offset": {
+                "num": 3,
+                "den": 4
+              },
+              "duration": {
+                "num": 1,
+                "den": 4
+              },
+              "id": 82
+            }, {
+              "midi_pitch": 65,
               "offset": {
                 "num": 1,
                 "den": 1
               },
               "duration": {
-                "num": 3,
+                "num": 1,
                 "den": 8
               },
-              "id": 76
+              "id": 83
             }, {
-              "midi_pitch": 62,
+              "midi_pitch": 69,
               "offset": {
-                "num": 11,
+                "num": 9,
                 "den": 8
               },
               "duration": {
                 "num": 1,
-                "den": 16
+                "den": 8
               },
-              "id": 77
+              "id": 84
             }, {
-              "midi_pitch": 65,
+              "midi_pitch": 74,
               "offset": {
-                "num": 23,
-                "den": 16
+                "num": 5,
+                "den": 4
               },
               "duration": {
-                "num": 1,
-                "den": 16
-              },
-              "id": 78
-            }, {
-              "midi_pitch": 62,
-              "offset": {
                 "num": 3,
-                "den": 2
+                "den": 4
               },
-              "duration": {
-                "num": 1,
-                "den": 2
-              },
-              "id": 79
+              "id": 85
             }]
         }
       }
@@ -1578,7 +1634,7 @@
       },
       "label": "melody",
       "composer": {
-        "id": 23,
+        "id": 24,
         "owner": 14,
         "lane": "melody",
         "voice": 0,
@@ -1595,7 +1651,7 @@
                 "num": 1,
                 "den": 4
               },
-              "id": 32
+              "id": 34
             }, {
               "midi_pitch": 65,
               "offset": {
@@ -1606,7 +1662,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 33
+              "id": 35
             }, {
               "midi_pitch": 69,
               "offset": {
@@ -1617,7 +1673,7 @@
                 "num": 1,
                 "den": 8
               },
-              "id": 34
+              "id": 36
             }, {
               "midi_pitch": 74,
               "offset": {
@@ -1628,7 +1684,7 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 35
+              "id": 37
             }]
         }
       }
@@ -1646,7 +1702,7 @@
       },
       "label": "bass",
       "composer": {
-        "id": 15,
+        "id": 16,
         "owner": 12,
         "lane": "bass",
         "voice": 0,
@@ -1661,9 +1717,20 @@
               },
               "duration": {
                 "num": 1,
-                "den": 1
+                "den": 2
               },
-              "id": 36
+              "id": 38
+            }, {
+              "midi_pitch": 50,
+              "offset": {
+                "num": 1,
+                "den": 2
+              },
+              "duration": {
+                "num": 1,
+                "den": 2
+              },
+              "id": 39
             }]
         }
       }
@@ -1680,7 +1747,7 @@
       },
       "label": "bass",
       "composer": {
-        "id": 16,
+        "id": 17,
         "owner": 13,
         "lane": "bass",
         "voice": 0,
@@ -1697,7 +1764,7 @@
                 "num": 1,
                 "den": 1
               },
-              "id": 38
+              "id": 41
             }]
         }
       }
@@ -1714,7 +1781,7 @@
       },
       "label": "bass",
       "composer": {
-        "id": 19,
+        "id": 20,
         "owner": 15,
         "lane": "bass",
         "voice": 0,
@@ -1729,9 +1796,20 @@
               },
               "duration": {
                 "num": 1,
-                "den": 1
+                "den": 2
               },
-              "id": 40
+              "id": 43
+            }, {
+              "midi_pitch": 58,
+              "offset": {
+                "num": 1,
+                "den": 2
+              },
+              "duration": {
+                "num": 1,
+                "den": 2
+              },
+              "id": 44
             }]
         }
       }
@@ -1748,7 +1826,7 @@
       },
       "label": "bass",
       "composer": {
-        "id": 24,
+        "id": 25,
         "owner": 12,
         "lane": "bass",
         "voice": 0,
@@ -1765,7 +1843,7 @@
                 "num": 1,
                 "den": 1
               },
-              "id": 37
+              "id": 40
             }]
         }
       }
@@ -1782,7 +1860,7 @@
       },
       "label": "bass",
       "composer": {
-        "id": 25,
+        "id": 26,
         "owner": 13,
         "lane": "bass",
         "voice": 0,
@@ -1799,7 +1877,7 @@
                 "num": 1,
                 "den": 1
               },
-              "id": 39
+              "id": 42
             }]
         }
       }
@@ -1816,7 +1894,7 @@
       },
       "label": "bass",
       "composer": {
-        "id": 26,
+        "id": 27,
         "owner": 15,
         "lane": "bass",
         "voice": 0,
@@ -1824,7 +1902,7 @@
         "constraints": [],
         "payload": {
           "notes": [{
-              "midi_pitch": 43,
+              "midi_pitch": 55,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1833,7 +1911,7 @@
                 "num": 1,
                 "den": 1
               },
-              "id": 41
+              "id": 45
             }]
         }
       }
@@ -1844,13 +1922,13 @@
           "den": 1
         },
         "end": {
-          "num": 7,
-          "den": 1
+          "num": 13,
+          "den": 2
         }
       },
       "label": "bass",
       "composer": {
-        "id": 27,
+        "id": 28,
         "owner": 15,
         "lane": "bass",
         "voice": 0,
@@ -1858,7 +1936,7 @@
         "constraints": [],
         "payload": {
           "notes": [{
-              "midi_pitch": 45,
+              "midi_pitch": 55,
               "offset": {
                 "num": 0,
                 "den": 1
@@ -1867,18 +1945,41 @@
                 "num": 1,
                 "den": 2
               },
-              "id": 42
-            }, {
+              "id": 46
+            }]
+        }
+      }
+    }, {
+      "span": {
+        "start": {
+          "num": 13,
+          "den": 2
+        },
+        "end": {
+          "num": 7,
+          "den": 1
+        }
+      },
+      "label": "bass",
+      "composer": {
+        "id": 29,
+        "owner": 15,
+        "lane": "bass",
+        "voice": 0,
+        "state": "realized",
+        "constraints": [],
+        "payload": {
+          "notes": [{
               "midi_pitch": 57,
               "offset": {
-                "num": 1,
-                "den": 2
+                "num": 0,
+                "den": 1
               },
               "duration": {
                 "num": 1,
                 "den": 2
               },
-              "id": 43
+              "id": 47
             }]
         }
       }
@@ -1895,7 +1996,7 @@
       },
       "label": "bass",
       "composer": {
-        "id": 28,
+        "id": 30,
         "owner": 15,
         "lane": "bass",
         "voice": 0,
@@ -1912,7 +2013,7 @@
                 "num": 1,
                 "den": 1
               },
-              "id": 44
+              "id": 48
             }]
         }
       }

@@ -1,6 +1,6 @@
 # Knowledge queries
 
-The workshop answers four queries about the knowledge (R-765), none of which changes anything. The commands that write her entries are [below](#the-commands). Back to the [docs index](README.md).
+The workshop answers six queries about the knowledge (R-765, R-793), none of which changes anything. The commands that write her entries are [below](#the-commands). Back to the [docs index](README.md).
 
 The snapshot they read is the one the workshop opened with: the built-in entries and the `.json` files of the data folder's `knowledge/` folder, whose ids start `user.`.
 
@@ -26,9 +26,23 @@ Params `id` (required) and `view`, `json` (the default) or `text`. `json` answer
 
 Params `file`, an object: a knowledge document. A snapshot is built from the built-in entries, the data folder's `knowledge/*.json` and this document (named `file` in messages), then freed; the workshop's own snapshot is not touched. `{"ok": true, "entries": n}` with the document's entry count, or `URSATZ_ERR_REQUEST` at `/file` with the loader's message (`file: <id>: <field>: <problem>`). An id that is already in the folder is a duplicate, so check a file before it is copied into the folder.
 
+## knowledge.patterns
+
+No params. Every accompaniment pattern of the snapshot (a rhythm cell is not one), in id order:
+
+```
+{"patterns": [{"id", "name", "layer", "character", "user"}]}
+```
+
+`layer` is `chords` (the default), `bass`, `arpeggio` or `pad`; `character` is the entry's words (an empty list for none); `user` is true for an id that starts `user.`. The Patterns page of the GUI lists them.
+
+## knowledge.extract
+
+Params `path` (a file) or `piece` (a library piece id: its stored file), `bars` (required, `"2-5"`, from 1), `name` (required: lowercase letters, digits and hyphens), `part` (from 0, default 0), `staff` (the file's staff number from 1, default every staff) and `layer` (`bass`, `chords`, `arpeggio` or `pad`; default guessed). The Analyzer reads the figure of that stream in those bars ([extract.md](../../analyzer/docs/extract.md)); the answer is `{"entry": <the entry user.pattern.<name>>}` and nothing is saved: `knowledge.add` keeps it. A refusal passes through with its path (`/params` for a missing or doubled param, `/bars`, `/name`, `/layer`); a file or a piece that is not there is `URSATZ_ERR_NOT_FOUND` (`/params/piece` for a piece). The tool `extract` is the same handler.
+
 ## On the command line
 
-`ursatz knowledge find|show|check` ([cli-knowledge.md](../../cli/docs/cli-knowledge.md)) calls them on the data folder, or, with no data folder, their tools of the same names (`knowledge-find`, `knowledge-show`, `knowledge-check`) on a tools workshop, which reads the built-in entries only.
+`ursatz knowledge find|show|check` ([cli-knowledge.md](../../cli/docs/cli-knowledge.md)) calls them on the data folder, or, with no data folder, their tools of the same names (`knowledge-find`, `knowledge-show`, `knowledge-check`) on a tools workshop, which reads the built-in entries only. `ursatz extract` ([extract.md](../../cli/docs/extract.md)) calls `knowledge.extract`, or the tool `extract` with no data folder.
 
 ## The commands
 

@@ -15,7 +15,7 @@
 /*
  * The presets (P69c B5, R-754): ff7 and hollow-knight each read over the defaults, in the order and with the labels the vocabulary gives; a
  * request's own settings apply over a preset's and keep the rest of it; a theme request with preset ff7, the u51 motif and development
- * blueprint composes on seed 5 with the preset's accompaniment; a preset that is no preset is refused at /preset.
+ * blueprint composes on seed 1 (at its own seed) with the preset's accompaniment; a preset that is no preset is refused at /preset.
  */
 
 static void test_presets_read(void) {
@@ -69,7 +69,7 @@ static void test_layering(void) {
 
 static const char *const U51 =
     "{\"schema\": \"ursatz-theme-request\", \"schema_version\": 2, \"into\": \"sentence\", \"key\": \"C\", \"material\": \"minor\","
-    " \"meter\": \"4/4\", \"bars\": 8, \"development\": \"blueprint\", \"seed\": 5, %s"
+    " \"meter\": \"4/4\", \"bars\": 8, \"development\": \"blueprint\", \"seed\": 1, %s"
     " \"motives\": [{\"id\": \"M1\", \"form\": \"full\", \"degrees\": \"5:q. 2:e 1:h 4:q. 3:e 2:h\", \"pickup\": \"0\","
     " \"harmony\": \"I IV@4 V@6\", \"features\": [], \"role\": \"melodic\"}], \"slots\": {\"basic\": \"M1\"}}";
 
@@ -83,8 +83,8 @@ static void run(const char *extra, UrsatzStatus expected, ComposerResponse *resp
 
 static void test_theme_request(void) {
     ComposerResponse response;
-    /* One candidate each, and seed 5: the default ranks three themes, and seeds 1 to 4 of this motif stick at the melody stage (about 2 s each) before 5 composes, so
-   the requests took 37 s on the CI runner (the fast set allows 30). */
+    /* One candidate each: the preset's settings are checked, not the ranking (with the default three candidates one request took 3.9 s on the P73 prototype);
+   seed 1 composes at its own seed since R-789 (the fragment bars no longer stick the melody stage). */
     run(ONE_CANDIDATE, URSATZ_OK, &response);
     /* Written for test_api_schema: the request with `preset` and its response with the brief's `preset`. */
     char request[1500];

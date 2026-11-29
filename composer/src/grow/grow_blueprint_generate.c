@@ -1119,7 +1119,9 @@ static int scale_move(const Marks *marks, int pitch, int steps) {
 /*
  * The anchors of each fragment bar (R-782): the segment's motif pitches in two statements, the first moved by one pair's first step count, the
  * second by its second (+1 and +2, else +2 and +3, else -1 and -2). A pair fits when each statement's first note is a tone of the chord sounding
- * there and every anchor lies in [low, high]; the first that fits is written, none: no anchor. The bar is taken for the sounds.
+ * there, every later note that is not a tone of the chord sounding at it has a note after it in the statement and lies at most 2 semitones from
+ * the notes before and after it (a figure, not a stuck leap), and every anchor lies in [low, high]; the first that fits is written, none: no
+ * anchor. The bar is taken for the sounds.
  */
 static void place_fragments(Marks *marks) {
     static const int PAIRS[3][2] = {{1, 2}, {2, 3}, {-1, -2}};
@@ -1153,6 +1155,14 @@ static void place_fragments(Marks *marks) {
                     int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
                     size_t members = tones_of(marks, &chords[sounding(chords, chord_count, offsets[statement][0])], pcs);
                     fits = is_chord_tone(pitches[statement][0], pcs, members);
+                    for (size_t i = 1; fits && i < count; i++) {
+                        int tones[MOTIVE_SKETCH_CHORD_TONES_MAX];
+                        size_t m = tones_of(marks, &chords[sounding(chords, chord_count, offsets[statement][i])], tones);
+                        if (!is_chord_tone(pitches[statement][i], tones, m)) {
+                            fits = i + 1 < count && abs(pitches[statement][i] - pitches[statement][i - 1]) <= 2 &&
+                                   abs(pitches[statement][i + 1] - pitches[statement][i]) <= 2;
+                        }
+                    }
                 }
             }
             for (size_t statement = 0; fits && statement < 2; statement++) {

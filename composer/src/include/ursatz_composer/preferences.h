@@ -47,6 +47,14 @@ typedef struct {
     ComposerColor color;
 } HarmonyPreferences;
 
+/*
+ * The texture group (P73 B9, R-793): waive names checks of the voicing stage the Composer does not hold (the K13 constraints omt.rule.voicing-*), the words
+ * parallel-fifths, parallel-octaves, direct-perfects, seventh-resolves and leading-tone-resolves; as bits of VoicingRule (voicing.h). None by default.
+ */
+typedef struct {
+    unsigned waive;
+} TexturePreferences;
+
 typedef struct {
     MelodyFillParams melody;
     MotiveRandomPreferences motif;
@@ -59,6 +67,7 @@ typedef struct {
     CriticSettings critic;           /* the critic group (R-722): weights 1, nothing reversed, rank off */
     HarmonyPreferences harmony;      /* the harmony group (P69): mixture off */
     BlueprintPreferences blueprint;  /* the blueprint group (P69c, R-750): the weights of the blueprint generator */
+    TexturePreferences texture;      /* the texture group (P73 B9): the voicing checks waived, none by default */
 } ComposerPreferences;
 
 /*

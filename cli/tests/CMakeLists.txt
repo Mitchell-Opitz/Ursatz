@@ -43,3 +43,13 @@ ursatz_test(cli_text_apply COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursat
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/cli_listening_round)
 ursatz_test(cli_listening_round COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursatz> -DFIXTURES=${URSATZ_FIXTURES_DIR}/settings
     -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_listening_round/work -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_listening_round.cmake TIMEOUT 300)
+
+# ursatz extract (R-793): the entry of a passage, --keep into a data folder, the refusals.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/cli_extract)
+ursatz_test(cli_extract COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursatz> -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_extract/work
+    -DSCORE=${URSATZ_FIXTURES_DIR}/scores/field-1.musicxml -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_extract.cmake)
+
+# ursatz listen on new motifs (P73 B10, R-789, R-790): 8 themes on 8 motives and 8 melodies, composed seeds, a second batch on none of them. Slow: a varied theme draws and ranks candidates.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/cli_listen_new_motifs)
+ursatz_test(cli_listen_new_motifs COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursatz> -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_listen_new_motifs/work
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_listen_new_motifs.cmake LABELS slow TIMEOUT 1500)

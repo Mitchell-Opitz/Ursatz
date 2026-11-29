@@ -102,6 +102,16 @@ static void test_rank_off(void) {
     }
 }
 
+/* True when `candidate` is one of the first 64 seeds a request at `seed` draws (R-789: attempt seeds are hashed, no longer seed + k). */
+static bool drawn_from(unsigned long seed, unsigned long candidate) {
+    for (unsigned long attempt = 0; attempt < 64; attempt++) {
+        if (api_seed_attempt(seed, attempt) == candidate) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void test_rank_on(void) {
     CriticSettings on;
     critic_settings_default(&on);
@@ -131,13 +141,13 @@ static void test_rank_on(void) {
         double best = ratio(cJSON_GetObjectItemCaseSensitive(judgment, "score"));
         unsigned long kept_seed = (unsigned long)cJSON_GetObjectItemCaseSensitive(kept, "seed")->valuedouble;
         bool first_among = kept_seed == first_off;
-        /* the candidates are drawn from the seeds seed, seed + 1, ...: the kept one and the rejected are among the first 16 x 4 */
-        assert(kept_seed >= seed && kept_seed < seed + 64);
+        /* the candidates are drawn from the attempt seeds of the request seed: the kept one and the rejected are among the first 16 x 4 */
+        assert(drawn_from(seed, kept_seed));
         const cJSON *candidate;
         cJSON_ArrayForEach(candidate, rejected) {
             unsigned long rejected_seed = (unsigned long)cJSON_GetObjectItemCaseSensitive(candidate, "seed")->valuedouble;
             assert(best >= ratio(cJSON_GetObjectItemCaseSensitive(candidate, "score")));
-            assert(rejected_seed >= seed && rejected_seed < seed + 64 && rejected_seed != kept_seed);
+            assert(drawn_from(seed, rejected_seed) && rejected_seed != kept_seed);
             assert(cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(candidate, "evaluators")) == 10);
             first_among = first_among || rejected_seed == first_off;
         }

@@ -6,6 +6,7 @@
 
 #include <theory/vocabulary/texture_rules.h>
 
+#include <ursatz_composer/composer_api.h>
 #include <ursatz_composer/grow.h>
 #include <plan/plan_json.h>
 #include <plan/plan_state.h>
@@ -23,7 +24,8 @@
  * grown to be heard as melody and accompaniment and the share that standard-texture hears so in every measure is
  * printed; below 100% the run fails, and that failure is expected (docs/accompaniment.md). Run with "smoke", seed 1 alone
  * is grown in every scenario and pattern and every check that holds for one theme runs on it, without the share of
- * measures heard as homophony over the themes (B11 of P56 registers it as test_grow_accompaniment_smoke).
+ * measures heard as homophony over the themes (B11 of P56 registers it as test_grow_accompaniment_smoke). Both also compose the octave pulse as the
+ * accompaniment of a u51 theme request (P73 B5, R-792): seed 1 alone with "smoke", seeds 1 to 8 (at least 7 compose) otherwise.
  */
 
 #define SEEDS 10
@@ -362,6 +364,30 @@ static int test_heard(void) {
     return 0;
 }
 
+/* The octave pulse composes a theme (R-792): on u51 the request's seeds 1 to 8 gave a theme on 0 of 8 before (every candidate refused: a note outside the range)
+   and 8 of 8 with the fold. At least 7 of 8 are pinned. */
+static const char *const PULSE_REQUEST =
+    "{\"schema\": \"ursatz-theme-request\", \"schema_version\": 2, \"into\": \"sentence\", \"key\": \"C\", \"material\": \"minor\","
+    " \"meter\": \"4/4\", \"bars\": 8, \"development\": \"blueprint\", \"seed\": %lu,"
+    " \"preferences\": {\"blueprint\": {\"candidates\": 1}},"
+    " \"motives\": [{\"id\": \"M1\", \"form\": \"full\", \"degrees\": \"5:q. 2:e 1:h 4:q. 3:e 2:h\", \"pickup\": \"0\","
+    " \"harmony\": \"I IV@4 V@6\", \"features\": [], \"role\": \"melodic\"}], \"slots\": {\"basic\": \"M1\"},"
+    " \"accompaniment\": {\"pattern\": \"michelle.pattern.octave-pulse\"}}";
+
+static void test_octave_pulse_theme(unsigned long seeds) {
+    unsigned composed = 0;
+    for (unsigned long seed = 1; seed <= seeds; seed++) {
+        char request[2048];
+        snprintf(request, sizeof request, PULSE_REQUEST, seed);
+        ComposerResponse response;
+        UrsatzStatus status = composer_api_theme(test_context(), request, NULL, &response);
+        composed += status == URSATZ_OK && response.plan_json && strstr(response.plan_json, "michelle.pattern.octave-pulse") != NULL;
+        composer_response_destroy(&response);
+    }
+    printf("octave pulse on u51: %u of %lu seeds composed\n", composed, seeds);
+    assert(seeds == 1 ? composed == 1 : composed >= 7);
+}
+
 int main(int argc, char **argv) {
     if (argc > 1 && strcmp(argv[1], "heard") == 0) {
         return test_heard();
@@ -375,6 +401,7 @@ int main(int argc, char **argv) {
     test_accompaniment_motive_requests();
     test_hard_rules(smoke ? 1 : SEEDS);
     test_accompaniment_motive(smoke ? 1 : SEEDS, smoke);
+    test_octave_pulse_theme(smoke ? 1 : 8);
     puts(smoke ? "test_grow_accompaniment smoke: ok" : "test_grow_accompaniment: ok");
     return 0;
 }

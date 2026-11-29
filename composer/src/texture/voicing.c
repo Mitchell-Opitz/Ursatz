@@ -17,8 +17,25 @@
 #define TABLE_HIGH 108
 
 VoicingParams voicing_params_default(void) {
-    VoicingParams params = {VOICING_DEFAULT_CANDIDATES, VOICING_DEFAULT_BEAM};
+    VoicingParams params = {VOICING_DEFAULT_CANDIDATES, VOICING_DEFAULT_BEAM, 0};
     return params;
+}
+
+static const char *const RULE_NAMES[VOICING_RULE_COUNT] = {"parallel-fifths", "parallel-octaves", "direct-perfects", "seventh-resolves",
+                                                           "leading-tone-resolves"};
+
+const char *voicing_rule_name(VoicingRule rule) {
+    return (unsigned)rule < VOICING_RULE_COUNT ? RULE_NAMES[rule] : NULL;
+}
+
+bool voicing_rule_find(const char *name, VoicingRule *rule) {
+    for (unsigned i = 0; name && i < VOICING_RULE_COUNT; i++) {
+        if (strcmp(name, RULE_NAMES[i]) == 0) {
+            *rule = (VoicingRule)i;
+            return true;
+        }
+    }
+    return false;
 }
 
 /* ------------------------------------------------------------ reading */
@@ -402,7 +419,7 @@ static bool operator_generate(const Plan *plan, FillTarget target, FillRng *rng,
     if (wanted > MAX_CANDIDATES) {
         wanted = MAX_CANDIDATES;
     }
-    ok = ok && voicing_search(read, rng, wanted, beam, found, &found_count);
+    ok = ok && voicing_search(read, params, rng, wanted, beam, found, &found_count);
     for (size_t i = 0; i < found_count; i++) {
         char label[FILL_LABEL_MAX];
         candidate_label(found[i], read->first, label, sizeof(label));

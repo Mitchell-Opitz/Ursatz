@@ -34,7 +34,7 @@ static void free_layers(Path **layers, VoicingOption **options, size_t chords) {
     }
 }
 
-bool voicing_search(const VoicingContext *context, FillRng *rng, size_t wanted, size_t beam, VoicingCandidate **out,
+bool voicing_search(const VoicingContext *context, const VoicingParams *params, FillRng *rng, size_t wanted, size_t beam, VoicingCandidate **out,
                     size_t *count) {
     size_t chords = context->chord_count;
     VoicingOption *options[VOICING_MAX_CHORDS] = {NULL};
@@ -101,7 +101,7 @@ bool voicing_search(const VoicingContext *context, FillRng *rng, size_t wanted, 
         qsort(steps, made, sizeof(*steps), compare_steps);
         /* The cheapest paths the rules allow, in order, until the beam is full. */
         for (size_t n = 0; n < made && kept < beam; n++) {
-            if (i > 0 && !voicing_connection_ok(context, i, options[i - 1][layers[i - 1][steps[n].prev].option].pitch,
+            if (i > 0 && !voicing_connection_ok(context, params, i, options[i - 1][layers[i - 1][steps[n].prev].option].pitch,
                                                 options[i][steps[n].option].pitch, NULL)) {
                 continue;
             }

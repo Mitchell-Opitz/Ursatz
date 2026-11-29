@@ -57,4 +57,8 @@ cJSON *preferences_write_harmony(const ComposerPreferences *preferences);
 bool preferences_read_blueprint(const cJSON *group, ComposerPreferences *preferences, const Refusal *refusal);
 cJSON *preferences_write_blueprint(const ComposerPreferences *preferences);
 
+/* The texture group (P73 B9): reads the object into preferences (refusing with the path under "texture"), and writes the group. */
+bool preferences_read_texture(const cJSON *group, ComposerPreferences *preferences, const Refusal *refusal);
+cJSON *preferences_write_texture(const ComposerPreferences *preferences);
+
 #endif
