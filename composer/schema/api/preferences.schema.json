@@ -1185,6 +1185,12 @@
                   "minimum": 0,
                   "maximum": 20,
                   "description": "The weight of the job contrast. Weight 0 to 20."
+                },
+                "fragment": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "description": "The weight of the job fragment (the basic idea's first half bar, twice). Weight 0 to 20. Default 0."
                 }
               }
             },
@@ -1222,6 +1228,12 @@
                   "minimum": 0,
                   "maximum": 20,
                   "description": "The weight of the job contrast. Weight 0 to 20."
+                },
+                "fragment": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "description": "The weight of the job fragment (the basic idea's first half bar, twice). Weight 0 to 20. Default 0."
                 }
               }
             },
@@ -1259,6 +1271,12 @@
                   "minimum": 0,
                   "maximum": 20,
                   "description": "The weight of the job contrast. Weight 0 to 20."
+                },
+                "fragment": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "description": "The weight of the job fragment (the basic idea's first half bar, twice). Weight 0 to 20. Default 0."
                 }
               }
             },
@@ -1296,6 +1314,12 @@
                   "minimum": 0,
                   "maximum": 20,
                   "description": "The weight of the job contrast. Weight 0 to 20."
+                },
+                "fragment": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "description": "The weight of the job fragment (the basic idea's first half bar, twice). Weight 0 to 20. Default 0."
                 }
               }
             }

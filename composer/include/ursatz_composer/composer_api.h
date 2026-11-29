@@ -54,10 +54,12 @@
  * events, bass and inner voices, its climax and accompaniment.
  * 4.9 adds blueprints from a motif (R-751, R-752): the preferences' blueprint group.
  * 4.10 adds the harmony lab (R-761 to R-766): given chords on beats and half beats, up to four a bar, chords named with a mode, IV:dorian, the palette entry.
+ * 4.11 adds the blueprint generator's fragment job, bar sources, color chords and K8 harmony choices (R-782 to R-785, P69d): the preferences'
+ * blueprint jobs gain `fragment`, the theme response's blueprint_sources.
  */
 
 #define COMPOSER_API_VERSION_MAJOR 4
-#define COMPOSER_API_VERSION_MINOR 10
+#define COMPOSER_API_VERSION_MINOR 11
 
 /* "<major>.<minor>". */
 const char *composer_api_version(void);
