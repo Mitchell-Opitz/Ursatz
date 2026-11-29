@@ -370,8 +370,8 @@ static size_t colored_chords(char texts[][GROW_BLUEPRINT_TEXT]) {
 
 /* Colors the chords of the drawn bars (R-784): each chord stays plain (weight 4) or takes one of its eligible colors by the preferences'
    weights; then, with fewer than two colored chords in the theme, eligible chords take add9, else maj7, else sus4 in bar order until it has two. */
-static void color_chords(const GrowRequest *request, const BlueprintPreferences *preferences, const bool drawn[], FillRng *rng,
-                         char texts[][GROW_BLUEPRINT_TEXT]) {
+static void color_chords(const GrowRequest *request, const BlueprintPreferences *preferences, const bool drawn[], const bool restated[],
+                         FillRng *rng, char texts[][GROW_BLUEPRINT_TEXT]) {
     Coloring coloring;
     coloring.request = request;
     motive_init(&coloring.keyed, request->meter);
@@ -380,12 +380,14 @@ static void color_chords(const GrowRequest *request, const BlueprintPreferences 
         return;
     }
     bool weighed = preferences->chords[BLUEPRINT_CHORD_ADD9] + preferences->chords[BLUEPRINT_CHORD_MAJ7] + preferences->chords[BLUEPRINT_CHORD_SUS4] > 0;
-    for (int pass = 0; pass < 2; pass++) {
+    /* Pass 0 draws the colors; pass 1 is the floor over the drawn bars, pass 2 the floor over the bars that restate the motif, when a theme has no
+       two eligible chords of its own (3/4 has no suspended fourth and a V takes no add9). */
+    for (int pass = 0; pass < 3; pass++) {
         for (size_t bar = 0; bar < GEN_BARS; bar++) {
             MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
             size_t count = 0;
             MotiveError detail;
-            if (!drawn[bar] || !texts[bar][0] || (pass == 0 && !weighed) || (pass == 1 && colored_chords(texts) >= 2) ||
+            if (!(pass == 2 ? restated[bar] : drawn[bar]) || !texts[bar][0] || (pass == 0 && !weighed) || (pass > 0 && colored_chords(texts) >= 2) ||
                 motive_harmony_parse_in(request->knowledge, texts[bar], &request->meter, chords, &count, &detail) != MOTIVE_OK) {
                 continue;
             }
@@ -426,8 +428,10 @@ static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, 
     for (size_t attempt = 0; attempt < GEN_ATTEMPTS; attempt++) {
         char texts[GEN_BARS][GROW_BLUEPRINT_TEXT];
         bool drawn_bar[GEN_BARS]; /* a bar of an idea that draws its own chords: not the motif's, not a restatement (R-784) */
+        bool restated_bar[GEN_BARS]; /* a bar of an idea after the first that restates the motif */
         memset(texts, 0, sizeof texts);
         memset(drawn_bar, 0, sizeof drawn_bar);
+        memset(restated_bar, 0, sizeof restated_bar);
         for (size_t bar = 0; bar < basic_bars; bar++) {
             snprintf(texts[bar], GROW_BLUEPRINT_TEXT, "%s", basic[bar]);
         }
@@ -451,10 +455,11 @@ static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, 
                 const char *text = expect->harmony[pick].restate ? basic[unit < basic_bars ? unit : 0] : drawn[pick][unit];
                 snprintf(texts[layout->first[i] + unit], GROW_BLUEPRINT_TEXT, "%s", text);
                 drawn_bar[layout->first[i] + unit] = !is_basic_slot(idea) && !expect->harmony[pick].restate;
+                restated_bar[layout->first[i] + unit] = !drawn_bar[layout->first[i] + unit];
             }
         }
         if (basses_fit(request->knowledge, texts, &request->meter, &request->key)) {
-            color_chords(request, preferences, drawn_bar, rng, texts);
+            color_chords(request, preferences, drawn_bar, restated_bar, rng, texts);
             for (size_t bar = 0; bar < GEN_BARS; bar++) {
                 snprintf(out->bars[bar].chords, GROW_BLUEPRINT_TEXT, "%s", texts[bar]);
             }
