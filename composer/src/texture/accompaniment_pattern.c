@@ -381,6 +381,87 @@ static bool bass_octave_at(const AccompContext *context, Rational at, int *pitch
     return false;
 }
 
+/*
+ * The pitch class a chord has for a role (R-792): the root, third, fifth and seventh are its members (a triad has no seventh), the color is the
+ * added tone or ninth of a color chord (its voiced pitch class that is neither the root nor the third), the bass is the pitch class of the bass
+ * note sounding at `at` (the chord's root where the bass is silent). False when the chord has no such member.
+ */
+static bool role_pc(const AccompContext *context, size_t chord, Rational at, PatternRole role, int *pc) {
+    const int *pcs = context->chord_pcs[chord];
+    size_t count = context->chord_pc_count[chord];
+    switch (role) {
+    case PATTERN_ROLE_ROOT:
+        *pc = util_pitch_class(pcs[0]);
+        return true;
+    case PATTERN_ROLE_THIRD:
+    case PATTERN_ROLE_FIFTH:
+    case PATTERN_ROLE_SEVENTH: {
+        size_t at_index = role == PATTERN_ROLE_THIRD ? 1 : (role == PATTERN_ROLE_FIFTH ? 2 : 3);
+        if (count <= at_index) {
+            return false;
+        }
+        *pc = util_pitch_class(pcs[at_index]);
+        return true;
+    }
+    case PATTERN_ROLE_COLOR:
+        if (!context->chord_colored[chord]) {
+            return false;
+        }
+        for (size_t k = 0; k < 3; k++) {
+            int candidate = util_pitch_class(context->chord_voice[chord][k]);
+            if (candidate != util_pitch_class(pcs[0]) && (count < 2 || candidate != util_pitch_class(pcs[1]))) {
+                *pc = candidate;
+                return true;
+            }
+        }
+        return false;
+    case PATTERN_ROLE_BASS:
+        for (size_t i = 0; i < context->bass_count; i++) {
+            const AccompLine *line = &context->bass[i];
+            if (rational_cmp(line->onset, at) <= 0 && rational_cmp(line->end, at) > 0) {
+                *pc = util_pitch_class(line->pitch);
+                return true;
+            }
+        }
+        *pc = util_pitch_class(pcs[0]);
+        return true;
+    }
+    return false;
+}
+
+/*
+ * The pitch of a role step (R-792): the `octave`-th pitch of the role's pitch class at or above the low of the beat window, which must lie in the
+ * window (above the bass, below the melody, inside the register). A role the chord lacks, or whose pitch leaves the window, is replaced by the first
+ * of the step's `or` roles the chord has and whose pitch is inside it; a chord that has none of them takes the root. False when no pitch is inside:
+ * the step is then a rest.
+ */
+static bool role_pitch(const AccompContext *context, size_t chord, Rational at, const PatternStep *step, int low, int high, int *pitch) {
+    PatternRole tries[1 + PATTERN_OR_MAX];
+    size_t count = 0;
+    int pc = 0;
+    if (role_pc(context, chord, at, step->role, &pc)) {
+        tries[count++] = step->role;
+    }
+    for (size_t i = 0; i < step->or_count; i++) {
+        if (role_pc(context, chord, at, step->or[i], &pc)) {
+            tries[count++] = step->or[i];
+        }
+    }
+    if (count == 0) {
+        tries[count++] = PATTERN_ROLE_ROOT;
+    }
+    for (size_t i = 0; i < count; i++) {
+        role_pc(context, chord, at, tries[i], &pc);
+        int first = low + (((pc - low) % 12) + 12) % 12;
+        int candidate = first + 12 * (int)step->octave;
+        if (candidate >= low && candidate <= high) {
+            *pitch = candidate;
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool add_note(AccompCandidate *candidate, size_t voice, Rational onset, Rational duration, int pitch) {
     if (candidate->note_count[voice] >= ACCOMP_MAX_NOTES) {
         return false;
@@ -634,14 +715,27 @@ bool accomp_build(const AccompContext *context, PlanAccompanimentPattern pattern
                 }
                 break;
             }
-            case PATTERN_STEP_BASS_OCTAVE:
-                /* The bass note sounding then, an octave up: the judge refuses it only where it leaves the range or meets the melody. */
-                if (bass_octave_at(context, at, &bass) && !add_note(out, 0, at, length, bass)) {
+            case PATTERN_STEP_BASS_OCTAVE: {
+                /* The bass note sounding then, an octave up; a note that leaves the window of its beat (above the bass, below the melody, inside the
+                   register) is a rest, as a candidate the judge would refuse for it is not worth drawing (R-792). */
+                int low = 0;
+                int high = 0;
+                beat_window(context, at, position_add(at, length), &low, &high);
+                if (bass_octave_at(context, at, &bass) && bass >= low && bass <= high && !add_note(out, 0, at, length, bass)) {
                     return false;
                 }
                 break;
-            case PATTERN_STEP_ROLE:
-                break; /* read by the snapshot; written by the next commit */
+            }
+            case PATTERN_STEP_ROLE: {
+                int low = 0;
+                int high = 0;
+                int pitch = 0;
+                beat_window(context, at, position_add(at, length), &low, &high);
+                if (role_pitch(context, accomp_chord_at(context, at), at, step, low, high, &pitch) && !add_note(out, 0, at, length, pitch)) {
+                    return false;
+                }
+                break;
+            }
             }
         }
     }

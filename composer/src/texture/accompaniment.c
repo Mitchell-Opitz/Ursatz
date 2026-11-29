@@ -242,6 +242,13 @@ bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *comp
     out->low = constraint.params.accompaniment.low ? constraint.params.accompaniment.low : PLAN_ACCOMPANIMENT_DEFAULT_LOW;
     out->high =
         constraint.params.accompaniment.high ? constraint.params.accompaniment.high : PLAN_ACCOMPANIMENT_DEFAULT_HIGH;
+    /* A pattern of the snapshot writes in the register of its layer when the plan names none (R-792). */
+    if (out->entry) {
+        static const int LAYER_LOW[] = {PLAN_ACCOMPANIMENT_DEFAULT_LOW, ACCOMP_LAYER_BASS_LOW, ACCOMP_LAYER_ARPEGGIO_LOW, PLAN_ACCOMPANIMENT_DEFAULT_LOW};
+        static const int LAYER_HIGH[] = {PLAN_ACCOMPANIMENT_DEFAULT_HIGH, ACCOMP_LAYER_BASS_HIGH, ACCOMP_LAYER_ARPEGGIO_HIGH, PLAN_ACCOMPANIMENT_DEFAULT_HIGH};
+        out->low = constraint.params.accompaniment.low ? out->low : LAYER_LOW[out->entry->accompaniment.layer];
+        out->high = constraint.params.accompaniment.high ? out->high : LAYER_HIGH[out->entry->accompaniment.layer];
+    }
 
     /* The chords tile the target, all written. */
     HarmonyKind kind = harmony_kind(out->composer_chords, &out->key);
