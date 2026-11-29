@@ -1,5 +1,6 @@
 ursatz_test(musicxml_score LIBS ursatz_io VALGRIND)
 ursatz_test(musicxml_score_values LIBS ursatz_io VALGRIND)
+ursatz_test(musicxml_score_accidentals LIBS ursatz_io VALGRIND)
 ursatz_test(musicxml_score_beams LIBS ursatz_io VALGRIND)
 ursatz_test(musicxml_score_reference LIBS ursatz_io
     DEFINITIONS URSATZ_CORPUS_DIR="${URSATZ_FIXTURES_DIR}/framework-v1-corpus" VALGRIND)
