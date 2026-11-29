@@ -698,6 +698,16 @@ static int target_of(const Marks *marks, size_t bar) {
     return marks->mean + (top - marks->mean) * (int)(last - bar) / (int)(last - climax + 1) * 7 / 10;
 }
 
+/* Whether a pitch is one of the tones (pitch classes pcs[0] to pcs[members - 1]) of a chord. */
+static bool is_chord_tone(int midi, const int *pcs, size_t members) {
+    for (size_t m = 0; m < members; m++) {
+        if (util_pitch_class(midi) == (pcs[m] % 12 + 12) % 12) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* The pitch of the chord tone nearest the mean pitch (placed by the octave rule, with `above` semitones of room under the top), the chord's pcs given. */
 static int nearest_tone(const Marks *marks, int mean, const int pcs[], size_t count, int above, int *pc_out) {
     int best = -1;
@@ -726,10 +736,32 @@ static bool sound_appoggiatura(Marks *marks, size_t bar) {
         return false;
     }
     size_t members = tones_of(marks, &chords[sounding(chords, count, line->notes[0].offset)], pcs);
-    int pc = 0;
-    int tone = nearest_tone(marks, target_of(marks, bar), pcs, members, 3, &pc);
-    int step = step_above(marks, pc);
-    if (tone < 0 || tone + step > marks->high) {
+    /* The first note is a dissonance: the nearest chord tone whose step above is no tone of the chord (over V7 the step above the
+       seventh is the root), else none. */
+    int rest[MOTIVE_SKETCH_CHORD_TONES_MAX];
+    size_t left = members;
+    memcpy(rest, pcs, members * sizeof(int));
+    int tone = -1;
+    int step = 0;
+    while (left > 0) {
+        int pc = 0;
+        tone = nearest_tone(marks, target_of(marks, bar), rest, left, 3, &pc);
+        if (tone < 0) {
+            break;
+        }
+        step = step_above(marks, pc);
+        if (tone + step <= marks->high && !is_chord_tone(tone + step, pcs, members)) {
+            break;
+        }
+        tone = -1;
+        for (size_t i = 0; i < left; i++) {
+            if (rest[i] == pc) {
+                rest[i] = rest[--left];
+                break;
+            }
+        }
+    }
+    if (tone < 0) {
         return false;
     }
     add_anchor(this, line->notes[0].offset, tone + step);
