@@ -155,6 +155,8 @@ before it seeds; Compose gives the same message and path. One refusal is given, 
 
 What fails only while seeding (a theme no seed can write) is not found by validation.
 
+The seed (API 4.12, R-789): the first attempt composes at the request's `seed`; each later attempt draws its own seed from it by hash, so the attempts of neighbouring seeds never meet and requests at seeds 1, 2, 3 give different themes. A theme's `seed` names the seed it composed at; a request at that seed composes the theme at its first attempt.
+
 ## In the API
 
 A theme whose ideas hold a contrast target (`development.functions.contrast`, API 4.5) has `contrasts` in its response: one row for each such idea with `idea`, `against` and the distance of its motive from that idea's motive in `rhythm`, `contour`, `register` and `density` (numbers, 0 for alike; the motives the draw held to the target, before the melody stage moves notes to the chords). The member is absent otherwise.
