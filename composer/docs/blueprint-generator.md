@@ -61,3 +61,16 @@ The same sweep with P69d's clauses ([testing/theme-quality.md](testing/theme-qua
 | Themes with two colored chords or events | 23 | 80 | all |
 | Sentences with a pitch repeated in bar 5 | 29 of 40 | 2 of 40 | at most 9 |
 | 4/4 and 6/8 sentences whose bar 4 is the motif's first half bar twice | 0 | 30 of 30 | all |
+
+## Measured (P73, gate 2)
+
+The same sweep after P73's seeds and fragment anchors (R-789: attempt seeds hashed from the request seed, the generator seeded from the motif too, fragment anchors only as figures), 80 themes; before the phase (at `a9798153`) and now:
+
+| Measure | Before | Now | Pinned |
+|---|---|---|---|
+| Composed (each case, of 10) | 10 | 10 | at least 8 |
+| Themes holding R-775's span | 78 | 80 | all |
+| Themes with no leap over an octave | 80 | 80 | all |
+| Sentences with a pitch repeated in bar 5 | 2 of 40 | 2 of 40 | at most 2 |
+| Different melodies of the 80 themes | 49 | 80 | all |
+| Themes composed at the seed of their request | 47 | 53 | at least 53 |
