@@ -754,6 +754,26 @@ static unsigned job_bit(GrowJob job) {
                                         : PATTERN_JOB_CADENCE;
 }
 
+#define VARIANT_TRIES 8
+
+/* Whether a note is a half note (half a whole note). */
+static bool is_half_note(Rational duration) {
+    return duration.num == 1 && duration.den == 2;
+}
+
+/* Whether a bar's notes hold a half note beside another, or begin with one after a bar that ends with one. */
+static bool halves_in_a_row(const PlanNote *notes, size_t count, bool previous_ends_half) {
+    bool before = previous_ends_half;
+    for (size_t i = 0; i < count; i++) {
+        bool half = is_half_note(notes[i].duration);
+        if (half && before) {
+            return true;
+        }
+        before = half;
+    }
+    return false;
+}
+
 #define CELLS_MAX 128
 
 /* The rhythm of a bar's job. */
@@ -808,9 +828,19 @@ static GrowResult draw_job(const GrowRequest *request, const PlaceBars *places, 
             return GROW_OK;
         }
         if (this->job == GROW_JOB_VARIANT) {
-            return composer_rhythm_variant(motif->notes, motif->count, rng, out->rhythm[bar].notes, &out->rhythm[bar].count)
-                       ? GROW_OK
-                       : refuse(refusal, GROW_ERR_BAD_REQUEST, path, "bar %zu: the basic idea's bar has no variant", bar);
+            /* A variant that joins two quarters can leave a half note beside another half note (inside the bar, or after a bar that ends
+               with one): drawn again, up to VARIANT_TRIES times, then kept. */
+            bool ends_half = bar > 0 && out->known[bar - 1] && out->rhythm[bar - 1].count > 0 &&
+                             is_half_note(out->rhythm[bar - 1].notes[out->rhythm[bar - 1].count - 1].duration);
+            for (int attempt = 0; attempt < VARIANT_TRIES; attempt++) {
+                if (!composer_rhythm_variant(motif->notes, motif->count, rng, out->rhythm[bar].notes, &out->rhythm[bar].count)) {
+                    return refuse(refusal, GROW_ERR_BAD_REQUEST, path, "bar %zu: the basic idea's bar has no variant", bar);
+                }
+                if (!halves_in_a_row(out->rhythm[bar].notes, out->rhythm[bar].count, ends_half)) {
+                    break;
+                }
+            }
+            return GROW_OK;
         }
         if (!composer_rhythm_contrast(request->knowledge, &request->meter, motif->notes, motif->count, rng, out->rhythm[bar].notes,
                                       &out->rhythm[bar].count)) {
