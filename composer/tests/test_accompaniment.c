@@ -619,14 +619,18 @@ static PlanAccompaniment ask_entry(const char *id) {
 }
 
 /* A steady piece of the meter composed with the entry; the fill's outcome is asserted complete and the rules checked. */
-static Piece compose_entry(const char *id, int beats, int unit, int voices, unsigned long seed) {
+static Piece compose_asked(PlanAccompaniment asked, int beats, int unit, int voices, unsigned long seed) {
     Piece piece = built_piece(beats, unit, true);
-    open_voices(&piece, ask_entry(id), voices);
+    open_voices(&piece, asked, voices);
     FillOutcome outcome = accompany(piece.plan, seed);
     assert(outcome.status == FILL_STATUS_COMPLETE && outcome.steps == 1);
     assert(check_accompaniment(piece.plan, piece.span, c_major(), PLAN_ACCOMPANIMENT_DEFAULT_LOW, PLAN_ACCOMPANIMENT_DEFAULT_HIGH) > 0);
     fill_outcome_destroy(&outcome);
     return piece;
+}
+
+static Piece compose_entry(const char *id, int beats, int unit, int voices, unsigned long seed) {
+    return compose_asked(ask_entry(id), beats, unit, voices, seed);
 }
 
 /* The notes of voice 1, in order: each starts on an eighth of its bar, and `bar` and `eighth` say which. */
@@ -703,7 +707,11 @@ static void test_compound_oom_pah(void) {
 /* octave-pulse: the bass note sounding, an octave up, on every off-beat eighth of the bar. */
 static void test_octave_pulse(void) {
     for (unsigned long seed = 1; seed <= SEEDS; seed++) {
-        Piece piece = compose_entry("michelle.pattern.octave-pulse", 4, 4, 1, seed);
+        /* A register the plan names wins over the pattern's layer (bass 36 to 60: the bass of bar 6, 50, would put its octave at 62). */
+        PlanAccompaniment asked = ask_entry("michelle.pattern.octave-pulse");
+        asked.low = PLAN_ACCOMPANIMENT_DEFAULT_LOW;
+        asked.high = PLAN_ACCOMPANIMENT_DEFAULT_HIGH;
+        Piece piece = compose_asked(asked, 4, 4, 1, seed);
         CheckNote top[CHECK_MAX_NOTES];
         size_t count = top_notes(&piece, top);
         assert(count == 8 * 4);
@@ -713,6 +721,67 @@ static void test_octave_pulse(void) {
         }
         plan_destroy(piece.plan);
     }
+}
+
+/* The octave pulse is a bass layer (R-792): with no register in the plan it writes in 36 to 60, and the octave of a bass note that leaves the window of its beat
+   is a rest (the 50 of bar 6 would sound at 62), not a note the judge refuses. */
+static void test_octave_pulse_layer(void) {
+    for (unsigned long seed = 1; seed <= SEEDS; seed++) {
+        Piece piece = compose_entry("michelle.pattern.octave-pulse", 4, 4, 1, seed);
+        CheckNote top[CHECK_MAX_NOTES];
+        size_t count = top_notes(&piece, top);
+        assert(count == 7 * 4);
+        for (size_t n = 0; n < count; n++) {
+            long bar = top[n].onset / piece.bar;
+            assert(bar != 5 && top[n].pitch == BASS[bar] + 12 && top[n].pitch <= 60 && top[n].pitch >= 36);
+        }
+        plan_destroy(piece.plan);
+    }
+}
+
+/* Role entries (R-792) as a user file: root, fifth and the third an octave up; a seventh the triad lacks, which falls to the fifth. */
+static const char *const USER_ROLES =
+    "{\"schema\":\"ursatz-knowledge\",\"schema_version\":1,\"source\":\"user\",\"entries\":["
+    "{\"id\":\"user.pattern.role-figure\",\"kind\":\"pattern\",\"subtype\":\"accompaniment\",\"name\":\"role figure\","
+    "\"content\":{\"grid\":\"eighth\",\"steps\":[{\"role\":\"root\"},{\"role\":\"fifth\"},{\"role\":\"third\",\"octave\":1},\"rest\"]},"
+    "\"citations\":[],\"status\":\"active\",\"version\":1},"
+    "{\"id\":\"user.pattern.seventh-or\",\"kind\":\"pattern\",\"subtype\":\"accompaniment\",\"name\":\"seventh or\","
+    "\"content\":{\"grid\":\"eighth\",\"steps\":[{\"role\":\"seventh\",\"or\":[\"fifth\"]},\"rest\"]},"
+    "\"citations\":[],\"status\":\"active\",\"version\":1}]}";
+
+static void test_role_steps(void) {
+    KnowledgeUserFile file = {"roles.json", USER_ROLES};
+    KnowledgeSnapshot *user = NULL;
+    char message[256];
+    assert(knowledge_snapshot_build(&file, 1, &user, message, sizeof(message)) == KNOWLEDGE_OK);
+    ComposerChords chords;
+    assert(composer_chords_init(&chords, user, message, sizeof(message)));
+    AccompanimentParams params = accompaniment_params_default();
+    params.knowledge = user;
+    for (unsigned long seed = 1; seed <= 3; seed++) {
+        /* In C major over the bass C2 (48) bar 1 is the I chord: the window starts at 49, so the root is C4 (60), the fifth G3 (55), the third E3 an octave up (64). */
+        Piece piece = built_piece(4, 4, true);
+        open_voices(&piece, ask_entry("user.pattern.role-figure"), 1);
+        FillOutcome outcome = accompany_with(piece.plan, seed, &params, &chords);
+        assert(outcome.status == FILL_STATUS_COMPLETE && outcome.steps == 1);
+        fill_outcome_destroy(&outcome);
+        CheckNote top[CHECK_MAX_NOTES];
+        size_t count = top_notes(&piece, top);
+        assert(count >= 6 && top[0].pitch == 60 && top[1].pitch == 55 && top[2].pitch == 64);
+        assert(eighth_of_bar(&piece, &top[0]) == 0 && eighth_of_bar(&piece, &top[1]) == 1 && eighth_of_bar(&piece, &top[2]) == 2);
+        plan_destroy(piece.plan);
+
+        /* A triad has no seventh: the step takes its `or` role, the fifth (G3, 55). */
+        piece = built_piece(4, 4, true);
+        open_voices(&piece, ask_entry("user.pattern.seventh-or"), 1);
+        outcome = accompany_with(piece.plan, seed, &params, &chords);
+        assert(outcome.status == FILL_STATUS_COMPLETE && outcome.steps == 1);
+        fill_outcome_destroy(&outcome);
+        count = top_notes(&piece, top);
+        assert(count >= 4 && top[0].pitch == 55 && top[1].pitch == 55 && top[2].pitch == 55 && top[3].pitch == 55);
+        plan_destroy(piece.plan);
+    }
+    knowledge_snapshot_destroy(user);
 }
 
 /* ostinato in 3/4: low, rest, low, low, middle, rest, over the six eighths; it is not written in 6/8, where the target stays open. */
@@ -845,6 +914,8 @@ int main(void) {
     test_arpeggio_wave();
     test_compound_oom_pah();
     test_octave_pulse();
+    test_octave_pulse_layer();
+    test_role_steps();
     test_ostinato();
     test_entry_needs_its_pattern();
     test_alberti_refused_in_compound_meter();
