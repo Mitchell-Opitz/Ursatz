@@ -59,6 +59,7 @@ static const char *DEFAULT_HARMONY =
     "\"persichetti.chord-type.minor-ninth\",\"persichetti.chord-type.quartal-three\",\"persichetti.chord-type.quartal-four\"]}}";
 static const char *DEFAULT_BLUEPRINT =
     "{\"sounds\":{\"ninth_downbeat\":3,\"sus4_dominant\":2,\"appoggiatura\":3,\"major_seventh\":1,\"leading_tone\":2,\"long_weak\":2},"
+    "\"chords\":{\"add9\":0,\"maj7\":0,\"sus4\":0},"
     "\"jobs\":{\"basic\":{\"running\":2,\"long\":3,\"syncopated\":1,\"variant\":2,\"contrast\":1,\"fragment\":0},"
     "\"fragment\":{\"running\":3,\"long\":0,\"syncopated\":2,\"variant\":1,\"contrast\":1,\"fragment\":0},"
     "\"contrasting\":{\"running\":1,\"long\":1,\"syncopated\":1,\"variant\":0,\"contrast\":3,\"fragment\":0},"

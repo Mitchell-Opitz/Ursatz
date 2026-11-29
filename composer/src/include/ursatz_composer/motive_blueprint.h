@@ -130,7 +130,8 @@ PlanResult composer_rhythm_motive_attach(Plan *plan, NodeId parent, Rational sta
  * The blueprint preferences (R-750, composer/docs/preferences-blueprint.md): what the blueprint generator and the blueprint motif strategy
  * draw from. The weights are whole numbers 0 to 20 (0 never draws it). sounds: how often a sound is drawn against none (ninth on the
  * downbeat, suspended fourth before the dominant, appoggiatura, major seventh, leading tone into the tonic) and `long_weak`, the extra
- * weight of a rhythm cell holding a note of a beat or longer off the downbeat. jobs: per formal function of an idea, the weight of each
+ * weight of a rhythm cell holding a note of a beat or longer off the downbeat. chords: the weight of each color a drawn chord may take (add9, maj7,
+ * sus4) against the plain chord's 4 (R-784). jobs: per formal function of an idea, the weight of each
  * rhythm job a unit may take. climax: the weight of the climax in bar 5 (m6) and in bar 6 (m7) of a sentence. range: the semitones
  * the melody spans below the climax (12 to 24). candidates: the themes drawn for one request to rank (1 to 8).
  */
@@ -162,8 +163,17 @@ typedef enum {
     BLUEPRINT_JOB_COUNT
 } BlueprintJob;
 
+/* The color a chord of a generated blueprint may take (R-784): add9, a major seventh, a suspended fourth. */
+typedef enum {
+    BLUEPRINT_CHORD_ADD9,
+    BLUEPRINT_CHORD_MAJ7,
+    BLUEPRINT_CHORD_SUS4,
+    BLUEPRINT_CHORD_COUNT
+} BlueprintChord;
+
 typedef struct {
     unsigned sounds[BLUEPRINT_SOUND_COUNT];
+    unsigned chords[BLUEPRINT_CHORD_COUNT]; /* the weight of each color of a drawn chord, against the plain chord's 4 */
     unsigned jobs[BLUEPRINT_FUNCTION_COUNT][BLUEPRINT_JOB_COUNT];
     unsigned climax[2]; /* m6 (bar 5), m7 (bar 6) */
     unsigned range;

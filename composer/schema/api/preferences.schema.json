@@ -1146,6 +1146,31 @@
             }
           }
         },
+        "chords": {
+          "type": "object",
+          "description": "The weight of each color a drawn chord of a generated blueprint may take, against the plain chord's weight 4 (R-784). A weight of 0 never draws that color; every theme still gets two colored chords where chords allow it.",
+          "additionalProperties": false,
+          "properties": {
+            "add9": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "A major or minor triad in root position other than V gains add9. Weight 0 to 20. Default 0."
+            },
+            "maj7": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "I or IV in major, III or VI in minor gains maj7. Weight 0 to 20. Default 0."
+            },
+            "sus4": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "description": "A V or V7 that fills its bar is written Vsus4, then V on the second cell. Weight 0 to 20. Default 0."
+            }
+          }
+        },
         "jobs": {
           "type": "object",
           "description": "The weight of each rhythm job a unit of an idea may take, per formal function (R-750).",
