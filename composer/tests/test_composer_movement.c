@@ -261,7 +261,7 @@ static int expected_staff(const Line *line) {
     if (line_role(line) == LINE_ROLE_MELODY) {
         return 1;
     }
-    if (line_role(line) == LINE_ROLE_BASS) {
+    if (line_role(line) == LINE_ROLE_BASS || line_role(line) == LINE_ROLE_ACCOMPANIMENT) {
         return 2;
     }
     long long sum = 0;
