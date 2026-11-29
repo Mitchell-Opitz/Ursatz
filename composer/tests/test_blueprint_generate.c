@@ -120,7 +120,15 @@ static void plain_text(const char *text, char *out, size_t size) {
             c += skip;
             continue;
         }
-        out[used++] = (char)((*c >= 'a' && *c <= 'z' && (c == text || c[-1] == ' ')) ? *c - ('a' - 'A') : *c);
+        /* A lower-case numeral ("i", "iv", "vi") is upper-cased as a whole: the letters i, v and x from the start of a chord. */
+        bool numeral = false;
+        for (const char *k = c; k >= text && (*k == 'i' || *k == 'v' || *k == 'x'); k--) {
+            numeral = k == text || k[-1] == ' ';
+            if (numeral) {
+                break;
+            }
+        }
+        out[used++] = (char)(numeral ? *c - ('a' - 'A') : *c);
         c++;
     }
     out[used] = '\0';
@@ -147,6 +155,18 @@ static size_t basses(const GrowRequest *request, const GrowBlueprint *blueprint,
         }
     }
     return count;
+}
+
+/* The colored chords of a bar's text: its add9, maj7 and sus4 suffixes. */
+static size_t colors_in(const char *text) {
+    static const char *const SUFFIXES[] = {"add9", "maj7", "sus4"};
+    size_t found = 0;
+    for (size_t i = 0; i < 3; i++) {
+        for (const char *at = text; (at = strstr(at, SUFFIXES[i])) != NULL; at += 4) {
+            found++;
+        }
+    }
+    return found;
 }
 
 static void test_drawn_blueprints(void) {
@@ -233,12 +253,14 @@ static void test_weights(void) {
             assert(!g.made || g.blueprint->climax_bar == 6);
             release(&g);
             for (int period = 0; period < 2; period++) {
+                /* With every sound and every chord weight 0 the only colors are the floor's (R-784): at most two colored chords, and no anchors or events. */
                 g = generate(which, period != 0, seed, &silent, &request);
+                size_t colored = 0;
                 for (size_t bar = 0; g.made && bar < g.blueprint->bar_count; bar++) {
-                    const char *text = g.blueprint->bars[bar].chords;
-                    assert(!strstr(text, "add9") && !strstr(text, "maj7") && !strstr(text, "sus4"));
+                    colored += colors_in(g.blueprint->bars[bar].chords);
                     assert(g.blueprint->bars[bar].anchor_count == 0 && g.blueprint->bars[bar].event_count == 0);
                 }
+                assert(colored <= 2);
                 release(&g);
             }
         }

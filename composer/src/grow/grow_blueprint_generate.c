@@ -278,14 +278,156 @@ static bool alternative_texts(const ThemeHarmonyTemplate *template, const ThemeT
     return template->chord_count == (size_t)idea->units;
 }
 
-static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, const Cells *cells, FillRng *rng, GrowBlueprint *out,
-                              GrowRefusal *refusal) {
+/* Whether the chord is a major (4) or a minor (3) triad in root position: the interval of its third; 0 for another. */
+static int triad_third_in(const Motive *keyed, const MotiveSketchChord *chord) {
+    int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
+    size_t count = motive_sketch_chord_tones(keyed, chord, pcs);
+    if (count != 3 || chord->inversion != 0 || chord->seventh || chord->color || chord->alteration != 0) {
+        return 0;
+    }
+    int third = ((pcs[1] - pcs[0]) % 12 + 12) % 12;
+    int fifth = ((pcs[2] - pcs[0]) % 12 + 12) % 12;
+    return fifth == 7 && (third == 3 || third == 4) ? third : 0;
+}
+
+/* Rewrites the index-th chord of a bar's text with a suffix after its numeral, the numeral in the case of its quality ("I" and "add9" in minor:
+   "iadd9"; "VI@2" in major: "viadd9@2"). */
+static void suffix_chord(char *text, size_t index, int third, const char *suffix) {
+    char out[GROW_BLUEPRINT_TEXT];
+    size_t at = 0;
+    for (size_t k = 0; k < index && text[at]; k++) {
+        at += strcspn(text + at, " ");
+        at += strspn(text + at, " ");
+    }
+    size_t token = strcspn(text + at, " ");
+    size_t numeral = strcspn(text + at, "@ ");
+    int used = snprintf(out, sizeof out, "%.*s", (int)at, text);
+    for (size_t c = 0; c < numeral && used + 1 < (int)sizeof out; c++) {
+        char letter = text[at + c];
+        out[used++] = third == 3 && letter >= 'A' && letter <= 'Z' ? (char)(letter + ('a' - 'A')) : letter;
+    }
+    out[used] = '\0';
+    snprintf(out + used, sizeof out - (size_t)used, "%s%.*s%s", suffix, (int)(token - numeral), text + at + numeral, text + at + token);
+    snprintf(text, GROW_BLUEPRINT_TEXT, "%s", out);
+}
+
+/* The weight of a drawn chord left plain, against its colors' (R-784). */
+#define CHORD_PLAIN_WEIGHT 4
+
+static const char *const COLOR_SUFFIX[BLUEPRINT_CHORD_COUNT] = {"add9", "maj7", "sus4"};
+
+/* What a bar's chord texts are drawn from: the keyed motive that reads their tones, the key, the cells. */
+typedef struct {
+    const GrowRequest *request;
+    Motive keyed;
+    Cells cells;
+} Coloring;
+
+/* Whether chord i of a bar's `count` chords may take the color (R-784): add9 on a major or minor triad in root position other than V; maj7 on a
+   major triad with no figure, I or IV in major, III or VI in minor; sus4 on a V or V7 that fills its bar (one chord, two cells or more). */
+static bool color_fits(const Coloring *coloring, const MotiveSketchChord *chords, size_t count, size_t i, BlueprintChord color) {
+    const MotiveSketchChord *chord = &chords[i];
+    int third = triad_third_in(&coloring->keyed, chord);
+    bool minor = pitch_material_third(coloring->request->key.material) == 3;
+    switch (color) {
+    case BLUEPRINT_CHORD_ADD9:
+        return third != 0 && chord->degree != 5;
+    case BLUEPRINT_CHORD_MAJ7:
+        return third == 4 && (minor ? (chord->degree == 3 || chord->degree == 6) : (chord->degree == 1 || chord->degree == 4));
+    default:
+        return count == 1 && chord->degree == 5 && chord->inversion == 0 && chord->alteration == 0 && !chord->color && !chord->quality_given &&
+               coloring->cells.cells >= 2;
+    }
+}
+
+/* Writes a color on chord i of a bar's text (a suspended fourth rewrites the bar: "Vsus4 V@<second cell>"). */
+static void color_apply(const Coloring *coloring, char *text, const MotiveSketchChord *chords, size_t i, BlueprintChord color) {
+    if (color == BLUEPRINT_CHORD_SUS4) {
+        char at[24];
+        char out[GROW_BLUEPRINT_TEXT];
+        size_t length = strcspn(text, " ");
+        size_t letters = strspn(text, "IVXivx"); /* the numeral without its figure: "V" of "V7" */
+        grow_blueprint_beats_text(coloring->cells.cell, &coloring->request->meter, at, sizeof at);
+        snprintf(out, sizeof out, "%.*ssus4 %.*s@%s", (int)letters, text, (int)length, text, at);
+        snprintf(text, GROW_BLUEPRINT_TEXT, "%s", out);
+        return;
+    }
+    suffix_chord(text, i, triad_third_in(&coloring->keyed, &chords[i]), COLOR_SUFFIX[color]);
+}
+
+/* How many colored chords the bar texts hold. */
+static size_t colored_chords(char texts[][GROW_BLUEPRINT_TEXT]) {
+    size_t colored = 0;
+    for (size_t bar = 0; bar < GEN_BARS; bar++) {
+        for (size_t c = 0; c < BLUEPRINT_CHORD_COUNT; c++) {
+            for (const char *at = texts[bar]; (at = strstr(at, COLOR_SUFFIX[c])) != NULL; at += 4) {
+                colored++;
+            }
+        }
+    }
+    return colored;
+}
+
+/* Colors the chords of the drawn bars (R-784): each chord stays plain (weight 4) or takes one of its eligible colors by the preferences'
+   weights; then, with fewer than two colored chords in the theme, eligible chords take add9, else maj7, else sus4 in bar order until it has two. */
+static void color_chords(const GrowRequest *request, const BlueprintPreferences *preferences, const bool drawn[], FillRng *rng,
+                         char texts[][GROW_BLUEPRINT_TEXT]) {
+    Coloring coloring;
+    coloring.request = request;
+    motive_init(&coloring.keyed, request->meter);
+    motive_set_key(&coloring.keyed, &request->key, MOTIVE_SKETCH_KEY_GIVEN);
+    if (!cells_of(&request->meter, &coloring.cells)) {
+        return;
+    }
+    bool weighed = preferences->chords[BLUEPRINT_CHORD_ADD9] + preferences->chords[BLUEPRINT_CHORD_MAJ7] + preferences->chords[BLUEPRINT_CHORD_SUS4] > 0;
+    for (int pass = 0; pass < 2; pass++) {
+        for (size_t bar = 0; bar < GEN_BARS; bar++) {
+            MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
+            size_t count = 0;
+            MotiveError detail;
+            if (!drawn[bar] || !texts[bar][0] || (pass == 0 && !weighed) || (pass == 1 && colored_chords(texts) >= 2) ||
+                motive_harmony_parse_in(request->knowledge, texts[bar], &request->meter, chords, &count, &detail) != MOTIVE_OK) {
+                continue;
+            }
+            for (size_t i = 0; i < count && (pass == 0 || colored_chords(texts) < 2); i++) {
+                if (pass == 0) {
+                    BlueprintChord kinds[BLUEPRINT_CHORD_COUNT];
+                    unsigned weights[BLUEPRINT_CHORD_COUNT + 1];
+                    size_t eligible = 0;
+                    for (int c = 0; c < BLUEPRINT_CHORD_COUNT; c++) {
+                        if (preferences->chords[c] > 0 && color_fits(&coloring, chords, count, i, (BlueprintChord)c)) {
+                            kinds[eligible] = (BlueprintChord)c;
+                            weights[eligible++] = preferences->chords[c];
+                        }
+                    }
+                    weights[eligible] = CHORD_PLAIN_WEIGHT;
+                    size_t pick = eligible > 0 ? composer_draw_weighted(rng, weights, eligible + 1) : 0;
+                    if (pick < eligible) {
+                        color_apply(&coloring, texts[bar], chords, i, kinds[pick]);
+                    }
+                } else {
+                    for (int c = 0; c < BLUEPRINT_CHORD_COUNT; c++) {
+                        if (color_fits(&coloring, chords, count, i, (BlueprintChord)c)) {
+                            color_apply(&coloring, texts[bar], chords, i, (BlueprintChord)c);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, const Cells *cells, const BlueprintPreferences *preferences,
+                              FillRng *rng, GrowBlueprint *out, GrowRefusal *refusal) {
     char basic[4][GROW_BLUEPRINT_TEXT];
     size_t basic_bars = layout->bars[0] < 4 ? layout->bars[0] : 4;
     basic_texts(request, cells, basic_bars, basic);
     for (size_t attempt = 0; attempt < GEN_ATTEMPTS; attempt++) {
         char texts[GEN_BARS][GROW_BLUEPRINT_TEXT];
+        bool drawn_bar[GEN_BARS]; /* a bar of an idea that draws its own chords: not the motif's, not a restatement (R-784) */
         memset(texts, 0, sizeof texts);
+        memset(drawn_bar, 0, sizeof drawn_bar);
         for (size_t bar = 0; bar < basic_bars; bar++) {
             snprintf(texts[bar], GROW_BLUEPRINT_TEXT, "%s", basic[bar]);
         }
@@ -308,9 +450,11 @@ static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, 
             for (size_t unit = 0; unit < (size_t)idea->units; unit++) {
                 const char *text = expect->harmony[pick].restate ? basic[unit < basic_bars ? unit : 0] : drawn[pick][unit];
                 snprintf(texts[layout->first[i] + unit], GROW_BLUEPRINT_TEXT, "%s", text);
+                drawn_bar[layout->first[i] + unit] = !is_basic_slot(idea) && !expect->harmony[pick].restate;
             }
         }
         if (basses_fit(request->knowledge, texts, &request->meter, &request->key)) {
+            color_chords(request, preferences, drawn_bar, rng, texts);
             for (size_t bar = 0; bar < GEN_BARS; bar++) {
                 snprintf(out->bars[bar].chords, GROW_BLUEPRINT_TEXT, "%s", texts[bar]);
             }
@@ -571,7 +715,7 @@ GrowResult grow_blueprint_generate(const GrowRequest *request, const BlueprintPr
         return refuse(refusal, GROW_ERR_BAD_REQUEST, "/development", "a blueprint is written for an 8-bar sentence or period in 4/4, 3/4 or 6/8");
     }
     out->bar_count = GEN_BARS;
-    GrowResult chords = draw_chords(request, &layout, &cells, rng, out, refusal);
+    GrowResult chords = draw_chords(request, &layout, &cells, preferences, rng, out, refusal);
     if (chords != GROW_OK) {
         return chords;
     }
@@ -698,27 +842,12 @@ static size_t tones_of(Marks *marks, const MotiveSketchChord *chord, int pcs[MOT
 
 /* Whether the chord is a major (4) or a minor (3) triad: the interval of its third; 0 for another. */
 static int triad_third(Marks *marks, const MotiveSketchChord *chord) {
-    int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
-    size_t count = tones_of(marks, chord, pcs);
-    if (count != 3 || chord->inversion != 0 || chord->seventh || chord->color || chord->alteration != 0) {
-        return 0;
-    }
-    int third = ((pcs[1] - pcs[0]) % 12 + 12) % 12;
-    int fifth = ((pcs[2] - pcs[0]) % 12 + 12) % 12;
-    return fifth == 7 && (third == 3 || third == 4) ? third : 0;
+    return triad_third_in(&marks->keyed, chord);
 }
 
 /* Rewrites the first chord of the bar's text with a suffix, the numeral in the case of its quality ("I" and "add9" in minor: "iadd9"). */
 static void suffix_first_chord(char *text, int third, const char *suffix) {
-    char rest[GROW_BLUEPRINT_TEXT - 24];
-    size_t length = strcspn(text, " ");
-    char numeral[16];
-    snprintf(numeral, sizeof numeral, "%.*s", (int)(length < 15 ? length : 15), text);
-    snprintf(rest, sizeof rest, "%s", text + length);
-    for (char *c = numeral; third == 3 && *c; c++) {
-        *c = (char)((*c >= 'A' && *c <= 'Z') ? *c + ('a' - 'A') : *c);
-    }
-    snprintf(text, GROW_BLUEPRINT_TEXT, "%s%s%s", numeral, suffix, rest);
+    suffix_chord(text, 0, third, suffix);
 }
 
 /* The step above a pitch class in the key's natural scale, in semitones. */
