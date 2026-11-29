@@ -565,7 +565,7 @@ UrsatzStatus api_grow_run(const GrowSetup *setup, GrowRun *run, UrsatzError *err
         }
         GrowTheme theme;
         bool cancelled = false;
-        run->last_seed = (setup->seed + attempt) & GROW_SEED_MAX;
+        run->last_seed = api_seed_attempt(setup->seed, attempt);
         GrowResult result = grow_one(setup, run->last_seed, attempt, &theme, run, &cancelled);
         if (cancelled) {
             return api_fail(error, URSATZ_ERR_CANCELLED, "", "cancelled");
@@ -597,8 +597,8 @@ UrsatzStatus api_grow_run(const GrowSetup *setup, GrowRun *run, UrsatzError *err
     }
     if (run->made == 0) {
         return api_fail(error, URSATZ_ERR_UNSATISFIABLE, "",
-                        "no theme could be grown for %s, %s, %zu bars, %s from seeds %lu to %lu", text->key, text->meter,
-                        setup->bars, text->into, setup->seed, run->last_seed);
+                        "no theme could be grown for %s, %s, %zu bars, %s from seed %lu (%lu tries)", text->key, text->meter,
+                        setup->bars, text->into, setup->seed, tries);
     }
     return ranking ? rank_by_critic(setup, run, error) : URSATZ_OK;
 }
