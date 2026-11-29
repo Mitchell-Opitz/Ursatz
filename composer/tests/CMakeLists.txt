@@ -684,6 +684,9 @@ ursatz_test(test_presets LIBS ursatz_composer_engine composer_test_support cjson
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_theme_files)
 
+# The seeds of a theme request (P73 B1, R-789): seeds 1 to 6 compose six different melodies, a request at the seed a theme names composes it, attempt seeds of neighbours never meet.
+ursatz_test(test_theme_seeds LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src)
+
 # Gate 2 of P69b (R-740): the full blueprint of each reference theme in fixtures/references renders the reference's notes on seed 1.
 ursatz_test(test_reference_blueprints LIBS ursatz_composer_engine composer_test_support cjson
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
