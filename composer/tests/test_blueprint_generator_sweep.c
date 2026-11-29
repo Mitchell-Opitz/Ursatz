@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,8 +36,8 @@
  * most 1/2 as similar to bar 0 as similarity_rhythm_score measures; the theme has two or more colored chords (add9, maj7, sus in a bar's chords) or events
  * (R-784); each note of its MusicXML whose alter differs from the key signature or from an earlier note of its letter and octave on its staff in the measure
  * has an accidental (R-786). Counted over all the cases, and pinned at the measured values (each may only improve): the themes whose melody spans at most 16
- * semitones, or 17 with a single top note (R-775), at least 72 of 80; the themes with no leap over an octave, at least 72; the sentences whose bar 5 repeats a
- * pitch, at most 9 of 40. With `fast`, seed 1 of the u51 and two-bar-3-4 cases (the smoke test);
+ * semitones, or 17 with a single top note (R-775), 80 of 80 (P73: 72 before); the themes with no leap over an octave, 80 (P73: 72 before); the sentences whose bar 5 repeats a
+ * pitch, at most 2 of 40 (P73: 9 before); the themes whose melody (onsets and pitches) is not an earlier theme's, 80 of 80, and the themes composed at the seed of their request (`themes[0].seed` equals it), at least 53 of 80 (R-789, measured after P73 B2; 47 before). With `fast`, seed 1 of the u51 and two-bar-3-4 cases (the smoke test);
  * with a case's name ("u51:period") that case alone; the environment variable SWEEP_SEED limits a run to one seed.
  */
 
@@ -63,13 +64,21 @@ typedef struct {
     unsigned leaps_ok;
     unsigned sentences;
     unsigned repeats;
+    unsigned distinct;  /* the themes whose melody differs from every earlier one's (R-789) */
+    unsigned own_seed;  /* the themes composed at the seed of their request, not at a later attempt's (R-789) */
 } Counts;
 
-#define SPAN_OK_MIN 72
-#define LEAPS_OK_MIN 72
-#define REPEATS_MAX 9
+#define DISTINCT_MIN 80
+#define OWN_SEED_MIN 53
+#define SEEN_MAX 80
+
+#define SPAN_OK_MIN 80
+#define LEAPS_OK_MIN 80
+#define REPEATS_MAX 2
 
 static Counts counts;
+static uint64_t seen[SEEN_MAX]; /* the melody hashes of the themes composed so far */
+static size_t seen_count;
 static bool fast_run = false;
 static Motive MOTIVE_OF[FIXTURES];
 static char MODE_OF[FIXTURES][8];
@@ -398,6 +407,20 @@ static bool compose(size_t which, bool period, unsigned seed) {
         assert(response.musicxml);
         check_accidentals(response.musicxml, name, seed); /* (g) */
         unsigned long theme_seed = (unsigned long)cJSON_GetObjectItemCaseSensitive(theme_json, "seed")->valuedouble;
+        counts.own_seed += theme_seed == seed;
+        uint64_t melody_hash = 14695981039346656037ULL;
+        for (size_t i = 0; i < theme.note_count; i++) {
+            melody_hash = (melody_hash ^ (uint64_t)theme.notes[i].onset) * 1099511628211ULL;
+            melody_hash = (melody_hash ^ (uint64_t)(theme.notes[i].pitch + 1000)) * 1099511628211ULL;
+        }
+        bool seen_before = false;
+        for (size_t i = 0; i < seen_count; i++) {
+            seen_before = seen_before || seen[i] == melody_hash;
+        }
+        if (!seen_before && seen_count < SEEN_MAX) {
+            seen[seen_count++] = melody_hash;
+            counts.distinct++;
+        }
         if (period && period_bar_is_contrast(which, theme_seed)) {
             Rational score = similarity(&theme, 2, 0);
             if (rational_cmp(score, (Rational){1, 2}) > 0) {
@@ -451,9 +474,10 @@ int main(int argc, char **argv) {
         }
     }
     if (!fast_run && !only && !seed_only) {
-        printf("themes %u: span ok %u, leaps ok %u, bar 5 repeats %u of %u sentences\n", counts.themes, counts.span_ok, counts.leaps_ok, counts.repeats,
-               counts.sentences);
+        printf("themes %u: span ok %u, leaps ok %u, bar 5 repeats %u of %u sentences, distinct %u, own seed %u\n", counts.themes, counts.span_ok, counts.leaps_ok,
+               counts.repeats, counts.sentences, counts.distinct, counts.own_seed);
         assert(counts.span_ok >= SPAN_OK_MIN && counts.leaps_ok >= LEAPS_OK_MIN && counts.repeats <= REPEATS_MAX);
+        assert(counts.distinct >= DISTINCT_MIN && counts.own_seed >= OWN_SEED_MIN);
     }
     printf("test_blueprint_generator_sweep%s: ok\n", fast_run ? " fast" : "");
     return 0;
