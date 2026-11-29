@@ -57,6 +57,45 @@
                     "const": 1
                   }
                 }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "role"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "role": {
+                    "enum": [
+                      "root",
+                      "third",
+                      "fifth",
+                      "seventh",
+                      "color",
+                      "bass"
+                    ]
+                  },
+                  "octave": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2
+                  },
+                  "or": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "items": {
+                      "enum": [
+                        "root",
+                        "third",
+                        "fifth",
+                        "seventh",
+                        "color",
+                        "bass"
+                      ]
+                    }
+                  }
+                }
               }
             ]
           }
@@ -102,6 +141,45 @@
                         "const": 1
                       }
                     }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "role"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "role": {
+                        "enum": [
+                          "root",
+                          "third",
+                          "fifth",
+                          "seventh",
+                          "color",
+                          "bass"
+                        ]
+                      },
+                      "octave": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "or": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "items": {
+                          "enum": [
+                            "root",
+                            "third",
+                            "fifth",
+                            "seventh",
+                            "color",
+                            "bass"
+                          ]
+                        }
+                      }
+                    }
                   }
                 ]
               }
@@ -141,6 +219,45 @@
                     "properties": {
                       "bass_octave": {
                         "const": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "role"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "role": {
+                        "enum": [
+                          "root",
+                          "third",
+                          "fifth",
+                          "seventh",
+                          "color",
+                          "bass"
+                        ]
+                      },
+                      "octave": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "or": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "items": {
+                          "enum": [
+                            "root",
+                            "third",
+                            "fifth",
+                            "seventh",
+                            "color",
+                            "bass"
+                          ]
+                        }
                       }
                     }
                   }
@@ -184,6 +301,45 @@
                         "const": 1
                       }
                     }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "role"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "role": {
+                        "enum": [
+                          "root",
+                          "third",
+                          "fifth",
+                          "seventh",
+                          "color",
+                          "bass"
+                        ]
+                      },
+                      "octave": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "or": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "items": {
+                          "enum": [
+                            "root",
+                            "third",
+                            "fifth",
+                            "seventh",
+                            "color",
+                            "bass"
+                          ]
+                        }
+                      }
+                    }
                   }
                 ]
               }
@@ -225,6 +381,45 @@
                         "const": 1
                       }
                     }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "role"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "role": {
+                        "enum": [
+                          "root",
+                          "third",
+                          "fifth",
+                          "seventh",
+                          "color",
+                          "bass"
+                        ]
+                      },
+                      "octave": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "or": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "items": {
+                          "enum": [
+                            "root",
+                            "third",
+                            "fifth",
+                            "seventh",
+                            "color",
+                            "bass"
+                          ]
+                        }
+                      }
+                    }
                   }
                 ]
               }
@@ -236,6 +431,29 @@
         },
         "planing": {
           "type": "boolean"
+        },
+        "layer": {
+          "enum": [
+            "bass",
+            "chords",
+            "arpeggio",
+            "pad"
+          ]
+        },
+        "character": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "enum": [
+              "lyrical",
+              "driving",
+              "dance",
+              "calm",
+              "bright",
+              "dark"
+            ]
+          }
         }
       }
     }

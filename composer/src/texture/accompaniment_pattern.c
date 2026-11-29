@@ -640,6 +640,8 @@ bool accomp_build(const AccompContext *context, PlanAccompanimentPattern pattern
                     return false;
                 }
                 break;
+            case PATTERN_STEP_ROLE:
+                break; /* read by the snapshot; written by the next commit */
             }
         }
     }

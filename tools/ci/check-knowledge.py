@@ -563,6 +563,11 @@ def pattern_duration(text):
     return value * (2 - Fraction(1, 2 ** len(suffix)))
 
 
+PATTERN_ROLES = ("root", "third", "fifth", "seventh", "color", "bass")
+PATTERN_LAYERS = ("bass", "chords", "arpeggio", "pad")
+PATTERN_CHARACTERS = ("lyrical", "driving", "dance", "calm", "bright", "dark")
+
+
 def check_pattern(path, entry):
     """A rhythm cell's tokens fill one bar of its meter; an accompaniment's by_meter keys are meters and its members 0 to 7."""
     content = entry.get("content", {})
@@ -591,6 +596,18 @@ def check_pattern(path, entry):
             for step in steps if isinstance(steps, list) else []:
                 if isinstance(step, dict) and "member" in step and not (isinstance(step["member"], int) and 0 <= step["member"] <= 7):
                     problem(path, entry["id"], "content.steps: member %s is not 0 to 7" % step["member"])
+                if isinstance(step, dict) and "role" in step:
+                    names = [step["role"]] + (step["or"] if isinstance(step.get("or"), list) else [])
+                    if any(name not in PATTERN_ROLES for name in names):
+                        problem(path, entry["id"], "content.steps: a role step names a role that is not one of %s" % ", ".join(PATTERN_ROLES))
+                    if "octave" in step and not (isinstance(step["octave"], int) and 0 <= step["octave"] <= 2):
+                        problem(path, entry["id"], "content.steps: a role step's octave %s is not 0 to 2" % step["octave"])
+        if content.get("layer", "chords") not in PATTERN_LAYERS:
+            problem(path, entry["id"], "content.layer: '%s' is not one of %s" % (content.get("layer"), ", ".join(PATTERN_LAYERS)))
+        words = content.get("character", [])
+        for word in words if isinstance(words, list) else []:
+            if word not in PATTERN_CHARACTERS:
+                problem(path, entry["id"], "content.character: '%s' is not one of %s" % (word, ", ".join(PATTERN_CHARACTERS)))
 
 
 GALANT_FUNCTIONS = ("opening-gambit", "continuation", "pre-cadential", "cadence", "post-cadential")
