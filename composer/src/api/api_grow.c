@@ -363,6 +363,7 @@ static GrowResult grow_one(const GrowSetup *setup, unsigned long seed, size_t at
         }
         memcpy(generated->rhythm, drawn->rhythm, sizeof generated->rhythm);
         memcpy(generated->known, drawn->known, sizeof generated->known);
+        memcpy(generated->source, drawn->source, sizeof generated->source);
         request.chords = generated->chords;
         request.chord_count = generated->chord_count;
     }

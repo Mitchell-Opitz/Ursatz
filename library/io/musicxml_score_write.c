@@ -11,6 +11,7 @@
 #include "io/score_clefs.h"
 #include "io/score_quantize.h"
 #include "model/identity/entity_id.h"
+#include "model/pitch/pitch_arithmetic.h"
 #include "model/pitch/pitch_spelling.h"
 #include "model/events/dynamics.h"
 #include "model/time/duration.h"
@@ -225,7 +226,7 @@ static void flush_pedals(const DirCtx *ctx, XmlBuf *buf, long long measure_end, 
 static bool rest_pieces(const Prep *prep, size_t part, SegmentList *list, long long from, long long to,
                         bool whole_measure) {
     if (whole_measure && musicxml_score_next_cut(prep->cuts[part], prep->cut_count[part], from) >= to) {
-        Segment rest = {from, to, REST_SEGMENT, 0, false, false, false, true, 0, 0, 0, {0}};
+        Segment rest = {from, to, REST_SEGMENT, 0, false, false, false, true, 0, 0, 0, {0}, false};
         return musicxml_score_segment_push(list, rest);
     }
     return musicxml_score_add_run(prep, part, list, from, to, REST_SEGMENT, 1);
@@ -340,6 +341,121 @@ static bool build_cell(const Prep *prep, size_t part, size_t m, const SegmentLis
     return true;
 }
 
+/* --- accidentals (R-786 (2)) ------------------------------------------------------------------------ */
+
+#define ACCIDENTAL_OCTAVES 16
+#define ACCIDENTAL_OCTAVE_BIAS 2
+
+/* The alter each letter and octave has been given since the last barline or key change; starts at the key signature. */
+typedef struct {
+    int alter[7][ACCIDENTAL_OCTAVES];
+} AccidentalState;
+
+/* The alter the key signature of `fifths` gives a letter: its first n sharps (F C G D A E B) or flats (B E A D G C F). */
+static int signature_alter(int fifths, PitchLetter letter) {
+    int count = fifths < 0 ? -fifths : fifths;
+    for (int i = 1; i <= count; i++) {
+        PitchLetter written;
+        int alteration;
+        pitch_spelling_from_fifths(fifths > 0 ? 5 + i : -1 - i, &written, &alteration);
+        if (written == letter) {
+            return alteration;
+        }
+    }
+    return 0;
+}
+
+static void accidental_state_reset(AccidentalState *state, int fifths) {
+    for (int letter = 0; letter < 7; letter++) {
+        for (int octave = 0; octave < ACCIDENTAL_OCTAVES; octave++) {
+            state->alter[letter][octave] = signature_alter(fifths, pitch_letter_offset(PITCH_LETTER_C, letter));
+        }
+    }
+}
+
+/* One note segment of a staff in the order the measure is read: by start, then as the chains and notes were written. */
+typedef struct {
+    Segment *segment;
+    size_t order;
+} StaffNote;
+
+static int compare_staff_notes(const void *left, const void *right) {
+    const StaffNote *a = left;
+    const StaffNote *b = right;
+    if (a->segment->start != b->segment->start) {
+        return a->segment->start < b->segment->start ? -1 : 1;
+    }
+    return (a->order > b->order) - (a->order < b->order);
+}
+
+/* The key signature (as sharps or flats) in force at the tick: the last key of the part at or before it. */
+static int fifths_at(const Prep *prep, size_t part, long long tick) {
+    int fifths = 0;
+    for (size_t d = prep->dir_first[part]; d < prep->dir_first[part + 1] && prep->dirs[d].tick <= tick; d++) {
+        if (prep->dirs[d].kind == DIR_KEY) {
+            fifths = prep->score->key_signatures[prep->dirs[d].source].sharps_flats;
+        }
+    }
+    return fifths;
+}
+
+/*
+ * Marks the notes of a measure that print an accidental: one pass per staff over its notes in start order. A note whose alter differs
+ * from the last one given to its letter and octave (at first the key signature's) prints its own sign and becomes the state; a tied
+ * continuation prints none and leaves the state; a key change inside the measure restarts the state at its tick. Chord members are
+ * notes like any other. The segments are the cell's own copies, so the marks reach only this measure's output.
+ */
+static void mark_accidentals(const Prep *prep, size_t part, size_t m, const LayoutCell *cell) {
+    size_t total = 0;
+    for (size_t i = 0; i < cell->count; i++) {
+        total += cell->chains[i].items.count;
+    }
+    StaffNote *notes = total ? (StaffNote *)malloc(total * sizeof(StaffNote)) : NULL;
+    if (!notes) {
+        return;
+    }
+    for (int staff = 1; staff <= (int)prep->parts[part].staff_count; staff++) {
+        size_t count = 0;
+        for (size_t i = 0; i < cell->count; i++) {
+            const LayoutChain *chain = &cell->chains[i];
+            for (size_t n = 0; chain->staff == staff && n < chain->items.count; n++) {
+                if (chain->items.items[n].note != REST_SEGMENT) {
+                    notes[count].segment = &chain->items.items[n];
+                    notes[count].order = count;
+                    count++;
+                }
+            }
+        }
+        if (count > 1) {
+            qsort(notes, count, sizeof(StaffNote), compare_staff_notes);
+        }
+        AccidentalState state;
+        long long reset_tick = prep->measure_start[m];
+        accidental_state_reset(&state, fifths_at(prep, part, reset_tick));
+        for (size_t n = 0; n < count; n++) {
+            Segment *segment = notes[n].segment;
+            for (size_t d = prep->dir_first[part]; d < prep->dir_first[part + 1] && prep->dirs[d].tick <= segment->start; d++) {
+                if (prep->dirs[d].kind == DIR_KEY && prep->dirs[d].tick > reset_tick) {
+                    reset_tick = prep->dirs[d].tick;
+                    accidental_state_reset(&state, prep->score->key_signatures[prep->dirs[d].source].sharps_flats);
+                }
+            }
+            if (segment->tie_stop) {
+                continue;
+            }
+            const PitchSpelling *spelling = note_event_optional_pitch_spelling(prep->score->events[prep->notes[segment->note].index]);
+            int octave = pitch_spelling_octave(spelling) + ACCIDENTAL_OCTAVE_BIAS;
+            octave = octave < 0 ? 0 : octave >= ACCIDENTAL_OCTAVES ? ACCIDENTAL_OCTAVES - 1 : octave;
+            int *held = &state.alter[pitch_letter_index(pitch_spelling_letter(spelling))][octave];
+            if (*held != pitch_spelling_accidental(spelling)) {
+                segment->accidental = true;
+                *held = pitch_spelling_accidental(spelling);
+            }
+        }
+    }
+    free(notes);
+}
+
 /* One part's measure m, printed from its cell: the voices (the dirs of the part go in with the first), or the rest, or the dirs alone. */
 static void write_measure_body(const Prep *prep, XmlBuf *buf, size_t part, size_t m, const LayoutCell *cell, size_t *dir_pos) {
     long long measure_start = prep->measure_start[m];
@@ -347,6 +463,7 @@ static void write_measure_body(const Prep *prep, XmlBuf *buf, size_t part, size_
     long long head = measure_start;
     DirCtx dir_ctx = {prep, part, dir_pos, measure_start};
 
+    mark_accidentals(prep, part, m, cell);
     for (size_t i = 0; i < cell->count; i++) {
         const LayoutChain *chain = &cell->chains[i];
         if (chain->backup > 0) {

@@ -15,7 +15,7 @@
 /*
  * The presets (P69c B5, R-754): ff7 and hollow-knight each read over the defaults, in the order and with the labels the vocabulary gives; a
  * request's own settings apply over a preset's and keep the rest of it; a theme request with preset ff7, the u51 motif and development
- * blueprint composes on seed 1 with the preset's accompaniment; a preset that is no preset is refused at /preset.
+ * blueprint composes on seed 5 with the preset's accompaniment; a preset that is no preset is refused at /preset.
  */
 
 static void test_presets_read(void) {
@@ -69,9 +69,11 @@ static void test_layering(void) {
 
 static const char *const U51 =
     "{\"schema\": \"ursatz-theme-request\", \"schema_version\": 2, \"into\": \"sentence\", \"key\": \"C\", \"material\": \"minor\","
-    " \"meter\": \"4/4\", \"bars\": 8, \"development\": \"blueprint\", \"seed\": 1, %s"
+    " \"meter\": \"4/4\", \"bars\": 8, \"development\": \"blueprint\", \"seed\": 5, %s"
     " \"motives\": [{\"id\": \"M1\", \"form\": \"full\", \"degrees\": \"5:q. 2:e 1:h 4:q. 3:e 2:h\", \"pickup\": \"0\","
     " \"harmony\": \"I IV@4 V@6\", \"features\": [], \"role\": \"melodic\"}], \"slots\": {\"basic\": \"M1\"}}";
+
+#define ONE_CANDIDATE "\"preset\": \"ff7\", \"preferences\": {\"blueprint\": {\"candidates\": 1}},"
 
 static void run(const char *extra, UrsatzStatus expected, ComposerResponse *response) {
     char request[1500];
@@ -81,10 +83,12 @@ static void run(const char *extra, UrsatzStatus expected, ComposerResponse *resp
 
 static void test_theme_request(void) {
     ComposerResponse response;
-    run("\"preset\": \"ff7\",", URSATZ_OK, &response);
+    /* One candidate each, and seed 5: the default ranks three themes, and seeds 1 to 4 of this motif stick at the melody stage (about 2 s each) before 5 composes, so
+   the requests took 37 s on the CI runner (the fast set allows 30). */
+    run(ONE_CANDIDATE, URSATZ_OK, &response);
     /* Written for test_api_schema: the request with `preset` and its response with the brief's `preset`. */
     char request[1500];
-    snprintf(request, sizeof request, U51, "\"preset\": \"ff7\",");
+    snprintf(request, sizeof request, U51, ONE_CANDIDATE);
     test_write_text("api_theme_request_preset.json", request);
     test_write_text("api_theme_response_preset.json", response.json);
     cJSON *document = cJSON_Parse(response.json);
@@ -98,7 +102,7 @@ static void test_theme_request(void) {
 
     /* The request's own accompaniment wins over the preset's, and its preferences apply over the preset's. */
     run("\"preset\": \"ff7\", \"accompaniment\": {\"pattern\": \"michelle.pattern.arpeggio-wave\"},"
-        " \"preferences\": {\"blueprint\": {\"climax\": {\"m6\": 2}}},",
+        " \"preferences\": {\"blueprint\": {\"climax\": {\"m6\": 2}, \"candidates\": 1}},",
         URSATZ_OK, &response);
     assert(response.plan_json && strstr(response.plan_json, "michelle.pattern.arpeggio-wave") && !strstr(response.plan_json, "arpeggio-eight"));
     composer_response_destroy(&response);

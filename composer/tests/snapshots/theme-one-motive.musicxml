@@ -75,6 +75,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>half</type>
+        <accidental>flat</accidental>
         <staff>1</staff>
       </note>
       <backup>
@@ -211,6 +212,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>half</type>
+        <accidental>flat</accidental>
         <staff>1</staff>
       </note>
       <backup>
@@ -483,13 +485,14 @@
     <measure number="7">
       <note xml:id="piano-n65">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>2</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <note xml:id="piano-n66">
@@ -505,8 +508,8 @@
       </note>
       <note xml:id="piano-n67_a">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -521,8 +524,8 @@
       </note>
       <note xml:id="piano-n67_b">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>4</duration>

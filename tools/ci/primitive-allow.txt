@@ -11,3 +11,4 @@ composer/src/preferences/preferences.c path-join  # a preference key path ("<gro
 composer/src/preferences/preferences_development.c path-join  # a preference key path ("<group>/<key>"), not a file path, P66b R-691
 workshop/src/items/body_migrate.c strdup-copy  # a name cJSON owns is allocated with cJSON_malloc, P66b R-691
 composer/src/grow/grow_blueprint_generate.c quality-suffix  # the own-harmony syntax writes a sounded major seventh as the suffix maj7 on a numeral (P69c B3)
+composer/src/preferences/preferences_blueprint.c quality-suffix  # the settings key names of the color chord weights (add9, maj7, sus4; R-784), words of a preference, not a quality table (P69d B9)

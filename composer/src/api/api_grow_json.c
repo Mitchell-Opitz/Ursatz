@@ -756,7 +756,8 @@ static cJSON *theme_json(const GrowSetup *setup, const GrowTheme *theme, const G
     if (ok && theme->generated) {
         const GrowGenerated *generated = theme->generated;
         ok = api_add(object, "blueprint", grow_blueprint_write(&generated->blueprint, generated->rhythm, generated->known, &setup->pairing,
-                                                               &setup->meter, &setup->key));
+                                                               &setup->meter, &setup->key)) &&
+             api_add(object, "blueprint_sources", grow_blueprint_write_sources(generated->source, generated->blueprint.bar_count));
     }
     if (!ok) {
         cJSON_Delete(score);

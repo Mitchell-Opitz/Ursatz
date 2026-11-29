@@ -1822,6 +1822,7 @@
         <duration>6</duration>
         <voice>4</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -2137,6 +2138,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <backup>
@@ -2719,6 +2721,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -2818,6 +2821,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -3295,6 +3299,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -3912,6 +3917,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -4500,6 +4506,7 @@
         <duration>6</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -4639,6 +4646,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -5024,6 +5032,7 @@
         <duration>6</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -5128,6 +5137,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -5175,6 +5185,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -5582,6 +5593,7 @@
         <duration>3</duration>
         <voice>4</voice>
         <type>32nd</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">forward hook</beam>
@@ -5916,6 +5928,7 @@
         <duration>3</duration>
         <voice>4</voice>
         <type>32nd</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">forward hook</beam>
@@ -7148,6 +7161,7 @@
         <duration>6</duration>
         <voice>7</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -7502,6 +7516,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -7765,6 +7780,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -9864,6 +9880,7 @@
         <duration>6</duration>
         <voice>4</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -10179,6 +10196,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <backup>
@@ -10761,6 +10779,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -10860,6 +10879,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -11337,6 +11357,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -11954,6 +11975,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -12542,6 +12564,7 @@
         <duration>6</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -12681,6 +12704,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -13066,6 +13090,7 @@
         <duration>6</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -13170,6 +13195,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -13217,6 +13243,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -13624,6 +13651,7 @@
         <duration>3</duration>
         <voice>4</voice>
         <type>32nd</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">forward hook</beam>
@@ -13958,6 +13986,7 @@
         <duration>3</duration>
         <voice>4</voice>
         <type>32nd</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">forward hook</beam>
@@ -15190,6 +15219,7 @@
         <duration>6</duration>
         <voice>7</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -15544,6 +15574,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -15807,6 +15838,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -16167,6 +16199,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -16317,6 +16350,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -16330,6 +16364,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -16600,6 +16635,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -16628,6 +16664,7 @@
         <duration>24</duration>
         <voice>7</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -16780,6 +16817,7 @@
         <duration>6</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -16853,6 +16891,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -16912,6 +16951,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -16924,6 +16964,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -16946,6 +16987,7 @@
         <duration>24</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <note>
@@ -16984,6 +17026,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -16996,6 +17039,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -17055,6 +17099,7 @@
         <duration>6</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -17116,6 +17161,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -17129,6 +17175,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -17176,6 +17223,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -17428,6 +17476,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -17691,6 +17740,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -17798,6 +17848,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -18071,6 +18122,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -18084,6 +18136,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -18190,6 +18243,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -19140,6 +19194,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -19269,6 +19324,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -19305,6 +19361,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>2</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -19434,6 +19491,7 @@
         <duration>48</duration>
         <voice>4</voice>
         <type>half</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <backup>
@@ -19455,6 +19513,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -19504,6 +19563,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -19609,6 +19669,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -19859,6 +19920,7 @@
         <duration>12</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
       </note>
@@ -19903,6 +19965,7 @@
         <duration>12</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
       </note>
@@ -19983,6 +20046,7 @@
         <duration>12</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
       </note>
@@ -20027,6 +20091,7 @@
         <duration>12</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
       </note>
@@ -20062,6 +20127,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <time-modification>
           <actual-notes>3</actual-notes>
           <normal-notes>2</normal-notes>
@@ -20117,6 +20183,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -20130,6 +20197,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -20142,6 +20210,7 @@
         <duration>24</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
       </note>
       <note>
@@ -20330,6 +20399,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -20391,6 +20461,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -20414,6 +20485,7 @@
         <duration>24</duration>
         <voice>2</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -20460,6 +20532,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <backup>
@@ -20609,6 +20682,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -20646,6 +20720,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -20813,6 +20888,7 @@
         <duration>12</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
@@ -20897,6 +20973,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -20909,6 +20986,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -21100,6 +21178,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">begin</beam>
@@ -21257,6 +21336,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -21422,6 +21502,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -21570,6 +21651,7 @@
         <duration>6</duration>
         <voice>7</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>2</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -22577,6 +22659,7 @@
         <duration>6</duration>
         <voice>4</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -22918,6 +23001,7 @@
         <duration>12</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <backup>
@@ -23409,6 +23493,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -23508,6 +23593,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -26264,6 +26350,7 @@
         <duration>3</duration>
         <voice>4</voice>
         <type>32nd</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">forward hook</beam>
@@ -26419,6 +26506,7 @@
         <voice>2</voice>
         <type>16th</type>
         <dot/>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -26643,6 +26731,7 @@
         <duration>3</duration>
         <voice>6</voice>
         <type>32nd</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">forward hook</beam>
@@ -26848,6 +26937,7 @@
         <voice>8</voice>
         <type>16th</type>
         <dot/>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -28837,6 +28927,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -28987,6 +29078,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -29000,6 +29092,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -29270,6 +29363,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -29298,6 +29392,7 @@
         <duration>24</duration>
         <voice>7</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -29450,6 +29545,7 @@
         <duration>6</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -29523,6 +29619,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -29582,6 +29679,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -29594,6 +29692,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -29616,6 +29715,7 @@
         <duration>24</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <note>
@@ -29654,6 +29754,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -29666,6 +29767,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -29725,6 +29827,7 @@
         <duration>6</duration>
         <voice>2</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -29786,6 +29889,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -29799,6 +29903,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -29846,6 +29951,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -30098,6 +30204,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -30361,6 +30468,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -30468,6 +30576,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -30741,6 +30850,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -30754,6 +30864,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -30860,6 +30971,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -31810,6 +31922,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -31939,6 +32052,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -31975,6 +32089,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>2</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -32104,6 +32219,7 @@
         <duration>48</duration>
         <voice>4</voice>
         <type>half</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
       </note>
       <backup>
@@ -32125,6 +32241,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -32174,6 +32291,7 @@
         <duration>6</duration>
         <voice>5</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -32279,6 +32397,7 @@
         <duration>6</duration>
         <voice>6</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -32529,6 +32648,7 @@
         <duration>12</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
       </note>
@@ -32573,6 +32693,7 @@
         <duration>12</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
       </note>
@@ -32653,6 +32774,7 @@
         <duration>12</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
       </note>
@@ -32697,6 +32819,7 @@
         <duration>12</duration>
         <voice>2</voice>
         <type>eighth</type>
+        <accidental>natural</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
       </note>
@@ -32732,6 +32855,7 @@
         <duration>4</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <time-modification>
           <actual-notes>3</actual-notes>
           <normal-notes>2</normal-notes>
@@ -32787,6 +32911,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -32800,6 +32925,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -32812,6 +32938,7 @@
         <duration>24</duration>
         <voice>1</voice>
         <type>quarter</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
       </note>
       <note>
@@ -33000,6 +33127,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -33061,6 +33189,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -33084,6 +33213,7 @@
         <duration>24</duration>
         <voice>2</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -33130,6 +33260,7 @@
         <duration>24</duration>
         <voice>3</voice>
         <type>quarter</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <backup>
@@ -33279,6 +33410,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -33316,6 +33448,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -33483,6 +33616,7 @@
         <duration>12</duration>
         <voice>1</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
@@ -33567,6 +33701,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -33579,6 +33714,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -33770,6 +33906,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">continue</beam>
         <beam number="2">begin</beam>
@@ -33927,6 +34064,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -34092,6 +34230,7 @@
         <duration>6</duration>
         <voice>3</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -34240,6 +34379,7 @@
         <duration>6</duration>
         <voice>7</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>2</staff>
         <beam number="1">continue</beam>
         <beam number="2">continue</beam>
@@ -35247,6 +35387,7 @@
         <duration>6</duration>
         <voice>4</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">end</beam>
@@ -35588,6 +35729,7 @@
         <duration>12</duration>
         <voice>3</voice>
         <type>eighth</type>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <backup>
@@ -36079,6 +36221,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -36178,6 +36321,7 @@
         <duration>6</duration>
         <voice>1</voice>
         <type>16th</type>
+        <accidental>natural</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
@@ -38934,6 +39078,7 @@
         <duration>3</duration>
         <voice>4</voice>
         <type>32nd</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">forward hook</beam>
@@ -39089,6 +39234,7 @@
         <voice>2</voice>
         <type>16th</type>
         <dot/>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>
@@ -39313,6 +39459,7 @@
         <duration>3</duration>
         <voice>6</voice>
         <type>32nd</type>
+        <accidental>sharp</accidental>
         <staff>1</staff>
         <beam number="1">begin</beam>
         <beam number="2">forward hook</beam>
@@ -39518,6 +39665,7 @@
         <voice>8</voice>
         <type>16th</type>
         <dot/>
+        <accidental>sharp</accidental>
         <staff>2</staff>
       </note>
       <note>

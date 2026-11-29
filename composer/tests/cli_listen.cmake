@@ -268,6 +268,16 @@ foreach(i 01 02)
 endforeach()
 expect_status(1 listen --what motifs --count 1 --strategy wild --out-dir motifs-bad)
 
+# A motif file that states a key is read in it and written in C in its own mode (P69d B1, R-786 (4)): two-bar-3-4 is C minor.
+expect_status(0 listen --what themes --count 1 --seed 1 --into sentence --motif "${FIXTURES}/rates/two-bar-3-4.json" --out-dir themes-own-key)
+expect_samples(themes-own-key 1)
+file(READ "${WORK}/themes-own-key/01.json" own_key_json)
+string(JSON own_key GET "${own_key_json}" key)
+string(JSON own_material GET "${own_key_json}" brief material material)
+if(NOT own_key STREQUAL "C minor" OR NOT own_material STREQUAL "omt.material.natural-minor")
+    message(FATAL_ERROR "the motif was not read in its own key: ${own_key} ${own_material}")
+endif()
+
 # A preset (P69c B5, R-754): a theme made from the u51 motif with --preset ff7 names it in the manifest, and an unknown one is a usage error.
 expect_status(0 listen --what themes --count 1 --seed 1 --development blueprint --preset ff7 --motif "${FIXTURES}/continuation/u51-chords.json" --out-dir themes-preset)
 expect_samples(themes-preset 1)

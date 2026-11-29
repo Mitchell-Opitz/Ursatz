@@ -259,6 +259,7 @@ bool musicxml_score_add_run(const Prep *prep, size_t part, SegmentList *list, lo
                 segment.tuplet = 0;
                 segment.beam_group = 0;
                 segment.beam_levels = 0;
+                segment.accidental = false;
                 memset(segment.beam, 0, sizeof(segment.beam));
                 if (!musicxml_score_segment_push(list, segment)) {
                     return false;
@@ -556,16 +557,24 @@ void musicxml_score_write_segment(const Prep *prep, XmlBuf *buf, const Segment *
     }
     musicxml_score_xmlbuf_append(buf, "        <voice>%d</voice>\n", voice_number);
     NotatedValue value;
-    if (!segment->measure_rest && musicxml_score_classify_piece(prep, segment->note, segment->end - segment->start, true, &value)) {
+    bool classified = !segment->measure_rest && musicxml_score_classify_piece(prep, segment->note, segment->end - segment->start, true, &value);
+    if (classified) {
         musicxml_score_xmlbuf_append(buf, "        <type>%s</type>\n", VALUE_TYPE_NAMES[value.type - 1]);
         for (int d = 0; d < value.dots; d++) {
             musicxml_score_xmlbuf_append(buf, "        <dot/>\n");
         }
-        if (value.tuplet) {
-            musicxml_score_xmlbuf_append(buf, "        <time-modification>\n          <actual-notes>%u</actual-notes>\n"
-                               "          <normal-notes>%u</normal-notes>\n        </time-modification>\n",
-                          value.actual, value.normal);
+    }
+    if (segment->accidental && !is_rest) {
+        static const char *const SIGNS[5] = {"flat-flat", "flat", "natural", "sharp", "double-sharp"};
+        int alter = pitch_spelling_accidental(note_event_optional_pitch_spelling(event));
+        if (alter >= -2 && alter <= 2) {
+            musicxml_score_xmlbuf_append(buf, "        <accidental>%s</accidental>\n", SIGNS[alter + 2]);
         }
+    }
+    if (classified && value.tuplet) {
+        musicxml_score_xmlbuf_append(buf, "        <time-modification>\n          <actual-notes>%u</actual-notes>\n"
+                           "          <normal-notes>%u</normal-notes>\n        </time-modification>\n",
+                      value.actual, value.normal);
     }
     if (prep->parts[part].staff_count > 1) {
         musicxml_score_xmlbuf_append(buf, "        <staff>%d</staff>\n", staff);

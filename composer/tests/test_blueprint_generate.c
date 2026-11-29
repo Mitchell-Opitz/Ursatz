@@ -120,7 +120,15 @@ static void plain_text(const char *text, char *out, size_t size) {
             c += skip;
             continue;
         }
-        out[used++] = (char)((*c >= 'a' && *c <= 'z' && (c == text || c[-1] == ' ')) ? *c - ('a' - 'A') : *c);
+        /* A lower-case numeral ("i", "iv", "vi") is upper-cased as a whole: the letters i, v and x from the start of a chord. */
+        bool numeral = false;
+        for (const char *k = c; k >= text && (*k == 'i' || *k == 'v' || *k == 'x'); k--) {
+            numeral = k == text || k[-1] == ' ';
+            if (numeral) {
+                break;
+            }
+        }
+        out[used++] = (char)(numeral ? *c - ('a' - 'A') : *c);
         c++;
     }
     out[used] = '\0';
@@ -147,6 +155,18 @@ static size_t basses(const GrowRequest *request, const GrowBlueprint *blueprint,
         }
     }
     return count;
+}
+
+/* The colored chords of a bar's text: its add9, maj7 and sus4 suffixes. */
+static size_t colors_in(const char *text) {
+    static const char *const SUFFIXES[] = {"add9", "maj7", "sus4"};
+    size_t found = 0;
+    for (size_t i = 0; i < 3; i++) {
+        for (const char *at = text; (at = strstr(at, SUFFIXES[i])) != NULL; at += 4) {
+            found++;
+        }
+    }
+    return found;
 }
 
 static void test_drawn_blueprints(void) {
@@ -176,12 +196,35 @@ static void test_drawn_blueprints(void) {
                     for (size_t i = 0; i + 1 < count; i++) {
                         assert(((bass[i + 1] - bass[i]) % 12 + 12) % 12 != 6);
                     }
+                    size_t colors = 0;
+                    for (size_t bar = 0; bar < g.blueprint->bar_count; bar++) {
+                        colors += colors_in(g.blueprint->bars[bar].chords) + g.blueprint->bars[bar].event_count;
+                    }
+                    /* Two colors where the chords allow it; 3/4 has one cell a bar (no suspended fourth), so a theme there may have one. */
+                    assert(colors >= (request.meter.beats_per_bar == 3 ? 1u : 2u));
                     assert(g.blueprint->has_climax && g.blueprint->climax_midi == g.high);
                     assert(period ? g.blueprint->climax_bar == 6 : (g.blueprint->climax_bar == 5 || g.blueprint->climax_bar == 6));
                     for (size_t bar = 0; bar < g.blueprint->bar_count; bar++) {
                         for (size_t a = 0; a < g.blueprint->bars[bar].anchor_count; a++) {
                             int midi = g.blueprint->bars[bar].anchors[a].midi;
                             assert(midi < g.blueprint->climax_midi && midi >= g.low);
+                        }
+                    }
+                    /* The bar sources (R-783): every bar has one, the basic idea's bars are the motif, a period's consequent contrasting idea varies
+                       its antecedent, and no two neighbouring drawn bars share a rhythm unless the second is a liquidation. */
+                    assert(g.blueprint->bar_count == 8);
+                    for (size_t bar = 0; bar < 8; bar++) {
+                        const char *source = g.drawn->source[bar];
+                        assert(source[0] && strcmp(source, "open") != 0 && strcmp(source, "given") != 0);
+                        assert(bar >= 2 || strcmp(source, "motif") == 0);
+                        if (period && bar >= 6 && strncmp(source, "variant:", 8) == 0) {
+                            char want[16];
+                            snprintf(want, sizeof want, "variant:%zu", bar - 4);
+                            assert(strcmp(source, want) == 0);
+                        }
+                        if (bar > 0 && g.drawn->known[bar] && g.drawn->known[bar - 1] && strncmp(source, "liquidation:", 12) != 0 &&
+                            strcmp(source, "motif") != 0 && strcmp(source, "restate") != 0) {
+                            assert(!grow_blueprint_lines_equal(&g.drawn->rhythm[bar], &g.drawn->rhythm[bar - 1]));
                         }
                     }
                 }
@@ -206,6 +249,13 @@ static void test_weights(void) {
     late.climax[0] = 0;
     blueprint_preferences_default(&silent);
     memset(silent.sounds, 0, sizeof silent.sounds);
+    memset(silent.chords, 0, sizeof silent.chords);
+    for (size_t f = 0; f < BLUEPRINT_FUNCTION_COUNT; f++) {
+        silent.jobs[f][BLUEPRINT_JOB_FRAGMENT] = 0; /* a fragment bar writes anchors too (R-782) */
+    }
+    BlueprintPreferences ninths = silent;
+    ninths.chords[BLUEPRINT_CHORD_ADD9] = 20;
+    size_t added = 0;
     for (size_t which = 0; which < FIXTURES; which++) {
         for (unsigned long seed = 1; seed <= SEEDS; seed++) {
             GrowRequest request;
@@ -216,16 +266,74 @@ static void test_weights(void) {
             assert(!g.made || g.blueprint->climax_bar == 6);
             release(&g);
             for (int period = 0; period < 2; period++) {
+                /* With every sound and every chord weight 0 the only colors are the floor's (R-784): at most two colored chords, and no anchors or events. */
                 g = generate(which, period != 0, seed, &silent, &request);
+                size_t colored = 0;
+                for (size_t bar = 0; g.made && bar < g.blueprint->bar_count; bar++) {
+                    colored += colors_in(g.blueprint->bars[bar].chords);
+                    assert(g.blueprint->bars[bar].anchor_count == 0 && g.blueprint->bars[bar].event_count == 0);
+                }
+                assert(colored <= 2);
+                release(&g);
+                /* With chords.add9 20 and the sounds silent the drawn color is add9 (the floor may add another kind). */
+                g = generate(which, period != 0, seed, &ninths, &request);
                 for (size_t bar = 0; g.made && bar < g.blueprint->bar_count; bar++) {
                     const char *text = g.blueprint->bars[bar].chords;
-                    assert(!strstr(text, "add9") && !strstr(text, "maj7") && !strstr(text, "sus4"));
-                    assert(g.blueprint->bars[bar].anchor_count == 0 && g.blueprint->bars[bar].event_count == 0);
+                    added += strstr(text, "add9") != NULL;
                 }
                 release(&g);
             }
         }
     }
+    assert(added >= 20);
+}
+
+/* The fragment job (R-782): with every job weight 0 but the fragment's, the bar 4 of a 4/4 sentence is the motif's first half bar twice, and its
+   anchors, when it has them, are the two statements of the segment's pitches a diatonic step apart; a 3/4 sentence has no fragment bar. */
+static void test_fragment(void) {
+    BlueprintPreferences only;
+    blueprint_preferences_default(&only);
+    memset(only.jobs, 0, sizeof only.jobs);
+    only.jobs[BLUEPRINT_FUNCTION_FRAGMENT][BLUEPRINT_JOB_FRAGMENT] = 20;
+    size_t fragments = 0;
+    for (size_t which = 0; which < 3; which++) {
+        for (unsigned long seed = 1; seed <= SEEDS; seed++) {
+            GrowRequest request;
+            Generated g = generate(which, false, seed, &only, &request);
+            if (g.blueprint->bar_count == 0) {
+                release(&g);
+                continue;
+            }
+            GrowBlueprintLine segment;
+            Rational cell;
+            size_t count = grow_blueprint_fragment_of(&request.meter, &MOTIVE_OF[which], &segment, &cell);
+            const GrowBlueprintBar *bar = &g.blueprint->bars[4];
+            if (which == 2) {
+                assert(count == 0 && bar->job != GROW_JOB_FRAGMENT);
+                release(&g);
+                continue;
+            }
+            assert(count > 0 && bar->job == GROW_JOB_FRAGMENT && g.drawn->known[4] && g.drawn->rhythm[4].count == 2 * count);
+            for (size_t statement = 0; statement < 2; statement++) {
+                for (size_t i = 0; i < count; i++) {
+                    Rational offset = segment.notes[i].offset;
+                    const PlanNote *note = &g.drawn->rhythm[4].notes[statement * count + i];
+                    assert(rational_add(offset, statement ? cell : (Rational){0, 1}, &offset) == RATIONAL_OK);
+                    assert(rational_cmp(note->offset, offset) == 0 && rational_cmp(note->duration, segment.notes[i].duration) == 0);
+                }
+            }
+            if (bar->anchor_count > 0) {
+                assert(bar->anchor_count == 2 * count);
+                for (size_t i = 0; i < count; i++) {
+                    int step = bar->anchors[count + i].midi - bar->anchors[i].midi;
+                    assert((step >= 1 && step <= 2) || (step <= -1 && step >= -2));
+                }
+            }
+            fragments++;
+            release(&g);
+        }
+    }
+    assert(fragments >= 10);
 }
 
 /* --- through the API ----------------------------------------------------------------------------- */
@@ -277,6 +385,8 @@ static void test_through_the_api(void) {
     assert(!explanation || strstr(explanation->valuestring, "blueprint"));
     const cJSON *blueprint = cJSON_GetObjectItemCaseSensitive(theme, "blueprint");
     assert(cJSON_IsObject(blueprint) && cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(blueprint, "bars")) == 8);
+    const cJSON *sources = cJSON_GetObjectItemCaseSensitive(theme, "blueprint_sources");
+    assert(cJSON_IsArray(sources) && cJSON_GetArraySize(sources) == 8 && strcmp(cJSON_GetArrayItem(sources, 0)->valuestring, "motif") == 0);
     assert(cJSON_IsObject(cJSON_GetObjectItemCaseSensitive(blueprint, "climax")));
     assert(strstr(first.plan_json ? first.plan_json : "", "\"climax\""));
 
@@ -412,6 +522,7 @@ int main(int argc, char **argv) {
     } else {
         test_drawn_blueprints();
         test_weights();
+        test_fragment();
         test_through_the_api();
         test_refusals();
     }

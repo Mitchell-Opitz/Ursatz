@@ -24,6 +24,19 @@ static bool leap_allowed(int distance) {
     return standard_counterpoint_melodic_semitones_allowed(distance);
 }
 
+/* False when the note before is an event whose pitch an anchor gives (R-746) that asks a step to the next note, and move is none:
+   the placed events take their pitch from their neighbours, an anchored one cannot. */
+static bool resolves_event(const MelodyContext *context, const MelodyNote *before, int move) {
+    if (!before->event || melody_fixed_pitch(context, before->onset) < 0) {
+        return true;
+    }
+    const PlanEvent *event = melody_event_at(context, before->onset);
+    if (!event || event->type == PLAN_EVENT_ANTICIPATION || event->type == PLAN_EVENT_ESCAPE) {
+        return true;
+    }
+    return standard_counterpoint_is_step(move);
+}
+
 /* The pitches in range whose pitch class is in mask, nearest to ideal first. */
 static size_t options_for(unsigned mask, int low, int high, int ideal, Option *out) {
     size_t count = 0;
@@ -313,6 +326,10 @@ static bool assign(const MelodyContext *context, const MelodyFillParams *params,
                 int move = options[j].pitch - out->notes[before].pitch;
                 bool repeat = adjacent && move == 0;
                 if ((adjacent && !leap_allowed(move)) || repeat) {
+                    continue;
+                }
+                /* A note beside an event whose own pitch is given resolves it by step. */
+                if (adjacent && !resolves_event(context, &out->notes[before], move)) {
                     continue;
                 }
                 /* Not in parallel octaves or fifths with the bass against the note before. */

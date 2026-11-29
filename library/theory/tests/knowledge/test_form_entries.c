@@ -105,8 +105,11 @@ static void test_expectations(void) {
     const ThemeTypeExpect *fragment = &sentence->ideas[3].expect;
     assert(strcmp(sentence->ideas[3].name, "fragment 2") == 0);
     assert(fragment->job_count == 1 && fragment->jobs[0] == THEME_JOB_LIQUIDATION && fragment->climax == 1u);
+    const ThemeTypeExpect *sequential = &sentence->ideas[2].expect;
+    assert(strcmp(sentence->ideas[2].name, "fragment 1") == 0 && sequential->job_count == 1);
+    assert(sequential->jobs[0] == (THEME_JOB_RUNNING | THEME_JOB_SYNCOPATED | THEME_JOB_VARIANT | THEME_JOB_CONTRAST | THEME_JOB_FRAGMENT));
     const ThemeTypeExpect *repetition = &sentence->ideas[1].expect;
-    assert(repetition->harmony_count == 2 && repetition->harmony[0].restate && !repetition->harmony[1].restate);
+    assert(repetition->harmony_count == 1 && repetition->harmony[0].restate);
     assert(repetition->harmony[0].chord_count == 0 && repetition->job_count == 0);
     const ThemeTypeExpect *basic = &sentence->ideas[0].expect;
     assert(basic->job_count == 2 && basic->harmony_count == 4 && basic->climax == 0);
@@ -119,6 +122,11 @@ static void test_expectations(void) {
     const ThemeTypeExpect *sequence = &sentence->ideas[2].expect;
     assert(strcmp(sequence->harmony[2].chords[0], "VI II@2") == 0 && strcmp(sequence->harmony[2].type->code, "sequence") == 0);
     assert(period->ideas[2].expect.harmony_count == 1 && period->ideas[2].expect.harmony[0].restate);
+    /* The period's contrasting idea (R-785) has no VII to V: the chord a seventh above the tonic is no step toward a half cadence. */
+    assert(strcmp(period->ideas[1].name, "contrasting idea") == 0 && period->ideas[1].expect.harmony_count == 3);
+    for (size_t k = 0; k < period->ideas[1].expect.harmony_count; k++) {
+        assert(strncmp(period->ideas[1].expect.harmony[k].chords[0], "VII", 3) != 0);
+    }
     for (const ThemeType *type = sentence; type != NULL; type = type == sentence ? period : NULL) {
         for (size_t i = 0; i < type->idea_count; i++) {
             const ThemeTypeExpect *expect = &type->ideas[i].expect;

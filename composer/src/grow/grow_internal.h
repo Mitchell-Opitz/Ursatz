@@ -703,6 +703,7 @@ struct cJSON;
 #define GROW_BLUEPRINT_EVENTS 4
 #define GROW_BLUEPRINT_INNER 8
 #define GROW_BLUEPRINT_TEXT 96
+#define GROW_BLUEPRINT_SOURCE 64
 
 /* The job of a bar's rhythm (K11, R-745): a cell of the meter tagged with the job, a relation to another bar, or one named entry. */
 typedef enum {
@@ -715,6 +716,7 @@ typedef enum {
     GROW_JOB_SYNCOPATED,
     GROW_JOB_LIQUIDATION, /* the rhythm of the bar before */
     GROW_JOB_CADENCE,
+    GROW_JOB_FRAGMENT,    /* the basic idea's first half bar, then again one cell later (R-782) */
     GROW_JOB_ENTRY        /* the rhythm of the K11 entry the job names by its id */
 } GrowJob;
 
@@ -786,11 +788,14 @@ GrowResult grow_blueprint_give_voices(Plan *plan, NodeId theme, const GrowBluepr
  * bar order, then the basic motive. rhythm[bar] is the bar's rhythm where it is known before the stages run (its melody, its
  * rhythm, its job's, or the basic idea's bar at its place when its idea restates the basic motive), known[bar] says so. basic is the
  * basic motive: slots.basic's, else the basic idea's melody as a full motive, else drawn from its bars' rhythm, chords, anchors and
- * events (composer_blueprint_motive). idea[k] is the rhythm-only motive of an idea after the basic idea whose bars give rhythms.
+ * events (composer_blueprint_motive). idea[k] is the rhythm-only motive of an idea after the basic idea whose bars give rhythms. source[bar] is the
+ * text of where the bar's rhythm comes from (R-783): `motif`, `restate`, `variant:<bar>`, `contrast`, `fragment:<bar>`, `liquidation:<bar>`,
+ * `cell:<K11 id>`, `given` for a melody or rhythm the blueprint gives, `open` for a bar with none.
  */
 typedef struct GrowBlueprintDraw {
     GrowBlueprintLine rhythm[GROW_BLUEPRINT_BARS];
     bool known[GROW_BLUEPRINT_BARS];
+    char source[GROW_BLUEPRINT_BARS][GROW_BLUEPRINT_SOURCE]; /* where each bar's rhythm comes from (R-783): "motif", "restate", "variant:<bar>", ... */
     Motive basic;
     bool has_idea[GROW_IDEA_COUNT];
     Motive idea[GROW_IDEA_COUNT];
@@ -811,6 +816,21 @@ size_t grow_blueprint_cells(const KnowledgeSnapshot *knowledge, const PlanMeter 
 /* The rhythm of a K11 cell as a bar's line; false when it does not read as a bar of the meter (grow_blueprint.c). */
 bool grow_blueprint_cell_line(const PatternEntry *entry, const KnowledgeSnapshot *knowledge, const PlanMeter *meter, Rational bar_length,
                               GrowBlueprintLine *out);
+
+/* The notes of a motive that start in bar `bar` of it, offsets from that bar's start (grow_blueprint.c). */
+void grow_blueprint_motive_bar(const Motive *motive, size_t bar, Rational bar_length, GrowBlueprintLine *out);
+
+/* Whether two bars' lines have the same notes' offsets and durations (the pitches are not read). */
+bool grow_blueprint_lines_equal(const GrowBlueprintLine *a, const GrowBlueprintLine *b);
+
+/* The fragment job's segment (R-782): the notes of `basic` (a bar's line) that start before the end of the bar's first harmony cell, into
+   `segment`, and the cell's length. False when the meter has one cell a bar, no note starts in the cell or a note ends after it. */
+bool grow_blueprint_fragment_segment(const PlanMeter *meter, Rational bar_length, const GrowBlueprintLine *basic, GrowBlueprintLine *segment,
+                                     Rational *cell);
+
+/* The fragment segment of the motive's first bar, with its notes' pitches (the first notes of the motive), and the cell's length: the count of
+   its notes, 0 when the job has no segment (grow_blueprint_fragment_segment). */
+size_t grow_blueprint_fragment_of(const PlanMeter *meter, const Motive *motive, GrowBlueprintLine *segment, Rational *cell);
 
 /*
  * The blueprint the Composer writes itself from a motif (R-751, grow_blueprint_generate.c, docs/blueprint-generator.md): an 8-bar sentence
@@ -847,6 +867,9 @@ void grow_blueprint_beats_text(Rational time, const PlanMeter *meter, char *out,
  */
 struct cJSON *grow_blueprint_write(const GrowBlueprint *blueprint, const GrowBlueprintLine rhythm[], const bool known[], const SectionPairing *pairing,
                                    const PlanMeter *meter, const SpelledKey *key);
+
+/* The sources of the run's 8 bars as the theme's `blueprint_sources`: an array of 8 texts (R-783), `source` the draw's. NULL when memory runs out. */
+struct cJSON *grow_blueprint_write_sources(const char source[][GROW_BLUEPRINT_SOURCE], size_t bars);
 
 /*
  * The checks of the climax against the draw (R-743): a note of the bar's rhythm starts at its onset, a Given melody note there is

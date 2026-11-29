@@ -605,8 +605,56 @@ static void test_spelled_notes(void) {
     plan_destroy(plan);
 }
 
+/* A harmony span of a numeral over a span, under the owner. */
+static void add_harmony(Plan *plan, NodeId owner, PlanSpan span, const char *numeral) {
+    PlanLanePayload payload;
+    memset(&payload, 0, sizeof(payload));
+    snprintf(payload.harmony.roman_numeral, sizeof(payload.harmony.roman_numeral), "%s", numeral);
+    LaneSpanId id = PLAN_LANE_SPAN_NONE;
+    assert(plan_add_lane_span(plan, owner, PLAN_LANE_HARMONY, 0, span, &payload, &id) == PLAN_OK);
+    assert(plan_lane_span_set_state(plan, id, PLAN_STATE_GIVEN) == PLAN_OK);
+}
+
+/* One note of `midi` in a plan in the key (tonic pitch class, material) with the numeral (NULL: none) over bar 1: its spelling. */
+static void assert_chord_spelling(int tonic, const char *material, const char *numeral, int midi, PitchLetter letter, int alter) {
+    Plan *plan = plan_create();
+    NodeId form = add(plan, PLAN_NODE_NONE, PLAN_NODE_FORM, bars(0, 2), "form");
+    PlanLanePayload meter;
+    memset(&meter, 0, sizeof(meter));
+    meter.meter.beats_per_bar = 4;
+    meter.meter.beat_unit = 4;
+    LaneSpanId span = PLAN_LANE_SPAN_NONE;
+    assert(plan_add_lane_span(plan, form, PLAN_LANE_METER, 0, bars(0, 2), &meter, &span) == PLAN_OK);
+    assert(plan_lane_span_set_state(plan, span, PLAN_STATE_GIVEN) == PLAN_OK);
+    PlanLanePayload key;
+    memset(&key, 0, sizeof(key));
+    key.region = test_key(tonic, material);
+    assert(plan_add_lane_span(plan, form, PLAN_LANE_REGION, 0, bars(0, 2), &key, &span) == PLAN_OK);
+    assert(plan_lane_span_set_state(plan, span, PLAN_STATE_GIVEN) == PLAN_OK);
+    if (numeral) {
+        add_harmony(plan, form, bars(0, 1), numeral);
+    }
+    PlanNote notes[1] = {note(midi, time_of(0, 1), time_of(1, 1))};
+    LaneSpanId melody = add_notes(plan, form, PLAN_LANE_MELODY, 0, bars(0, 2), notes, 1);
+    assert(plan_lane_span_set_state(plan, melody, PLAN_STATE_GIVEN) == PLAN_OK);
+    RenderedPlan rendered;
+    assert(plan_render(plan, &rendered) == PLAN_RENDER_OK && rendered.count == 1);
+    const PitchSpelling *written = note_event_optional_pitch_spelling(rendered.events[0]);
+    assert(pitch_spelling_letter(written) == letter && pitch_spelling_accidental(written) == alter);
+    rendered_plan_destroy(&rendered);
+    plan_destroy(plan);
+}
+
+/* R-786 (1): a note that is a member of the chord sounding at it is written as that member. */
+static void test_chord_member_spelling(void) {
+    assert_chord_spelling(2, "minor", "V", 61, PITCH_LETTER_C, 1);       /* D minor, V = A C# E: the third is C-sharp */
+    assert_chord_spelling(5, "major", "V/V", 66, PITCH_LETTER_F, 1);     /* F major, V/V over bar 1: 66 is F-sharp */
+    assert_chord_spelling(2, "minor", NULL, 61, PITCH_LETTER_D, -1);     /* no chord: the key's flat, as before */
+}
+
 int main(void) {
     test_spelled_notes();
+    test_chord_member_spelling();
     test_render();
     test_material_is_left_out();
     test_layers_are_masked();

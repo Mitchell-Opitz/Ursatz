@@ -15,7 +15,7 @@ static const char *const SLOTS[] = {"basic", "contrasting", "continuation", "cad
 static const char *const HALVES[] = {"beginning", "ending"};
 static const char *const IDEA_CADENCES[] = {"none", "first", "final"};
 
-static const char *const EXPECT_JOBS[] = {"motif", "variant", "contrast", "running", "long", "syncopated", "liquidation", "cadence"};
+static const char *const EXPECT_JOBS[] = {"motif", "variant", "contrast", "running", "long", "syncopated", "liquidation", "cadence", "fragment"};
 static const char *const EXPECT_SOUNDS[] = {"ninth_downbeat", "sus4_dominant", "appoggiatura", "major_seventh", "leading_tone"};
 
 #define COUNT_OF(array) (sizeof(array) / sizeof((array)[0]))

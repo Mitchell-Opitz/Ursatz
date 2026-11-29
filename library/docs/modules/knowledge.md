@@ -85,7 +85,7 @@ An idea of the sentence and the period carries an optional `expect` object (`The
 
 | Field | Meaning |
 |---|---|
-| `jobs` | one list of one to five words per unit: `motif`, `variant`, `contrast`, `running`, `long`, `syncopated`, `liquidation`, `cadence` (bits `THEME_JOB_*`; the first listed word of a unit is its lowest bit, not its place in the file) |
+| `jobs` | one list of one to five words per unit: `motif`, `variant`, `contrast`, `running`, `long`, `syncopated`, `liquidation`, `cadence`, `fragment` (bits `THEME_JOB_*`; the first listed word of a unit is its lowest bit, not its place in the file) |
 | `harmony` | one to six alternatives: `chords` (one text per unit, the own-harmony syntax, "IV V@2") or `restate` (the basic idea's texts), each with a `type`, one of the idea function's `harmony` entries |
 | `climax` | the units that may hold the line's highest note (bit k: unit k) |
 | `sounds` | per unit, the kinds it may take: `ninth_downbeat`, `sus4_dominant`, `appoggiatura`, `major_seventh`, `leading_tone` (bits `THEME_SOUND_*`) |

@@ -139,6 +139,7 @@ typedef struct GrowGenerated {
     MelodyFillParams melody;
     GrowBlueprintLine rhythm[GROW_BLUEPRINT_BARS];
     bool known[GROW_BLUEPRINT_BARS];
+    char source[GROW_BLUEPRINT_BARS][GROW_BLUEPRINT_SOURCE]; /* where each bar's rhythm comes from (R-783) */
 } GrowGenerated;
 
 /* A theme made, with what the output of it needs. */

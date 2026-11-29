@@ -74,6 +74,7 @@ typedef enum { THEME_IDEA_CADENCE_NONE, THEME_IDEA_CADENCE_FIRST, THEME_IDEA_CAD
 #define THEME_JOB_SYNCOPATED 32u
 #define THEME_JOB_LIQUIDATION 64u
 #define THEME_JOB_CADENCE 128u
+#define THEME_JOB_FRAGMENT 256u
 
 /* The sounds an idea's unit may carry: bits of ThemeTypeExpect.sounds. */
 #define THEME_SOUND_NINTH_DOWNBEAT 1u

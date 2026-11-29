@@ -9,17 +9,20 @@
  */
 
 static const char *const SOUND_NAMES[BLUEPRINT_SOUND_COUNT] = {"ninth_downbeat", "sus4_dominant", "appoggiatura", "major_seventh", "leading_tone", "long_weak"};
+static const char *const CHORD_NAMES[BLUEPRINT_CHORD_COUNT] = {"add9", "maj7", "sus4"};
 static const char *const FUNCTION_NAMES[BLUEPRINT_FUNCTION_COUNT] = {"basic", "fragment", "contrasting", "cadential"};
-static const char *const JOB_NAMES[BLUEPRINT_JOB_COUNT] = {"running", "long", "syncopated", "variant", "contrast"};
+static const char *const JOB_NAMES[BLUEPRINT_JOB_COUNT] = {"running", "long", "syncopated", "variant", "contrast", "fragment"};
 static const char *const CLIMAX_NAMES[2] = {"m6", "m7"};
 
 void blueprint_preferences_default(BlueprintPreferences *out) {
     static const unsigned SOUNDS[BLUEPRINT_SOUND_COUNT] = {3, 2, 3, 1, 2, 2};
+    static const unsigned CHORDS[BLUEPRINT_CHORD_COUNT] = {2, 2, 2};
     static const unsigned JOBS[BLUEPRINT_FUNCTION_COUNT][BLUEPRINT_JOB_COUNT] = {
-        {2, 3, 1, 2, 1}, {3, 0, 2, 1, 1}, {1, 1, 1, 0, 3}, {2, 2, 1, 1, 0}};
+        {2, 3, 1, 2, 1, 0}, {0, 0, 0, 0, 0, 20}, {1, 1, 1, 0, 3, 0}, {2, 2, 1, 1, 0, 0}};
     memset(out, 0, sizeof(*out));
     memcpy(out->sounds, SOUNDS, sizeof(SOUNDS));
     memcpy(out->jobs, JOBS, sizeof(JOBS));
+    memcpy(out->chords, CHORDS, sizeof(CHORDS));
     out->climax[0] = 1;
     out->climax[1] = 2;
     out->range = 16;
@@ -89,6 +92,10 @@ bool preferences_read_blueprint(const cJSON *group, ComposerPreferences *prefere
             if (!read_weights(item, "sounds", SOUND_NAMES, BLUEPRINT_SOUND_COUNT, blueprint->sounds, refusal)) {
                 return false;
             }
+        } else if (strcmp(item->string, "chords") == 0) {
+            if (!read_weights(item, "chords", CHORD_NAMES, BLUEPRINT_CHORD_COUNT, blueprint->chords, refusal)) {
+                return false;
+            }
         } else if (strcmp(item->string, "jobs") == 0) {
             if (!read_jobs(item, blueprint, refusal)) {
                 return false;
@@ -127,7 +134,8 @@ static cJSON *write_weights(cJSON *parent, const char *name, const char *const *
 cJSON *preferences_write_blueprint(const ComposerPreferences *preferences) {
     const BlueprintPreferences *blueprint = &preferences->blueprint;
     cJSON *group = cJSON_CreateObject();
-    bool ok = group != NULL && write_weights(group, "sounds", SOUND_NAMES, BLUEPRINT_SOUND_COUNT, blueprint->sounds) != NULL;
+    bool ok = group != NULL && write_weights(group, "sounds", SOUND_NAMES, BLUEPRINT_SOUND_COUNT, blueprint->sounds) != NULL &&
+              write_weights(group, "chords", CHORD_NAMES, BLUEPRINT_CHORD_COUNT, blueprint->chords) != NULL;
     cJSON *jobs = ok ? cJSON_AddObjectToObject(group, "jobs") : NULL;
     ok = ok && jobs != NULL;
     for (size_t f = 0; ok && f < BLUEPRINT_FUNCTION_COUNT; f++) {

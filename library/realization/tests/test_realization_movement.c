@@ -262,6 +262,23 @@ static Line *line_of(const char *id, LineRole role, const char *note_id, int mid
     return line;
 }
 
+/* An accompaniment line is on staff 2 whatever its mean pitch (R-786 (3)): one at mean 72, with a melody above it. */
+static void test_accompaniment_lower_staff(void) {
+    const Instrument *piano = knowledge_snapshot_instrument(test_knowledge(), "omt.instrument.piano");
+    assert(piano != NULL);
+    Movement *m = movement("m5", NULL);
+    assert(movement_add_line(m, line_of("melody", LINE_ROLE_MELODY, "m", 76, 2)) == REALIZATION_OK);
+    assert(movement_add_line(m, line_of("high", LINE_ROLE_ACCOMPANIMENT, "h", 72, 2)) == REALIZATION_OK);
+    assert(movement_reduce_to_piano(m, piano, "r1") == REALIZATION_OK);
+    assert(movement_assignment_count(m) == 2 && movement_assignment_at(m, 0)->staff == 1 && movement_assignment_at(m, 1)->staff == 2);
+    PerformerPart *part = movement_part_named(m, "piano");
+    for (size_t i = 0; i < performer_part_note_count(part); i++) {
+        const PerformerNote *n = performer_part_note_at(part, i);
+        assert(n->staff == (n->voice == 1 ? 1 : 2));
+    }
+    movement_destroy(m);
+}
+
 static void test_piano_reduction(void) {
     const Instrument *piano = knowledge_snapshot_instrument(test_knowledge(), "omt.instrument.piano");
     assert(piano != NULL);
@@ -269,7 +286,7 @@ static void test_piano_reduction(void) {
     assert(movement_add_line(m, line_of("melody", LINE_ROLE_MELODY, "m", 50, 2)) == REALIZATION_OK); /* a melody is staff 1 at any pitch */
     assert(movement_add_line(m, line_of("bass", LINE_ROLE_BASS, "b", 80, 2)) == REALIZATION_OK);     /* a bass is staff 2 at any pitch */
     assert(movement_add_line(m, line_of("low", LINE_ROLE_HARMONY_LINE, "l", 59, 2)) == REALIZATION_OK);
-    assert(movement_add_line(m, line_of("mid", LINE_ROLE_ACCOMPANIMENT, "i", 60, 2)) == REALIZATION_OK);
+    assert(movement_add_line(m, line_of("mid", LINE_ROLE_ACCOMPANIMENT, "i", 60, 2)) == REALIZATION_OK); /* an accompaniment is staff 2 at any pitch */
     assert(movement_add_line(m, line_of("none", LINE_ROLE_PAD, "p", 0, 0)) == REALIZATION_OK); /* no notes: staff 1 */
     assert(movement_reduce_to_piano(m, piano, "r1") == REALIZATION_OK);
 
@@ -279,7 +296,7 @@ static void test_piano_reduction(void) {
            performer_part_players(part) == 1 && performer_part_staff_count(part) == 2 && performer_part_midi_program(part) == 0);
     assert(movement_assignment_count(m) == 5);
     static const char *const ids[5] = {"a-melody", "a-bass", "a-low", "a-mid", "a-none"};
-    static const int staffs[5] = {1, 2, 2, 1, 1};
+    static const int staffs[5] = {1, 2, 2, 2, 1};
     for (size_t i = 0; i < 5; i++) {
         const ScoringAssignment *a = movement_assignment_at(m, i);
         assert(strcmp(a->id, ids[i]) == 0 && a->whole && a->staff == staffs[i] && a->voice == (int)i + 1 &&
@@ -338,6 +355,7 @@ int main(void) {
     test_part_pedals();
     test_work_defaults();
     test_piano_reduction();
+    test_accompaniment_lower_staff();
     puts("realization_movement: all tests passed");
     return 0;
 }

@@ -206,11 +206,12 @@ typedef struct {
 } Bass;
 
 /* The chords of a text in order, their basses. False for a text the own-harmony syntax does not read. */
-static bool basses_of(const char *text, const PlanMeter *meter, const SpelledKey *key, Bass *out, size_t capacity, size_t *count) {
+static bool basses_of(const KnowledgeSnapshot *knowledge, const char *text, const PlanMeter *meter, const SpelledKey *key, Bass *out, size_t capacity,
+                      size_t *count) {
     MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
     size_t chord_count = 0;
     MotiveError detail;
-    if (motive_harmony_parse(text, meter, chords, &chord_count, &detail) != MOTIVE_OK) {
+    if (motive_harmony_parse_in(knowledge, text, meter, chords, &chord_count, &detail) != MOTIVE_OK) {
         return false;
     }
     for (size_t i = 0; i < chord_count && *count < capacity; i++) {
@@ -247,11 +248,11 @@ static bool bass_clash(const Bass *a, const Bass *b) {
 }
 
 /* Whether the texts of the 8 bars, in order, have no clash between neighbouring basses. */
-static bool basses_fit(char texts[][GROW_BLUEPRINT_TEXT], const PlanMeter *meter, const SpelledKey *key) {
+static bool basses_fit(const KnowledgeSnapshot *knowledge, char texts[][GROW_BLUEPRINT_TEXT], const PlanMeter *meter, const SpelledKey *key) {
     Bass basses[GEN_BARS * 8];
     size_t count = 0;
     for (size_t bar = 0; bar < GEN_BARS; bar++) {
-        if (texts[bar][0] && !basses_of(texts[bar], meter, key, basses, sizeof basses / sizeof basses[0], &count)) {
+        if (texts[bar][0] && !basses_of(knowledge, texts[bar], meter, key, basses, sizeof basses / sizeof basses[0], &count)) {
             return false;
         }
     }
@@ -277,14 +278,160 @@ static bool alternative_texts(const ThemeHarmonyTemplate *template, const ThemeT
     return template->chord_count == (size_t)idea->units;
 }
 
-static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, const Cells *cells, FillRng *rng, GrowBlueprint *out,
-                              GrowRefusal *refusal) {
+/* Whether the chord is a major (4) or a minor (3) triad in root position: the interval of its third; 0 for another. */
+static int triad_third_in(const Motive *keyed, const MotiveSketchChord *chord) {
+    int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
+    size_t count = motive_sketch_chord_tones(keyed, chord, pcs);
+    if (count != 3 || chord->inversion != 0 || chord->seventh || chord->color || chord->alteration != 0) {
+        return 0;
+    }
+    int third = ((pcs[1] - pcs[0]) % 12 + 12) % 12;
+    int fifth = ((pcs[2] - pcs[0]) % 12 + 12) % 12;
+    return fifth == 7 && (third == 3 || third == 4) ? third : 0;
+}
+
+/* Rewrites the index-th chord of a bar's text with a suffix after its numeral, the numeral in the case of its quality ("I" and "add9" in minor:
+   "iadd9"; "VI@2" in major: "viadd9@2"). */
+static void suffix_chord(char *text, size_t index, int third, const char *suffix) {
+    char out[GROW_BLUEPRINT_TEXT];
+    size_t at = 0;
+    for (size_t k = 0; k < index && text[at]; k++) {
+        at += strcspn(text + at, " ");
+        at += strspn(text + at, " ");
+    }
+    size_t token = strcspn(text + at, " ");
+    size_t numeral = strcspn(text + at, "@ ");
+    int used = snprintf(out, sizeof out, "%.*s", (int)at, text);
+    for (size_t c = 0; c < numeral && used + 1 < (int)sizeof out; c++) {
+        char letter = text[at + c];
+        out[used++] = third == 3 && letter >= 'A' && letter <= 'Z' ? (char)(letter + ('a' - 'A')) : letter;
+    }
+    out[used] = '\0';
+    snprintf(out + used, sizeof out - (size_t)used, "%s%.*s%s", suffix, (int)(token - numeral), text + at + numeral, text + at + token);
+    snprintf(text, GROW_BLUEPRINT_TEXT, "%s", out);
+}
+
+/* The weight of a drawn chord left plain, against its colors' (R-784). */
+#define CHORD_PLAIN_WEIGHT 4
+
+static const char *const COLOR_SUFFIX[BLUEPRINT_CHORD_COUNT] = {"add9", "maj7", "sus4"};
+
+/* What a bar's chord texts are drawn from: the keyed motive that reads their tones, the key, the cells. */
+typedef struct {
+    const GrowRequest *request;
+    Motive keyed;
+    Cells cells;
+} Coloring;
+
+/* Whether chord i of a bar's `count` chords may take the color (R-784): add9 on a major or minor triad in root position other than V; maj7 on a
+   major triad with no figure, I or IV in major, III or VI in minor; sus4 on a V or V7 that fills its bar (one chord, two cells or more). */
+static bool color_fits(const Coloring *coloring, const MotiveSketchChord *chords, size_t count, size_t i, BlueprintChord color) {
+    const MotiveSketchChord *chord = &chords[i];
+    int third = triad_third_in(&coloring->keyed, chord);
+    bool minor = pitch_material_third(coloring->request->key.material) == 3;
+    switch (color) {
+    case BLUEPRINT_CHORD_ADD9:
+        return third != 0 && chord->degree != 5;
+    case BLUEPRINT_CHORD_MAJ7:
+        return third == 4 && (minor ? (chord->degree == 3 || chord->degree == 6) : (chord->degree == 1 || chord->degree == 4));
+    default:
+        return count == 1 && chord->degree == 5 && chord->inversion == 0 && chord->alteration == 0 && !chord->color && !chord->quality_given &&
+               coloring->cells.cells >= 2;
+    }
+}
+
+/* Writes a color on chord i of a bar's text (a suspended fourth rewrites the bar: "Vsus4 V@<second cell>"). */
+static void color_apply(const Coloring *coloring, char *text, const MotiveSketchChord *chords, size_t i, BlueprintChord color) {
+    if (color == BLUEPRINT_CHORD_SUS4) {
+        char at[24];
+        char out[GROW_BLUEPRINT_TEXT];
+        size_t length = strcspn(text, " ");
+        size_t letters = strspn(text, "IVXivx"); /* the numeral without its figure: "V" of "V7" */
+        grow_blueprint_beats_text(coloring->cells.cell, &coloring->request->meter, at, sizeof at);
+        snprintf(out, sizeof out, "%.*ssus4 %.*s@%s", (int)letters, text, (int)length, text, at);
+        snprintf(text, GROW_BLUEPRINT_TEXT, "%s", out);
+        return;
+    }
+    suffix_chord(text, i, triad_third_in(&coloring->keyed, &chords[i]), COLOR_SUFFIX[color]);
+}
+
+/* How many colored chords the bar texts hold. */
+static size_t colored_chords(char texts[][GROW_BLUEPRINT_TEXT]) {
+    size_t colored = 0;
+    for (size_t bar = 0; bar < GEN_BARS; bar++) {
+        for (size_t c = 0; c < BLUEPRINT_CHORD_COUNT; c++) {
+            for (const char *at = texts[bar]; (at = strstr(at, COLOR_SUFFIX[c])) != NULL; at += 4) {
+                colored++;
+            }
+        }
+    }
+    return colored;
+}
+
+/* Colors the chords of the drawn bars (R-784): each chord stays plain (weight 4) or takes one of its eligible colors by the preferences'
+   weights; then, with fewer than two colored chords in the theme, eligible chords take add9, else maj7, else sus4 in bar order until it has two. */
+static void color_chords(const GrowRequest *request, const BlueprintPreferences *preferences, const bool drawn[], const bool restated[],
+                         FillRng *rng, char texts[][GROW_BLUEPRINT_TEXT]) {
+    Coloring coloring;
+    coloring.request = request;
+    motive_init(&coloring.keyed, request->meter);
+    motive_set_key(&coloring.keyed, &request->key, MOTIVE_SKETCH_KEY_GIVEN);
+    if (!cells_of(&request->meter, &coloring.cells)) {
+        return;
+    }
+    bool weighed = preferences->chords[BLUEPRINT_CHORD_ADD9] + preferences->chords[BLUEPRINT_CHORD_MAJ7] + preferences->chords[BLUEPRINT_CHORD_SUS4] > 0;
+    /* Pass 0 draws the colors; pass 1 is the floor over the drawn bars, pass 2 the floor over the bars that restate the motif, when a theme has no
+       two eligible chords of its own (3/4 has no suspended fourth and a V takes no add9). */
+    for (int pass = 0; pass < 3; pass++) {
+        for (size_t bar = 0; bar < GEN_BARS; bar++) {
+            MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
+            size_t count = 0;
+            MotiveError detail;
+            if (!(pass == 2 ? restated[bar] : drawn[bar]) || !texts[bar][0] || (pass == 0 && !weighed) || (pass > 0 && colored_chords(texts) >= 2) ||
+                motive_harmony_parse_in(request->knowledge, texts[bar], &request->meter, chords, &count, &detail) != MOTIVE_OK) {
+                continue;
+            }
+            for (size_t i = 0; i < count && (pass == 0 || colored_chords(texts) < 2); i++) {
+                if (pass == 0) {
+                    BlueprintChord kinds[BLUEPRINT_CHORD_COUNT];
+                    unsigned weights[BLUEPRINT_CHORD_COUNT + 1];
+                    size_t eligible = 0;
+                    for (int c = 0; c < BLUEPRINT_CHORD_COUNT; c++) {
+                        if (preferences->chords[c] > 0 && color_fits(&coloring, chords, count, i, (BlueprintChord)c)) {
+                            kinds[eligible] = (BlueprintChord)c;
+                            weights[eligible++] = preferences->chords[c];
+                        }
+                    }
+                    weights[eligible] = CHORD_PLAIN_WEIGHT;
+                    size_t pick = eligible > 0 ? composer_draw_weighted(rng, weights, eligible + 1) : 0;
+                    if (pick < eligible) {
+                        color_apply(&coloring, texts[bar], chords, i, kinds[pick]);
+                    }
+                } else {
+                    for (int c = 0; c < BLUEPRINT_CHORD_COUNT; c++) {
+                        if (color_fits(&coloring, chords, count, i, (BlueprintChord)c)) {
+                            color_apply(&coloring, texts[bar], chords, i, (BlueprintChord)c);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, const Cells *cells, const BlueprintPreferences *preferences,
+                              FillRng *rng, GrowBlueprint *out, GrowRefusal *refusal) {
     char basic[4][GROW_BLUEPRINT_TEXT];
     size_t basic_bars = layout->bars[0] < 4 ? layout->bars[0] : 4;
     basic_texts(request, cells, basic_bars, basic);
     for (size_t attempt = 0; attempt < GEN_ATTEMPTS; attempt++) {
         char texts[GEN_BARS][GROW_BLUEPRINT_TEXT];
+        bool drawn_bar[GEN_BARS]; /* a bar of an idea that draws its own chords: not the motif's, not a restatement (R-784) */
+        bool restated_bar[GEN_BARS]; /* a bar of an idea after the first that restates the motif */
         memset(texts, 0, sizeof texts);
+        memset(drawn_bar, 0, sizeof drawn_bar);
+        memset(restated_bar, 0, sizeof restated_bar);
         for (size_t bar = 0; bar < basic_bars; bar++) {
             snprintf(texts[bar], GROW_BLUEPRINT_TEXT, "%s", basic[bar]);
         }
@@ -307,9 +454,12 @@ static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, 
             for (size_t unit = 0; unit < (size_t)idea->units; unit++) {
                 const char *text = expect->harmony[pick].restate ? basic[unit < basic_bars ? unit : 0] : drawn[pick][unit];
                 snprintf(texts[layout->first[i] + unit], GROW_BLUEPRINT_TEXT, "%s", text);
+                drawn_bar[layout->first[i] + unit] = !is_basic_slot(idea) && !expect->harmony[pick].restate;
+                restated_bar[layout->first[i] + unit] = !drawn_bar[layout->first[i] + unit];
             }
         }
-        if (basses_fit(texts, &request->meter, &request->key)) {
+        if (basses_fit(request->knowledge, texts, &request->meter, &request->key)) {
+            color_chords(request, preferences, drawn_bar, restated_bar, rng, texts);
             for (size_t bar = 0; bar < GEN_BARS; bar++) {
                 snprintf(out->bars[bar].chords, GROW_BLUEPRINT_TEXT, "%s", texts[bar]);
             }
@@ -325,7 +475,33 @@ static GrowResult draw_chords(const GrowRequest *request, const Layout *layout, 
 typedef struct {
     bool known;
     bool ends_half;
+    bool has_line; /* the bar's rhythm is known (a motif bar or a drawn cell), in `line` */
+    GrowBlueprintLine line;
 } BarInfo;
+
+/* The same rhythm as the bar before is drawn again, up to this many times, then kept (R-783). */
+#define CELL_TRIES 8
+
+/* Whether every note of a line is an eighth. */
+static bool all_eighths(const GrowBlueprintLine *line) {
+    for (size_t i = 0; i < line->count; i++) {
+        if (line->notes[i].duration.num != 1 || line->notes[i].duration.den != 8) {
+            return false;
+        }
+    }
+    return line->count > 0;
+}
+
+/* Whether a cell as the bar after `before` repeats its rhythm, or follows a bar of eighths with a bar of eighths (R-783). */
+static bool neighbours_clash(const BarInfo *before, const PlanNote *notes, size_t count) {
+    GrowBlueprintLine line;
+    if (!before || !before->has_line || count > GROW_BLUEPRINT_NOTES) {
+        return false;
+    }
+    memcpy(line.notes, notes, count * sizeof(PlanNote));
+    line.count = count;
+    return grow_blueprint_lines_equal(&line, &before->line) || (all_eighths(&before->line) && all_eighths(&line));
+}
 
 static bool is_half(Rational duration) {
     return duration.num == 1 && duration.den == 2;
@@ -345,6 +521,10 @@ static void motive_info(const GrowRequest *request, const Cells *cells, BarInfo 
                 info[bar].known = true;
                 info[bar].ends_half = is_half(motive->notes[i].duration);
             }
+        }
+        if (info[bar].known) {
+            grow_blueprint_motive_bar(motive, bar, cells->bar, &info[bar].line);
+            info[bar].has_line = info[bar].line.count > 0;
         }
     }
 }
@@ -372,7 +552,8 @@ static int blueprint_job_of(unsigned theme_job) {
            : theme_job == THEME_JOB_LONG ? BLUEPRINT_JOB_LONG
            : theme_job == THEME_JOB_SYNCOPATED ? BLUEPRINT_JOB_SYNCOPATED
            : theme_job == THEME_JOB_VARIANT ? BLUEPRINT_JOB_VARIANT
-                                            : BLUEPRINT_JOB_CONTRAST;
+           : theme_job == THEME_JOB_FRAGMENT ? BLUEPRINT_JOB_FRAGMENT
+                                             : BLUEPRINT_JOB_CONTRAST;
 }
 
 static BlueprintFunction function_of(const ThemeTypeIdea *idea) {
@@ -406,6 +587,10 @@ static const PatternEntry *whole_note_cell(const GrowRequest *request, PlanNote 
 static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout, const Cells *cells, const BlueprintPreferences *preferences,
                                FillRng *rng, GrowBlueprint *out, GrowRefusal *refusal) {
     BarInfo info[GEN_BARS];
+    GrowBlueprintLine segment;
+    Rational cell_length;
+    /* The fragment job needs a segment in the motif's first bar (R-782): its notes before the end of the first harmony cell, none crossing it. */
+    size_t fragment_fits = grow_blueprint_fragment_of(&request->meter, request->motive, &segment, &cell_length);
     memset(info, 0, sizeof info);
     motive_info(request, cells, info, layout->bars[0]);
     for (size_t i = 1; i < layout->type->idea_count; i++) {
@@ -436,23 +621,23 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
             snprintf(path, sizeof path, "/blueprint/bars/%zu/job", bar);
             if (bits == THEME_JOB_LIQUIDATION) {
                 this->job = GROW_JOB_LIQUIDATION;
-                info[bar] = bar > 0 ? info[bar - 1] : (BarInfo){false, false};
+                info[bar] = bar > 0 ? info[bar - 1] : (BarInfo){false, false, false, {0}};
                 continue;
             }
             unsigned chosen = 0;
             if (bits == THEME_JOB_CADENCE) {
                 chosen = THEME_JOB_CADENCE;
             } else {
-                unsigned jobs[5];
-                unsigned weights[5];
+                unsigned jobs[6];
+                unsigned weights[6];
                 size_t candidates = 0;
-                for (unsigned bit = THEME_JOB_VARIANT; bit <= THEME_JOB_SYNCOPATED; bit <<= 1) {
-                    if ((bits & bit) == 0) {
+                for (unsigned bit = THEME_JOB_VARIANT; bit <= THEME_JOB_FRAGMENT; bit <<= 1) {
+                    if ((bits & bit) == 0 || bit == THEME_JOB_LIQUIDATION || bit == THEME_JOB_CADENCE) {
                         continue;
                     }
                     unsigned weight = preferences->jobs[function][blueprint_job_of(bit)];
-                    bool cell_job = bit != THEME_JOB_VARIANT && bit != THEME_JOB_CONTRAST;
-                    if (weight == 0 || (cell_job && !composer_rhythm_draw_cell(request->knowledge, &request->meter, pattern_job_of(bit), before_half,
+                    bool cell_job = bit != THEME_JOB_VARIANT && bit != THEME_JOB_CONTRAST && bit != THEME_JOB_FRAGMENT;
+                    if (weight == 0 || (bit == THEME_JOB_FRAGMENT && fragment_fits == 0) || (cell_job && !composer_rhythm_draw_cell(request->knowledge, &request->meter, pattern_job_of(bit), before_half,
                                                                   preferences->sounds[BLUEPRINT_SOUND_LONG_WEAK], false, rng, cell_notes, &cell_count))) {
                         continue;
                     }
@@ -463,12 +648,12 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
                    preferred; the two are kept only when no cell job has weight. */
                 size_t cell_jobs = 0;
                 for (size_t k = 0; before_half && k < candidates; k++) {
-                    cell_jobs += jobs[k] != THEME_JOB_VARIANT && jobs[k] != THEME_JOB_CONTRAST;
+                    cell_jobs += jobs[k] != THEME_JOB_VARIANT && jobs[k] != THEME_JOB_CONTRAST && jobs[k] != THEME_JOB_FRAGMENT;
                 }
                 if (before_half && cell_jobs > 0 && cell_jobs < candidates) {
                     size_t kept = 0;
                     for (size_t k = 0; k < candidates; k++) {
-                        if (jobs[k] != THEME_JOB_VARIANT && jobs[k] != THEME_JOB_CONTRAST) {
+                        if (jobs[k] != THEME_JOB_VARIANT && jobs[k] != THEME_JOB_CONTRAST && jobs[k] != THEME_JOB_FRAGMENT) {
                             jobs[kept] = jobs[k];
                             weights[kept++] = weights[k];
                         }
@@ -482,17 +667,24 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
                     chosen = bits & (~bits + 1u); /* the unit's first listed job: the lowest bit */
                 }
             }
-            if (chosen == THEME_JOB_VARIANT || chosen == THEME_JOB_CONTRAST) {
-                this->job = chosen == THEME_JOB_VARIANT ? GROW_JOB_VARIANT : GROW_JOB_CONTRAST;
-                info[bar] = (BarInfo){false, false};
+            if (chosen == THEME_JOB_VARIANT || chosen == THEME_JOB_CONTRAST || chosen == THEME_JOB_FRAGMENT) {
+                this->job = chosen == THEME_JOB_VARIANT ? GROW_JOB_VARIANT : chosen == THEME_JOB_FRAGMENT ? GROW_JOB_FRAGMENT : GROW_JOB_CONTRAST;
+                info[bar] = (BarInfo){false, false, false, {0}};
             } else if (chosen == THEME_JOB_MOTIF || chosen == THEME_JOB_LIQUIDATION) {
                 this->job = chosen == THEME_JOB_MOTIF ? GROW_JOB_MOTIF : GROW_JOB_LIQUIDATION;
-                info[bar] = (BarInfo){false, false};
+                info[bar] = (BarInfo){false, false, false, {0}};
             } else {
                 bool whole = chosen == THEME_JOB_CADENCE && request->final_whole && bar == GEN_BARS - 1;
-                const PatternEntry *cell = whole ? whole_note_cell(request, cell_notes, &cell_count, rng)
-                                                  : composer_rhythm_draw_cell(request->knowledge, &request->meter, pattern_job_of(chosen), before_half,
-                                                                     preferences->sounds[BLUEPRINT_SOUND_LONG_WEAK], true, rng, cell_notes, &cell_count);
+                const PatternEntry *cell = NULL;
+                for (int attempt = 0; attempt < CELL_TRIES; attempt++) {
+                    cell = whole ? whole_note_cell(request, cell_notes, &cell_count, rng)
+                                 : composer_rhythm_draw_cell(request->knowledge, &request->meter, pattern_job_of(chosen), before_half,
+                                                             preferences->sounds[BLUEPRINT_SOUND_LONG_WEAK], true, rng, cell_notes, &cell_count);
+                    /* The same job again when the cell repeats the bar before, or follows a bar of eighths with eighths (R-783). */
+                    if (!cell || whole || !neighbours_clash(before, cell_notes, cell_count)) {
+                        break;
+                    }
+                }
                 if (!cell) {
                     char meter[16];
                     snprintf(meter, sizeof meter, "%d/%d", request->meter.beats_per_bar, request->meter.beat_unit);
@@ -502,6 +694,9 @@ static GrowResult draw_rhythms(const GrowRequest *request, const Layout *layout,
                 this->job_entry = cell;
                 info[bar].known = true;
                 info[bar].ends_half = is_half(cell_notes[cell_count - 1].duration);
+                memcpy(info[bar].line.notes, cell_notes, cell_count * sizeof(PlanNote));
+                info[bar].line.count = cell_count;
+                info[bar].has_line = true;
             }
         }
     }
@@ -525,7 +720,7 @@ GrowResult grow_blueprint_generate(const GrowRequest *request, const BlueprintPr
         return refuse(refusal, GROW_ERR_BAD_REQUEST, "/development", "a blueprint is written for an 8-bar sentence or period in 4/4, 3/4 or 6/8");
     }
     out->bar_count = GEN_BARS;
-    GrowResult chords = draw_chords(request, &layout, &cells, rng, out, refusal);
+    GrowResult chords = draw_chords(request, &layout, &cells, preferences, rng, out, refusal);
     if (chords != GROW_OK) {
         return chords;
     }
@@ -535,6 +730,9 @@ GrowResult grow_blueprint_generate(const GrowRequest *request, const BlueprintPr
 /* --------------------------------------------------------------------------------------------- the climax and the sounds */
 
 #define CLIMAX_ABOVE_MOTIF 8
+#define CLIMAX_ABOVE_MOTIF_LEAST 3 /* the least a climax stands above the motif's highest note when the search comes down from the cap */
+#define CLIMAX_SPAN_TENTH 16       /* the climax at most a tenth above the motif's lowest note (R-775), or an eleventh when no tone is within a tenth */
+#define CLIMAX_SPAN_ELEVENTH 17
 #define SOUND_NONE_WEIGHT 2
 
 /* A bar's chords as the own-harmony syntax parsed them, and the tones of one. */
@@ -546,7 +744,7 @@ typedef struct {
 static size_t read_chords(const Reading *reading, const char *text, MotiveSketchChord *out) {
     size_t count = 0;
     MotiveError detail;
-    if (motive_harmony_parse(text, &reading->request->meter, out, &count, &detail) != MOTIVE_OK) {
+    if (motive_harmony_parse_in(reading->request->knowledge, text, &reading->request->meter, out, &count, &detail) != MOTIVE_OK) {
         return 0;
     }
     return count;
@@ -594,6 +792,7 @@ typedef struct {
     Rational beat; /* a beat of the meter */
     Cells cells;
     bool taken[GEN_BARS];
+    unsigned kind[GEN_BARS]; /* the sound a bar took (THEME_SOUND_*), 0 for none */
     bool once[BLUEPRINT_SOUND_COUNT];
 } Marks;
 
@@ -649,27 +848,12 @@ static size_t tones_of(Marks *marks, const MotiveSketchChord *chord, int pcs[MOT
 
 /* Whether the chord is a major (4) or a minor (3) triad: the interval of its third; 0 for another. */
 static int triad_third(Marks *marks, const MotiveSketchChord *chord) {
-    int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
-    size_t count = tones_of(marks, chord, pcs);
-    if (count != 3 || chord->inversion != 0 || chord->seventh || chord->color || chord->alteration != 0) {
-        return 0;
-    }
-    int third = ((pcs[1] - pcs[0]) % 12 + 12) % 12;
-    int fifth = ((pcs[2] - pcs[0]) % 12 + 12) % 12;
-    return fifth == 7 && (third == 3 || third == 4) ? third : 0;
+    return triad_third_in(&marks->keyed, chord);
 }
 
 /* Rewrites the first chord of the bar's text with a suffix, the numeral in the case of its quality ("I" and "add9" in minor: "iadd9"). */
 static void suffix_first_chord(char *text, int third, const char *suffix) {
-    char rest[GROW_BLUEPRINT_TEXT - 24];
-    size_t length = strcspn(text, " ");
-    char numeral[16];
-    snprintf(numeral, sizeof numeral, "%.*s", (int)(length < 15 ? length : 15), text);
-    snprintf(rest, sizeof rest, "%s", text + length);
-    for (char *c = numeral; third == 3 && *c; c++) {
-        *c = (char)((*c >= 'A' && *c <= 'Z') ? *c + ('a' - 'A') : *c);
-    }
-    snprintf(text, GROW_BLUEPRINT_TEXT, "%s%s%s", numeral, suffix, rest);
+    suffix_chord(text, 0, third, suffix);
 }
 
 /* The step above a pitch class in the key's natural scale, in semitones. */
@@ -696,6 +880,16 @@ static int target_of(const Marks *marks, size_t bar) {
     }
     size_t last = marks->out->bar_count - 1;
     return marks->mean + (top - marks->mean) * (int)(last - bar) / (int)(last - climax + 1) * 7 / 10;
+}
+
+/* Whether a pitch is one of the tones (pitch classes pcs[0] to pcs[members - 1]) of a chord. */
+static bool is_chord_tone(int midi, const int *pcs, size_t members) {
+    for (size_t m = 0; m < members; m++) {
+        if (util_pitch_class(midi) == (pcs[m] % 12 + 12) % 12) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /* The pitch of the chord tone nearest the mean pitch (placed by the octave rule, with `above` semitones of room under the top), the chord's pcs given. */
@@ -726,16 +920,44 @@ static bool sound_appoggiatura(Marks *marks, size_t bar) {
         return false;
     }
     size_t members = tones_of(marks, &chords[sounding(chords, count, line->notes[0].offset)], pcs);
-    int pc = 0;
-    int tone = nearest_tone(marks, target_of(marks, bar), pcs, members, 3, &pc);
-    int step = step_above(marks, pc);
-    if (tone < 0 || tone + step > marks->high) {
+    /* The first note is a dissonance: the nearest chord tone whose step above is no tone of the chord (over V7 the step above the
+       seventh is the root), else none. */
+    int rest[MOTIVE_SKETCH_CHORD_TONES_MAX];
+    size_t left = members;
+    memcpy(rest, pcs, members * sizeof(int));
+    int tone = -1;
+    int step = 0;
+    while (left > 0) {
+        int pc = 0;
+        tone = nearest_tone(marks, target_of(marks, bar), rest, left, 3, &pc);
+        if (tone < 0) {
+            break;
+        }
+        step = step_above(marks, pc);
+        if (tone + step <= marks->high && !is_chord_tone(tone + step, pcs, members)) {
+            break;
+        }
+        tone = -1;
+        for (size_t i = 0; i < left; i++) {
+            if (rest[i] == pc) {
+                rest[i] = rest[--left];
+                break;
+            }
+        }
+    }
+    if (tone < 0) {
         return false;
     }
     add_anchor(this, line->notes[0].offset, tone + step);
     add_anchor(this, line->notes[1].offset, tone);
     add_event(this, line->notes[0].offset, PLAN_EVENT_APPOGGIATURA);
     return true;
+}
+
+/* Whether the first chord of a bar's text already carries a color suffix (a drawn color chord, R-784). */
+static bool first_chord_has(const char *text, const char *suffix) {
+    const char *found = strstr(text, suffix);
+    return found && (size_t)(found - text) < strcspn(text, " ");
 }
 
 /* A ninth on the downbeat over a major or minor triad in root position held a beat or more: the chord gains add9, the first note the ninth, the second the root. */
@@ -751,9 +973,11 @@ static bool sound_ninth(Marks *marks, size_t bar) {
     if (is_climax(marks, bar, line->notes[0].offset) || is_climax(marks, bar, line->notes[1].offset)) {
         return false;
     }
+    /* A chord that is add9 already keeps its text: the sound does not add the suffix again. */
+    bool had = first_chord_has(this->chords, "add9");
     int third = triad_third(marks, &chords[0]);
     int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
-    if (third == 0 || tones_of(marks, &chords[0], pcs) < 1) {
+    if ((third == 0 && !had) || tones_of(marks, &chords[0], pcs) < 1) {
         return false;
     }
     int root = place_pc(pcs[0], target_of(marks, bar), marks->low, marks->high - 2);
@@ -763,7 +987,9 @@ static bool sound_ninth(Marks *marks, size_t bar) {
     add_anchor(this, line->notes[0].offset, root + 2);
     add_event(this, line->notes[0].offset, PLAN_EVENT_APPOGGIATURA);
     add_anchor(this, line->notes[1].offset, root);
-    suffix_first_chord(this->chords, third, "add9");
+    if (!had) {
+        suffix_first_chord(this->chords, third, "add9");
+    }
     return true;
 }
 
@@ -778,7 +1004,8 @@ static bool sound_major_seventh(Marks *marks, size_t bar) {
         return false;
     }
     int degree = chords[0].degree;
-    int third = triad_third(marks, &chords[0]);
+    bool had = first_chord_has(this->chords, "maj7"); /* a maj7 drawn already: no second suffix */
+    int third = had ? 4 : triad_third(marks, &chords[0]);
     bool fits = minor ? (degree == 3 || degree == 6) : (degree == 1 || degree == 4);
     int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
     if (!fits || third != 4 || tones_of(marks, &chords[0], pcs) < 1) {
@@ -789,7 +1016,9 @@ static bool sound_major_seventh(Marks *marks, size_t bar) {
         return false;
     }
     add_anchor(this, marks->drawn->rhythm[bar].notes[note].offset, seventh);
-    suffix_first_chord(this->chords, third, "maj7");
+    if (!had) {
+        suffix_first_chord(this->chords, third, "maj7");
+    }
     return true;
 }
 
@@ -799,7 +1028,8 @@ static bool sound_sus4(Marks *marks, size_t bar) {
     const GrowBlueprintLine *line = &marks->drawn->rhythm[bar];
     MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
     size_t count = read_chords(&(Reading){&marks->keyed, marks->request}, this->chords, chords);
-    if (count != 1 || chords[0].degree != 5 || chords[0].inversion != 0 || chords[0].alteration != 0 || marks->cells.cells < 2 ||
+    bool had = strstr(this->chords, "sus4") != NULL; /* a suspended fourth drawn already ("Vsus4 V@2"): no second rewrite */
+    if (count != (had ? 2u : 1u) || chords[0].degree != 5 || chords[0].inversion != 0 || chords[0].alteration != 0 || marks->cells.cells < 2 ||
         !marks->drawn->known[bar] || !room(this, 2, 0) || note_at_offset(marks, bar, (Rational){0, 1}) < 0) {
         return false;
     }
@@ -821,7 +1051,9 @@ static bool sound_sus4(Marks *marks, size_t bar) {
     size_t length = strcspn(this->chords, " ");
     size_t letters = strspn(this->chords, "IVXivx"); /* the numeral without its figure: "V" of "V7" */
     snprintf(text, sizeof text, "%.*ssus4 %.*s@%s", (int)letters, this->chords, (int)length, this->chords, at);
-    snprintf(this->chords, GROW_BLUEPRINT_TEXT, "%s", text);
+    if (!had) {
+        snprintf(this->chords, GROW_BLUEPRINT_TEXT, "%s", text);
+    }
     add_anchor(this, (Rational){0, 1}, tonic);
     add_anchor(this, line->notes[next].offset, leading);
     return true;
@@ -873,6 +1105,73 @@ static BlueprintSound sound_index(unsigned kind) {
                                                : BLUEPRINT_SOUND_LEADING_TONE;
 }
 
+/* A pitch moved by diatonic steps of the key (up for a positive count, down for a negative one). */
+static int scale_move(const Marks *marks, int pitch, int steps) {
+    int direction = steps > 0 ? 1 : -1;
+    for (int left = steps * direction; left > 0; left--) {
+        do {
+            pitch += direction;
+        } while (!pitch_material_contains(marks->request->key.material, ((pitch - tonic_pc(marks->request)) % 12 + 12) % 12));
+    }
+    return pitch;
+}
+
+/*
+ * The anchors of each fragment bar (R-782): the segment's motif pitches in two statements, the first moved by one pair's first step count, the
+ * second by its second (+1 and +2, else +2 and +3, else -1 and -2). A pair fits when each statement's first note is a tone of the chord sounding
+ * there and every anchor lies in [low, high]; the first that fits is written, none: no anchor. The bar is taken for the sounds.
+ */
+static void place_fragments(Marks *marks) {
+    static const int PAIRS[3][2] = {{1, 2}, {2, 3}, {-1, -2}};
+    GrowBlueprintLine segment;
+    Rational cell;
+    size_t count = grow_blueprint_fragment_of(&marks->request->meter, marks->request->motive, &segment, &cell);
+    for (size_t bar = 0; bar < marks->out->bar_count; bar++) {
+        GrowBlueprintBar *this = &marks->out->bars[bar];
+        MotiveSketchChord chords[MOTIVE_MAX_CHORDS];
+        if (this->job != GROW_JOB_FRAGMENT) {
+            continue;
+        }
+        marks->taken[bar] = true;
+        size_t chord_count = count > 0 ? read_chords(&(Reading){&marks->keyed, marks->request}, this->chords, chords) : 0;
+        if (chord_count == 0 || !room(this, 2 * count, 0)) {
+            continue;
+        }
+        for (size_t p = 0; p < 3; p++) {
+            int pitches[2][GROW_BLUEPRINT_ANCHORS];
+            Rational offsets[2][GROW_BLUEPRINT_ANCHORS];
+            bool fits = true;
+            for (size_t statement = 0; fits && statement < 2; statement++) {
+                for (size_t i = 0; fits && i < count; i++) {
+                    offsets[statement][i] = segment.notes[i].offset;
+                    pitches[statement][i] = scale_move(marks, segment.notes[i].midi, PAIRS[p][statement]);
+                    fits = (statement == 0 || rational_add(segment.notes[i].offset, cell, &offsets[statement][i]) == RATIONAL_OK) &&
+                           pitches[statement][i] >= marks->low && pitches[statement][i] <= marks->high &&
+                           !is_climax(marks, bar, offsets[statement][i]);
+                }
+                if (fits) {
+                    int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
+                    size_t members = tones_of(marks, &chords[sounding(chords, chord_count, offsets[statement][0])], pcs);
+                    fits = is_chord_tone(pitches[statement][0], pcs, members);
+                }
+            }
+            for (size_t statement = 0; fits && statement < 2; statement++) {
+                for (size_t i = 0; i < count; i++) {
+                    add_anchor(this, offsets[statement][i], pitches[statement][i]);
+                }
+            }
+            if (fits) {
+                break;
+            }
+        }
+    }
+}
+
+/* Whether a theme may have the sound more than once: the ninth and the appoggiatura repeat (R-784), the others sound once. */
+static bool repeatable(unsigned kind) {
+    return kind == THEME_SOUND_APPOGGIATURA || kind == THEME_SOUND_NINTH_DOWNBEAT;
+}
+
 /* The sounds of the K8 places in bar order, the basic-slot ideas left out. */
 static void place_sounds(Marks *marks, FillRng *rng) {
     for (size_t i = 1; i < marks->layout->type->idea_count; i++) {
@@ -883,12 +1182,23 @@ static void place_sounds(Marks *marks, FillRng *rng) {
         for (size_t unit = 0; unit < (size_t)idea->units; unit++) {
             size_t bar = marks->layout->first[i] + unit;
             unsigned allowed = idea->expect.sounds[unit];
+            /* A variant bar follows its source's sound (R-784): the source bar's kind, when a bar may repeat it and the unit allows it, tried first. */
+            size_t source = SIZE_MAX;
+            if (strncmp(marks->drawn->source[bar], "variant:", 8) == 0) {
+                source = (size_t)strtoul(marks->drawn->source[bar] + 8, NULL, 10);
+            }
+            unsigned followed = source < GEN_BARS ? marks->kind[source] : 0;
+            if (!marks->taken[bar] && followed != 0 && repeatable(followed) && (allowed & followed) != 0 && sound_realize(marks, followed, bar)) {
+                marks->kind[bar] = followed;
+                marks->taken[bar] = true;
+                continue;
+            }
             unsigned kinds[5];
             unsigned weights[6];
             size_t count = 0;
             for (unsigned bit = THEME_SOUND_NINTH_DOWNBEAT; bit <= THEME_SOUND_LEADING_TONE; bit <<= 1) {
                 BlueprintSound index = sound_index(bit);
-                bool repeats = bit == THEME_SOUND_APPOGGIATURA;
+                bool repeats = repeatable(bit);
                 if ((allowed & bit) == 0 || (!repeats && marks->once[index]) || marks->preferences->sounds[index] == 0) {
                     continue;
                 }
@@ -902,6 +1212,7 @@ static void place_sounds(Marks *marks, FillRng *rng) {
             size_t pick = composer_draw_weighted(rng, weights, count + 1);
             if (pick < count && sound_realize(marks, kinds[pick], bar)) {
                 marks->once[sound_index(kinds[pick])] = true;
+                marks->kind[bar] = kinds[pick];
                 marks->taken[bar] = true;
             }
         }
@@ -986,10 +1297,20 @@ GrowResult grow_blueprint_generate_marks(const GrowRequest *request, const Bluep
             int pcs[MOTIVE_SKETCH_CHORD_TONES_MAX];
             size_t members = tones_of(marks, &chords[sounding(chords, chord_count, at)], pcs);
             int climax = -1;
-            for (int midi = highest + CLIMAX_ABOVE_MOTIF; climax < 0 && midi <= *melody_high; midi++) {
-                for (size_t m = 0; m < members; m++) {
-                    climax = util_pitch_class(midi) == (pcs[m] % 12 + 12) % 12 ? midi : climax;
+            /* R-781 (1): inside a tenth of the motif's lowest note when a chord tone allows, then an eleventh: the lowest tone a sixth or more
+               above the motif's top, else the highest tone down to a third above it. Only then the old search up to the melody's top. */
+            const int caps[2] = {lowest + CLIMAX_SPAN_TENTH, lowest + CLIMAX_SPAN_ELEVENTH};
+            for (int c = 0; c < 2 && climax < 0; c++) {
+                int cap = caps[c] < *melody_high ? caps[c] : *melody_high;
+                for (int midi = highest + CLIMAX_ABOVE_MOTIF; climax < 0 && midi <= cap; midi++) {
+                    climax = is_chord_tone(midi, pcs, members) ? midi : climax;
                 }
+                for (int midi = cap; climax < 0 && midi >= highest + CLIMAX_ABOVE_MOTIF_LEAST; midi--) {
+                    climax = is_chord_tone(midi, pcs, members) ? midi : climax;
+                }
+            }
+            for (int midi = highest + CLIMAX_ABOVE_MOTIF; climax < 0 && midi <= *melody_high; midi++) {
+                climax = is_chord_tone(midi, pcs, members) ? midi : climax;
             }
             if (climax < 0) {
                 result = refuse(refusal, GROW_ERR_STUCK, "/blueprint/climax", "no chord tone of bar %zu lies %d to %d semitones above the motif",
@@ -1005,6 +1326,7 @@ GrowResult grow_blueprint_generate_marks(const GrowRequest *request, const Bluep
                 *melody_low = climax - span;
                 marks->high = climax - 1;
                 marks->low = *melody_low;
+                place_fragments(marks);
                 place_sounds(marks, rng);
             }
         }
@@ -1036,6 +1358,19 @@ static char *rhythm_text_of(const GrowBlueprintLine *line, const PlanMeter *mete
         rational_add(note->onset, note->duration, &motive.length);
     }
     return motive_to_rhythm_text(&motive);
+}
+
+cJSON *grow_blueprint_write_sources(const char source[][GROW_BLUEPRINT_SOURCE], size_t bars) {
+    cJSON *array = cJSON_CreateArray();
+    for (size_t bar = 0; array && bar < bars; bar++) {
+        cJSON *item = cJSON_CreateString(source[bar]);
+        if (!item || !cJSON_AddItemToArray(array, item)) {
+            cJSON_Delete(item);
+            cJSON_Delete(array);
+            return NULL;
+        }
+    }
+    return array;
 }
 
 cJSON *grow_blueprint_write(const GrowBlueprint *blueprint, const GrowBlueprintLine rhythm[], const bool known[], const SectionPairing *pairing,
