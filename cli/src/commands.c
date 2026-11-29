@@ -9,6 +9,7 @@
 #include "show.h"
 #include "status.h"
 #include "analyze.h"
+#include "extract.h"
 #include "corpus.h"
 #include "counterpoint.h"
 #include "critique.h"
@@ -34,6 +35,7 @@
 #include "flags.h"
 
 
+static const char *const FLAGS_EXTRACT[] = {"--bars", "--keep", "--layer", "--name", "--part", "--staff", NULL};
 static const char *const FLAGS_ANALYZE[] = {"--input-format", "--layers", "--measures", "--meter", "--model-plan", "--pickup", "--title", "--value-scale", "--view", NULL};
 static const char *const FLAGS_CORPUS[] = {"--out", "--resume", NULL};
 static const char *const FLAGS_STYLE_PROFILE[] = {"--name", "--out", NULL};
@@ -641,6 +643,22 @@ const CliCommand CLI_COMMANDS[] = {
     "  ursatz analyze song.mid\n"
     "  ursatz analyze song.mid --view reading --measures 1-4",
      FLAGS_ANALYZE, 1, 1, run_analyze},
+    {"extract",
+    "extract <input> --part <n> [--staff <n>] --bars <first>-<last> --name <name> [--layer <bass|chords|arpeggio|pad>] [--keep]",
+     "Extract an accompaniment pattern from a passage of a MIDI or MusicXML file",
+    "Reads the accompaniment figure of one part of a MIDI or MusicXML file in a range of bars and prints it as a K11 accompaniment entry, user.pattern.<name>, whose steps name chord roles (docs/extract.md): the figure the Composer writes under a theme as accompaniment.pattern.\n"
+    "\n"
+    "Notes on options:\n"
+    "  --part is the stream to read from 0 (a MIDI track and channel, a MusicXML part); --staff the staff of it as the file numbers them from 1 (default: every staff); --bars the bars to read, as 2-5, from bar 1. --name is lowercase letters, digits and hyphens.\n"
+    "  --layer is bass, chords, arpeggio or pad (default: bass for a low part, arpeggio on an eighth grid, else chords). --keep also adds the entry to the data folder (ursatz --data <dir> extract ... --keep), as ursatz apply sends knowledge.add; the entry is then found by ursatz knowledge show.\n"
+    "  Rows are written for 2/4, 3/4, 4/4 and 6/8 (12/8 as two 6/8 halves).\n"
+    "\n"
+    "Exit status: 0 success; 1 usage, an input that cannot be read, bars or a part the file does not have, a meter the rows do not cover; 2 the data folder cannot be opened (--keep) or any other failure.\n"
+    "\n"
+    "Example:\n"
+    "  ursatz extract nocturne.musicxml --part 0 --staff 1 --bars 2-5 --name field-left-hand\n"
+    "  ursatz --data ~/ursatz-data extract bass.mid --part 1 --bars 1-4 --name mega-bass --layer bass --keep",
+     FLAGS_EXTRACT, 1, 1, run_extract},
     {"corpus",
     "corpus <dir> [--out <dir>] [--resume]",
      "Analyze every piece of a folder into a corpus of analysis documents",

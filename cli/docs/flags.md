@@ -14,7 +14,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--at <L>[:<bar>]` | where the --given-* before it goes: a section letter and the bar of it the material starts in | `plan` |
 | `--axis <pitch>` | invert: the pitch to mirror around, D4 or a MIDI number | `develop` |
 | `--backup <dir>` | migrate: where the copy of the whole folder goes before the migration (default: beside it, named <folder>-backup-<time>) | `migrate` |
-| `--bars <n>` | the length in bars | `progression`, `grow`, `plan`, `listen` |
+| `--bars <n>` | the length in bars; extract: the bars to read, as <first>-<last> from 1 | `progression`, `grow`, `plan`, `listen`, `extract` |
 | `--base <n>` | the version of the item a command is made against (default: its current version); a newer one refuses the command | `regenerate`, `compose`, `explore`, `restore` |
 | `--basic <file>` | the basic motive the family of forms comes from; remoteness is measured from it | `variants`, `recognize` |
 | `--basic-format <format>` | the format of the basic motive's file, as --input-format | `variants`, `recognize` |
@@ -64,11 +64,13 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--input-format <format>` | the format of the input: auto, midi, musicxml, notes, degrees, rhythm, contour or json | `motive`, `develop`, `variants`, `recognize`, `analyze` |
 | `--interval <n>` | interval: the 1-based interval to change, every one by default | `develop` |
 | `--into <form>` | the theme to grow: sentence, period or hybrid | `grow`, `listen` |
+| `--keep` | extract: add the extracted pattern to the data folder as hers (knowledge.add) | `extract` |
 | `--keep-contour` | interval: keep the contour of the motive | `develop` |
 | `--keep-rhythm` | liquidate: keep the rhythm of the motive | `develop` |
 | `--key <key>` | the key, for example 'D minor' | `progression`, `motive`, `develop`, `variants`, `recognize`, `random-motive`, `counterpoint`, `grow`, `plan` |
 | `--kind <kind>` | knowledge find: only the entries of this kind (material, vocabulary, schema, pattern, ...) | `knowledge` |
 | `--lane <lane>` | harmony, bass, melody or inner (and all, where it is the default) | `piece`, `lock`, `regenerate`, `variations` |
+| `--layer <layer>` | extract: the pattern's layer, bass, chords, arpeggio or pad (default: guessed from the notes) | `extract` |
 | `--layers <dir>` | write the layers of the result into this folder: the realization, the reading and, for a composed piece, the plan | `theme`, `piece`, `fill`, `analyze` |
 | `--length <n>` | fragment: how many notes the fragment has | `develop` |
 | `--like <file>` | a MIDI or MusicXML passage; the first bar of a similar passage of the corpus becomes the motive | `grow`, `plan` |
@@ -86,7 +88,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--motif <file>` | the motif of every theme: anything the motive command reads | `listen` |
 | `--motive <file>` | the motive: a MIDI file, a MusicXML file, a note list or a motive JSON file | `plan` |
 | `--musicxml <file>` | write the result as a MusicXML file | `progression`, `motive`, `develop`, `counterpoint`, `grow`, `theme`, `piece`, `fill`, `regenerate`, `render` |
-| `--name <name>` | the name of the style model | `style-profile` |
+| `--name <name>` | the name of the style model or of the extracted pattern | `extract`, `style-profile` |
 | `--no-bass` | write only the chords | `progression` |
 | `--no-wait` | do not wait for the job a command starts: print its id | `regenerate`, `compose`, `explore` |
 | `--node <id>` | the node's id in the plan file | `lock`, `regenerate`, `variations` |
@@ -96,6 +98,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--out-dir <dir>` | where the files are written; created if missing | `piece`, `variations`, `harmonize`, `listen` |
 | `--palette <file>` | progression: a JSON file holding the palette object (chords drawn from one or two modes, R-766) | `progression` |
 | `--params <file>` | a JSON file with the params object, or - for standard input | `query` |
+| `--part <n>` | extract: the stream of the file to read, from 0 (a MIDI track, a MusicXML part) | `extract` |
 | `--pickup <beats>` | the beats before the first barline, as 1 or 1/2 | `motive`, `variants`, `recognize`, `analyze` |
 | `--plain-midi` | MIDI: no track names and no section markers | `progression`, `develop`, `counterpoint`, `grow`, `theme`, `piece`, `fill`, `regenerate`, `variations`, `harmonize`, `render` |
 | `--plans` | listen: put each theme's plan in its JSON, for critique | `listen` |
@@ -120,6 +123,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--session <id>` | listen: record the batch in this listening session (needs --round and --batch) | `listen` |
 | `--settings <file>` | a preferences document | `critique`, `listen` |
 | `--species <1-4>` | the species of counterpoint | `counterpoint` |
+| `--staff <n>` | extract: the staff of the part to read, as the file numbers them from 1 (default: every staff) | `extract` |
 | `--strategy <name>` | how motifs are made: segments, drawn or blueprint | `random-motive`, `listen` |
 | `--style <file>` | a style model file from the Ursatz Analyzer; prefer the harmony and melody closest to it | `random-motive`, `grow`, `plan`, `fill`, `listen` |
 | `--style-weight <n/d>` | how strongly the style is preferred | `grow`, `plan`, `fill` |
