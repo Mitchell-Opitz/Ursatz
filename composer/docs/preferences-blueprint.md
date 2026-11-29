@@ -10,6 +10,7 @@ The `blueprint` group of the settings document: the weights the blueprint genera
 | `sounds.major_seventh` | 1 | 0 to 20 | A major seventh on the longest note of a tonic or subdominant bar. |
 | `sounds.leading_tone` | 2 | 0 to 20 | The leading tone into the final tonic. |
 | `sounds.long_weak` | 2 | 0 to 20 | The extra weight of a rhythm cell holding a note of a beat or longer off the downbeat. |
+| `chords.add9`, `chords.maj7`, `chords.sus4` | 0, 0, 0 | 0 to 20 | The weight of a color a chord of a drawn bar may take (R-784, API 4.11), against the plain chord's 4. A theme with fewer than two colored chords gets two whatever the weights say. |
 | `jobs.<function>.<job>` | below | 0 to 20 | The weight of a rhythm job for a unit of an idea with that formal function. |
 | `climax.m6`, `climax.m7` | 1, 2 | 0 to 20 | The weight of the sentence's climax in bar 5 (m6) or bar 6 (m7). Both 0 takes the last bar. |
 | `range` | 16 | 12 to 24 | The semitones the melody spans below the climax. |
@@ -24,4 +25,4 @@ The `blueprint` group of the settings document: the weights the blueprint genera
 | `contrasting` | 1 | 1 | 1 | 0 | 3 | 0 |
 | `cadential` | 2 | 2 | 1 | 1 | 0 | 0 |
 
-A weight of 0 never draws that job or sound. The 34 setting keys (`blueprint.sounds.ninth_downbeat` to `blueprint.candidates`) are soft and sit after the harmony keys in the key table ([preferences.md](preferences.md#the-key-and-rule-tables-r-672)). A value outside its limit is refused at its path (`/blueprint/range`), and the vocabulary's preference limits give `blueprint_range_min` 12, `blueprint_range_max` 24 and `blueprint_candidates_max` 8.
+A weight of 0 never draws that job or sound. The 37 setting keys (`blueprint.sounds.ninth_downbeat` to `blueprint.candidates`) are soft and sit after the harmony keys in the key table ([preferences.md](preferences.md#the-key-and-rule-tables-r-672)). A value outside its limit is refused at its path (`/blueprint/range`), and the vocabulary's preference limits give `blueprint_range_min` 12, `blueprint_range_max` 24 and `blueprint_candidates_max` 8.

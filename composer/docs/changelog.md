@@ -4,7 +4,7 @@ The Composer versions and what each changed. Back to the [docs index](README.md)
 
 ## Unreleased (phase P69d)
 
-API 4.11 (R-782, P69d B7): the preferences' `blueprint.jobs.<function>.fragment` (0 to 20, default 0) weighs the `fragment` rhythm job: a bar that is the basic idea's first half bar twice, in a 4/4 or 6/8 sentence's continuation; a blueprint request's bar may name the job `fragment` ([blueprints.md](blueprints.md)). The K8 sentence's first fragment lists it among its jobs. Bar sources (R-783, P69d B8): each theme of the response has `blueprint_sources`, 8 texts that say where each bar's rhythm came from ([blueprint-generator.md](blueprint-generator.md#the-echo)); neighbouring drawn bars no longer repeat a rhythm, and a period's consequent contrasting idea varies its antecedent.
+API 4.11 (R-782, P69d B7): the preferences' `blueprint.jobs.<function>.fragment` (0 to 20, default 0) weighs the `fragment` rhythm job: a bar that is the basic idea's first half bar twice, in a 4/4 or 6/8 sentence's continuation; a blueprint request's bar may name the job `fragment` ([blueprints.md](blueprints.md)). The K8 sentence's first fragment lists it among its jobs. Bar sources (R-783, P69d B8): each theme of the response has `blueprint_sources`, 8 texts that say where each bar's rhythm came from ([blueprint-generator.md](blueprint-generator.md#the-echo)); neighbouring drawn bars no longer repeat a rhythm, and a period's consequent contrasting idea varies its antecedent. Color chords (R-784, P69d B9): the preferences' `blueprint.chords.add9|maj7|sus4` (0 to 20, default 0) weigh the colors a drawn chord may take, and every theme gets two colored chords where its chords allow it; the ninth sound may repeat.
 
 ## Unreleased (phase P70)
 
