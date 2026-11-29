@@ -184,6 +184,23 @@ static void test_drawn_blueprints(void) {
                             assert(midi < g.blueprint->climax_midi && midi >= g.low);
                         }
                     }
+                    /* The bar sources (R-783): every bar has one, the basic idea's bars are the motif, a period's consequent contrasting idea varies
+                       its antecedent, and no two neighbouring drawn bars share a rhythm unless the second is a liquidation. */
+                    assert(g.blueprint->bar_count == 8);
+                    for (size_t bar = 0; bar < 8; bar++) {
+                        const char *source = g.drawn->source[bar];
+                        assert(source[0] && strcmp(source, "open") != 0 && strcmp(source, "given") != 0);
+                        assert(bar >= 2 || strcmp(source, "motif") == 0);
+                        if (period && bar >= 6 && strncmp(source, "variant:", 8) == 0) {
+                            char want[16];
+                            snprintf(want, sizeof want, "variant:%zu", bar - 4);
+                            assert(strcmp(source, want) == 0);
+                        }
+                        if (bar > 0 && g.drawn->known[bar] && g.drawn->known[bar - 1] && strncmp(source, "liquidation:", 12) != 0 &&
+                            strcmp(source, "motif") != 0 && strcmp(source, "restate") != 0) {
+                            assert(!grow_blueprint_lines_equal(&g.drawn->rhythm[bar], &g.drawn->rhythm[bar - 1]));
+                        }
+                    }
                 }
                 release(&g);
             }
@@ -325,6 +342,8 @@ static void test_through_the_api(void) {
     assert(!explanation || strstr(explanation->valuestring, "blueprint"));
     const cJSON *blueprint = cJSON_GetObjectItemCaseSensitive(theme, "blueprint");
     assert(cJSON_IsObject(blueprint) && cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(blueprint, "bars")) == 8);
+    const cJSON *sources = cJSON_GetObjectItemCaseSensitive(theme, "blueprint_sources");
+    assert(cJSON_IsArray(sources) && cJSON_GetArraySize(sources) == 8 && strcmp(cJSON_GetArrayItem(sources, 0)->valuestring, "motif") == 0);
     assert(cJSON_IsObject(cJSON_GetObjectItemCaseSensitive(blueprint, "climax")));
     assert(strstr(first.plan_json ? first.plan_json : "", "\"climax\""));
 
