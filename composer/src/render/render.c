@@ -14,6 +14,7 @@
 #include <model/pitch/pitch_identity.h>
 #include <model/pitch/pitch_spelling.h>
 #include <model/pitch/tuning_system.h>
+#include <theory/tonality/roman_numeral_grammar.h>
 #include <theory/tonality/tonal_key.h>
 #include <model/time/duration.h>
 #include <model/time/note_value.h>
@@ -223,11 +224,114 @@ typedef struct {
 #define SHARPS_LOWEST_FIFTHS (-1)
 #define FLATS_LOWEST_FIFTHS (-6)
 
+/* ------------------------------------------------------- chord members (R-786 (1)) */
+
+/* A harmony span with its absolute start and end, as the plan has it. */
+typedef struct {
+    Rational start;
+    Rational end;
+    const PlanHarmony *harmony;
+} HarmonySource;
+
+/* The semitones above the tonic of a degree of the local scale of an applied numeral: the major scale, or the harmonic minor
+   (the major with a flat third and sixth) for a minor target. */
+static int local_degree_semitone(int degree, bool minor) {
+    return standard_tonality_natural_degree_semitone(degree) - (minor && (degree == 3 || degree == 6) ? 1 : 0);
+}
+
+/* The alteration that makes `letter` sound `pitch_class`, or false when it is more than two semitones away. */
+static bool alteration_of(PitchLetter letter, int pitch_class, int *alteration) {
+    int distance = util_pitch_class(pitch_class - pitch_class_of_letter(letter, 0) + PITCH_SEMITONES_PER_OCTAVE / 2) -
+                   PITCH_SEMITONES_PER_OCTAVE / 2;
+    *alteration = distance;
+    return distance >= -2 && distance <= 2;
+}
+
+/* The letters above the root a chord member of this interval (pitch classes above the root) is written on; -1 for no member. */
+static int member_letters(int interval) {
+    switch (interval) {
+        case 0:
+            return 0;
+        case 3:
+        case 4:
+            return 2;
+        case 6:
+        case 7:
+        case 8:
+            return 4;
+        case 9:
+        case 10:
+        case 11:
+            return 6;
+        case 1:
+        case 2:
+            return 1;
+        default:
+            return -1;
+    }
+}
+
 /*
- * A pitch as written in a key (none: C major). A note of the key's scale takes its signature spelling; any other is
- * placed on the line of fifths, its sharp spelling in a sharp key or none, its flat spelling in a flat key.
+ * The pitch class written as a member of the chord (R-786 (1)): the root takes the letter the numeral's degree names from the key's
+ * tonic (an applied numeral: the target's degree, then the numeral's), the member the letter its interval above the root names. False
+ * for a numeral that does not parse, a borrowed chord, an alteration beyond two semitones or a pitch class that is no member.
  */
-static Spelling spell(int midi, const SpelledKey *key) {
+static bool chord_member_spelling(int pitch_class, const SpelledKey *key, const PlanHarmony *harmony, Spelling *out) {
+    StandardTonalityNumeralText numeral;
+    if (!key || !harmony || harmony->borrowed_from || !standard_tonality_numeral_parse(harmony->roman_numeral, &numeral)) {
+        return false;
+    }
+    int offset = numeral.degree - 1;
+    int root = numeral.alteration;
+    if (numeral.has_target) {
+        int target = standard_tonality_material_degree_semitone(key->material, numeral.target_degree);
+        if (target < 0) {
+            return false;
+        }
+        root += target + numeral.target_alteration +
+                local_degree_semitone(numeral.degree, numeral.target_minor);
+        offset += numeral.target_degree - 1;
+    } else {
+        int degree = standard_tonality_material_degree_semitone(key->material, numeral.degree);
+        if (degree < 0) {
+            return false;
+        }
+        root += degree;
+    }
+    int root_class = util_pitch_class(spelled_key_tonic_pitch_class(key) + root);
+    PitchLetter root_letter = pitch_letter_offset(key->tonic_letter, offset);
+    int root_alteration = 0;
+    int letters = member_letters(util_pitch_class(pitch_class - root_class));
+    if (letters < 0 || !alteration_of(root_letter, root_class, &root_alteration)) {
+        return false;
+    }
+    PitchLetter letter = pitch_letter_offset(root_letter, letters);
+    int alteration = 0;
+    if (!alteration_of(letter, pitch_class, &alteration)) {
+        return false;
+    }
+    out->letter = letter;
+    out->accidental = alteration;
+    return true;
+}
+
+/* The harmony sounding at onset: the last span that starts at or before it and has not ended; NULL for none. */
+static const PlanHarmony *harmony_at(const HarmonySource *spans, size_t count, Rational onset) {
+    const PlanHarmony *sounding = NULL;
+    for (size_t i = 0; i < count; i++) {
+        if (rational_cmp(spans[i].start, onset) <= 0 && rational_cmp(onset, spans[i].end) < 0) {
+            sounding = spans[i].harmony;
+        }
+    }
+    return sounding;
+}
+
+/*
+ * A pitch as written in a key (none: C major). A note of the key's scale takes its signature spelling; a note that is a member
+ * of the chord sounding at it (NULL: no chord) is written as that member; any other is placed on the line of fifths, its sharp
+ * spelling in a sharp key or none, its flat spelling in a flat key.
+ */
+static Spelling spell(int midi, const SpelledKey *key, const PlanHarmony *chord) {
     int pitch_class = util_pitch_class(midi);
     int sharps_flats = key ? key_sharps_flats(key) : 0;
     PitchLetter tonic_letter = PITCH_LETTER_C;
@@ -250,6 +354,10 @@ static Spelling spell(int midi, const SpelledKey *key) {
             }
         }
         key_signature_destroy(signature);
+    }
+    Spelling member;
+    if (chord_member_spelling(pitch_class, key, chord, &member)) {
+        return member;
     }
     int lowest = sharps_flats < 0 ? FLATS_LOWEST_FIFTHS : SHARPS_LOWEST_FIFTHS;
     int fifths = lowest;
@@ -325,7 +433,7 @@ static size_t find_part(const RenderedPart *parts, size_t count, PlanLaneKind la
 
 /* Builds one NoteEvent and its pitch value. Everything is freed again on failure. */
 static PlanRenderResult build_note(const NoteSource *note, const RenderedPart *part, const SpelledKey *key,
-                                   const TuningSystem *tuning, NoteEvent **out_event,
+                                   const PlanHarmony *chord, const TuningSystem *tuning, NoteEvent **out_event,
                                    PitchNumericValue **out_value) {
     EntityID *id = NULL;
     Duration duration;
@@ -339,7 +447,7 @@ static PlanRenderResult build_note(const NoteSource *note, const RenderedPart *p
 
     snprintf(text, sizeof(text), "composer-span-%zu-note-%zu", note->span, note->index);
     /* A note the plan spells is written as spelled; any other is spelled in the key under it. */
-    Spelling written = note->spelled ? (Spelling){note->letter, note->accidental} : spell(note->midi, key);
+    Spelling written = note->spelled ? (Spelling){note->letter, note->accidental} : spell(note->midi, key, chord);
     bool ok = entity_id_create(text, &id) == ENTITY_ID_OK &&
               duration_of(note->duration, &duration) == DURATION_OK &&
          pitch_numeric_value_create(tuning, note->midi, 1, &value) == PITCH_NUMERIC_VALUE_OK &&
@@ -482,6 +590,8 @@ static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, Ren
     LaneSpanId *key_spans = calloc(span_count + 1, sizeof(LaneSpanId));
     LaneSpanId *note_spans = calloc(span_count + 1, sizeof(LaneSpanId));
     KeySource *keys = calloc(span_count + 1, sizeof(KeySource));
+    HarmonySource *harmonies = calloc(span_count + 1, sizeof(HarmonySource));
+    size_t harmony_count = 0;
     NoteSource *notes = NULL;
     TuningSystem *tuning = NULL;
     PlanRenderResult result = PLAN_RENDER_OK;
@@ -490,7 +600,7 @@ static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, Ren
     size_t note_span_count = 0;
     size_t note_count = 0;
 
-    if (!meter_spans || !key_spans || !note_spans || !keys) {
+    if (!meter_spans || !key_spans || !note_spans || !keys || !harmonies) {
         result = PLAN_RENDER_ERR_ALLOC;
     }
 
@@ -500,6 +610,14 @@ static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, Ren
             continue;
         }
         PlanLaneKind lane = plan_lane_span_lane(plan, id);
+        /* A chord sounds under notes after its start, so every harmony span counts, also one that starts before a range. */
+        PlanSpan harmony_span = plan_lane_span_span(plan, id);
+        if (lane == PLAN_LANE_HARMONY && !node_is_material(plan, plan_lane_span_owner(plan, id)) &&
+            !node_is_seam(plan, plan_lane_span_owner(plan, id)) && plan_span_end(harmony_span, &harmonies[harmony_count].end) == PLAN_OK) {
+            harmonies[harmony_count].start = harmony_span.start;
+            harmonies[harmony_count].harmony = &plan_lane_span_payload(plan, id)->harmony;
+            harmony_count++;
+        }
         if (!in_range(plan_lane_span_span(plan, id), lane, range)) {
             continue;
         }
@@ -635,7 +753,8 @@ static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, Ren
         const SpelledKey *key = key_in_force(keys, key_count, notes[i].onset);
         NoteSource placed = notes[i];
         placed.onset = from_range_start(placed.onset, range);
-        result = build_note(&placed, &out->parts[notes[i].part], key, tuning, &out->events[i],
+        result = build_note(&placed, &out->parts[notes[i].part], key, harmony_at(harmonies, harmony_count, notes[i].onset), tuning,
+                            &out->events[i],
                             &out->pitch_values[i]);
         if (result == PLAN_RENDER_OK) {
             out->part_index[i] = notes[i].part;
@@ -650,6 +769,7 @@ static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, Ren
     tuning_system_destroy(tuning);
     free(notes);
     free(keys);
+    free(harmonies);
     free(note_spans);
     free(key_spans);
     free(meter_spans);
@@ -700,7 +820,7 @@ PlanRenderResult render_notes(const RenderNote *notes, size_t count, const Spell
         qsort(sources, count, sizeof(NoteSource), compare_notes);
     }
     for (size_t i = 0; result == PLAN_RENDER_OK && i < count; i++) {
-        result = build_note(&sources[i], &out->parts[sources[i].part], key, tuning, &out->events[i],
+        result = build_note(&sources[i], &out->parts[sources[i].part], key, NULL, tuning, &out->events[i],
                             &out->pitch_values[i]);
         if (result == PLAN_RENDER_OK) {
             out->part_index[i] = sources[i].part;
