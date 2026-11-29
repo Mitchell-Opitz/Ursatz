@@ -34,7 +34,7 @@
           <line>4</line>
         </clef>
       </attributes>
-      <note xml:id="piano-n132">
+      <note xml:id="piano-n48">
         <pitch>
           <step>D</step>
           <octave>4</octave>
@@ -44,7 +44,7 @@
         <type>quarter</type>
         <staff>1</staff>
       </note>
-      <note xml:id="piano-n133">
+      <note xml:id="piano-n49">
         <pitch>
           <step>F</step>
           <octave>4</octave>
@@ -55,7 +55,7 @@
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
-      <note xml:id="piano-n134">
+      <note xml:id="piano-n50">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -66,7 +66,7 @@
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n135">
+      <note xml:id="piano-n51">
         <pitch>
           <step>D</step>
           <octave>5</octave>
@@ -101,7 +101,7 @@
       </note>
     </measure>
     <measure number="2">
-      <note xml:id="piano-n136">
+      <note xml:id="piano-n52">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -111,18 +111,7 @@
         <type>quarter</type>
         <staff>1</staff>
       </note>
-      <note xml:id="piano-n137">
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <voice>1</voice>
-        <type>eighth</type>
-        <staff>1</staff>
-        <beam number="1">begin</beam>
-      </note>
-      <note xml:id="piano-n138">
+      <note xml:id="piano-n53">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -131,9 +120,20 @@
         <voice>1</voice>
         <type>eighth</type>
         <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note xml:id="piano-n54">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n139">
+      <note xml:id="piano-n55">
         <pitch>
           <step>F</step>
           <octave>4</octave>
@@ -158,7 +158,7 @@
       </note>
     </measure>
     <measure number="3">
-      <note xml:id="piano-n140">
+      <note xml:id="piano-n56">
         <pitch>
           <step>E</step>
           <octave>4</octave>
@@ -168,7 +168,7 @@
         <type>quarter</type>
         <staff>1</staff>
       </note>
-      <note xml:id="piano-n141">
+      <note xml:id="piano-n57">
         <pitch>
           <step>F</step>
           <octave>4</octave>
@@ -179,7 +179,7 @@
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
-      <note xml:id="piano-n142">
+      <note xml:id="piano-n58">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -190,7 +190,7 @@
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n143">
+      <note xml:id="piano-n59">
         <pitch>
           <step>C</step>
           <alter>1</alter>
@@ -227,7 +227,7 @@
       </note>
     </measure>
     <measure number="4">
-      <note xml:id="piano-n144">
+      <note xml:id="piano-n60">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -237,18 +237,7 @@
         <type>quarter</type>
         <staff>1</staff>
       </note>
-      <note xml:id="piano-n145">
-        <pitch>
-          <step>A</step>
-          <octave>4</octave>
-        </pitch>
-        <duration>1</duration>
-        <voice>1</voice>
-        <type>eighth</type>
-        <staff>1</staff>
-        <beam number="1">begin</beam>
-      </note>
-      <note xml:id="piano-n146">
+      <note xml:id="piano-n61">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -257,9 +246,20 @@
         <voice>1</voice>
         <type>eighth</type>
         <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note xml:id="piano-n62">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n147">
+      <note xml:id="piano-n63">
         <pitch>
           <step>F</step>
           <octave>4</octave>
@@ -284,9 +284,9 @@
       </note>
     </measure>
     <measure number="5">
-      <note xml:id="piano-n148">
+      <note xml:id="piano-n64">
         <pitch>
-          <step>F</step>
+          <step>D</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -295,7 +295,7 @@
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
-      <note xml:id="piano-n149">
+      <note xml:id="piano-n65">
         <pitch>
           <step>E</step>
           <octave>4</octave>
@@ -306,7 +306,7 @@
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n150">
+      <note xml:id="piano-n66">
         <pitch>
           <step>D</step>
           <octave>4</octave>
@@ -316,7 +316,7 @@
         <type>quarter</type>
         <staff>1</staff>
       </note>
-      <note xml:id="piano-n151">
+      <note xml:id="piano-n67">
         <pitch>
           <step>D</step>
           <octave>4</octave>
@@ -327,7 +327,7 @@
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
-      <note xml:id="piano-n152">
+      <note xml:id="piano-n68">
         <pitch>
           <step>E</step>
           <octave>4</octave>
@@ -338,7 +338,7 @@
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n153">
+      <note xml:id="piano-n69">
         <pitch>
           <step>F</step>
           <octave>4</octave>
@@ -364,7 +364,7 @@
       </note>
     </measure>
     <measure number="6">
-      <note xml:id="piano-n154">
+      <note xml:id="piano-n70">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -375,9 +375,9 @@
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
-      <note xml:id="piano-n155">
+      <note xml:id="piano-n71">
         <pitch>
-          <step>G</step>
+          <step>F</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -386,9 +386,9 @@
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n156">
+      <note xml:id="piano-n72">
         <pitch>
-          <step>A</step>
+          <step>G</step>
           <octave>4</octave>
         </pitch>
         <duration>2</duration>
@@ -396,10 +396,9 @@
         <type>quarter</type>
         <staff>1</staff>
       </note>
-      <note xml:id="piano-n157">
+      <note xml:id="piano-n73">
         <pitch>
-          <step>B</step>
-          <alter>-1</alter>
+          <step>G</step>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -408,7 +407,7 @@
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
-      <note xml:id="piano-n158">
+      <note xml:id="piano-n74">
         <pitch>
           <step>A</step>
           <octave>4</octave>
@@ -419,7 +418,7 @@
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n159">
+      <note xml:id="piano-n75">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -454,7 +453,7 @@
       </note>
     </measure>
     <measure number="7">
-      <note xml:id="piano-n160">
+      <note xml:id="piano-n76">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -464,7 +463,7 @@
         <type>half</type>
         <staff>1</staff>
       </note>
-      <note xml:id="piano-n161">
+      <note xml:id="piano-n77">
         <pitch>
           <step>E</step>
           <octave>4</octave>
@@ -475,7 +474,7 @@
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
-      <note xml:id="piano-n162">
+      <note xml:id="piano-n78">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -486,7 +485,7 @@
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n163">
+      <note xml:id="piano-n79">
         <pitch>
           <step>G</step>
           <octave>5</octave>
@@ -521,7 +520,7 @@
       </note>
     </measure>
     <measure number="8">
-      <note xml:id="piano-n164">
+      <note xml:id="piano-n80">
         <pitch>
           <step>F</step>
           <octave>5</octave>
@@ -532,7 +531,7 @@
         <staff>1</staff>
         <beam number="1">begin</beam>
       </note>
-      <note xml:id="piano-n165">
+      <note xml:id="piano-n81">
         <pitch>
           <step>E</step>
           <octave>5</octave>
@@ -543,7 +542,7 @@
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
-      <note xml:id="piano-n166_a">
+      <note xml:id="piano-n82_a">
         <pitch>
           <step>D</step>
           <octave>5</octave>
@@ -557,7 +556,7 @@
           <tied type="start"/>
         </notations>
       </note>
-      <note xml:id="piano-n166_b">
+      <note xml:id="piano-n82_b">
         <pitch>
           <step>D</step>
           <octave>5</octave>
