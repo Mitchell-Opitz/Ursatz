@@ -389,10 +389,42 @@ static void test_skeleton(void) {
     composer_response_destroy(&response);
 }
 
+/* A blueprint theme's notes between anchors do not repeat a pitch (R-774 (1)): bar 2 is eight eighths between an anchor on its
+ * downbeat and one a bar later, and no two neighbouring notes of it share a pitch. */
+static void test_fill_without_repeats(void) {
+    cJSON *request = skeleton();
+    set(bar_of(request, 2), "rhythm", "\"x:e x:e x:e x:e x:e x:e x:e x:e\"");
+    set(bar_of(request, 2), "job", NULL);
+    set(bar_of(request, 2), "anchors", "[{\"at\": \"0\", \"pitch\": \"C5\"}]");
+    set(bar_of(request, 3), "rhythm", "\"x:e x:e x:e x:e x:e x:e x:e x:e\"");
+    set(bar_of(request, 3), "job", NULL);
+    set(bar_of(request, 3), "anchors", "[{\"at\": \"0\", \"pitch\": \"D5\"}]");
+    ComposerResponse response;
+    UrsatzStatus status = run(request, &response);
+    if (status != URSATZ_OK) {
+        fprintf(stderr, "fill: %s at %s\n", response.error.message, response.error.path);
+    }
+    assert(status == URSATZ_OK && response.plan_json);
+    static Note melody[NOTES_MAX];
+    size_t count = lane_notes(response.plan_json, "melody", melody);
+    const Note *previous = NULL;
+    size_t in_bar = 0;
+    for (size_t i = 0; i < count; i++) {
+        if (melody[i].num >= 2 * melody[i].den && melody[i].num < 3 * melody[i].den) {
+            assert(!previous || previous->midi != melody[i].midi);
+            previous = &melody[i];
+            in_bar++;
+        }
+    }
+    assert(in_bar == 8);
+    composer_response_destroy(&response);
+}
+
 int main(void) {
     test_refusals();
     test_full();
     test_skeleton();
+    test_fill_without_repeats();
     printf("test_theme_blueprint: ok\n");
     return 0;
 }
