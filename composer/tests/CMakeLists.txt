@@ -274,6 +274,8 @@ ursatz_test(test_accompaniment_patterns_smoke_b TARGET test_accompaniment_patter
 ursatz_test(test_accompaniment_planed TARGET test_accompaniment_patterns ARGS planed)
 
 ursatz_test(test_voicing LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src)
+# texture.waive (P73 B9): the voicing checks that can be skipped; nothing waived voices as before.
+ursatz_test(test_voicing_waive LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src)
 
 ursatz_test_executable(test_voicing_heard LIBS ursatz_composer_engine composer_test_support)
 ursatz_test(test_voicing_heard_chorale TARGET test_voicing_heard ARGS chorale)

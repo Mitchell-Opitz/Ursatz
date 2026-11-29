@@ -4,6 +4,7 @@
 
 #include <cJSON.h>
 #include <ursatz_composer/preferences.h>
+#include <ursatz_composer/voicing.h>
 #include "support/test_composer.h"
 
 /*
@@ -178,10 +179,10 @@ static void defaults_round_trip(void) {
     text = cJSON_PrintUnformatted(cJSON_GetObjectItemCaseSensitive(document, "blueprint"));
     assert(text && strcmp(text, DEFAULT_BLUEPRINT) == 0);
     cJSON_free(text);
-    /* The whole document is the seven groups, in this order. */
+    /* The whole document is the eight groups, in this order. */
     text = cJSON_PrintUnformatted(document);
     char whole[8192];
-    snprintf(whole, sizeof(whole), "{\"melody\":%s,\"motif\":%s,\"development\":%s,\"candidates\":%s,\"critic\":%s,\"harmony\":%s,\"blueprint\":%s}",
+    snprintf(whole, sizeof(whole), "{\"melody\":%s,\"motif\":%s,\"development\":%s,\"candidates\":%s,\"critic\":%s,\"harmony\":%s,\"blueprint\":%s,\"texture\":{\"waive\":[]}}",
              DEFAULT_MELODY, DEFAULT_MOTIF, DEFAULT_DEVELOPMENT, DEFAULT_CANDIDATES, DEFAULT_CRITIC, DEFAULT_HARMONY, DEFAULT_BLUEPRINT);
     assert(text && strcmp(text, whole) == 0);
     cJSON_free(text);
@@ -566,7 +567,7 @@ static void key_and_rule_tables(void) {
     for (size_t i = 0; i < key_count; i++) {
         hard += keys[i].hard;
     }
-    assert(hard == 11 + 9 + 1);
+    assert(hard == 11 + 9 + 1 + 1); /* the melody and texture waive lists are two of them */
     for (size_t i = 0; i < key_count; i++) {
         if (strcmp(keys[i].key, "melody.waive") == 0) {
             for (unsigned rule = 0; rule < MELODY_RULE_COUNT; rule++) {
@@ -582,7 +583,7 @@ static void key_and_rule_tables(void) {
     }
     size_t rule_count = 0;
     const ComposerRule *rules = composer_preferences_rules(&rule_count);
-    assert(rules && rule_count == MELODY_GROUP_COUNT + MELODY_RULE_COUNT + CRITIC_EVALUATOR_COUNT);
+    assert(rules && rule_count == MELODY_GROUP_COUNT + MELODY_RULE_COUNT + CRITIC_EVALUATOR_COUNT + VOICING_RULE_COUNT);
     for (unsigned group = 0; group < MELODY_GROUP_COUNT; group++) {
         assert(!rules[group].hard && strcmp(rules[group].name, melody_soft_group_name((MelodySoftGroup)group)) == 0);
     }
@@ -595,6 +596,13 @@ static void key_and_rule_tables(void) {
         char key[64];
         snprintf(key, sizeof(key), "critic.weights.%s", critic_evaluator_code((CriticEvaluator)evaluator));
         assert(!row->hard && strcmp(row->name, critic_evaluator_code((CriticEvaluator)evaluator)) == 0 && strcmp(row->key, key) == 0);
+    }
+    /* The texture stage's hard rows follow the critic's: the code of the K13 constraint, waived in texture.waive by its word (the code without "voicing-"). */
+    for (unsigned rule = 0; rule < VOICING_RULE_COUNT; rule++) {
+        const ComposerRule *row = &rules[MELODY_GROUP_COUNT + MELODY_RULE_COUNT + CRITIC_EVALUATOR_COUNT + rule];
+        char name[64];
+        snprintf(name, sizeof(name), "voicing-%s", voicing_rule_name((VoicingRule)rule));
+        assert(row->hard && strcmp(row->name, name) == 0 && strcmp(row->key, "texture.waive") == 0);
     }
     /* Every rule's key is a row of the key table, or the group of rows under it. */
     for (size_t i = 0; i < rule_count; i++) {
@@ -643,6 +651,33 @@ static void waive_and_reverse(void) {
     assert(strstr(message, "is not a rule the melody stage can waive: forbidden-leap, forbidden-outline, no-crossing"));
     assert(!read_text("{\"melody\":{\"reverse\":[\"range\"]}}", &read, path, message));
     assert(strstr(message, "is not a soft rule group: melodic, against_bass") && strstr(message, "leaps, register"));
+}
+
+/* The texture group (P73 B9, R-793): waive reads the words of the voicing checks, writes them back in the order of the enum, is a change from the defaults,
+   and is refused at its path with the words. */
+static void texture_group(void) {
+    ComposerPreferences read;
+    ComposerPreferences again;
+    char path[COMPOSER_PREFERENCES_PATH_MAX];
+    char message[COMPOSER_PREFERENCES_MESSAGE_MAX];
+    assert(read_text("{\"texture\":{\"waive\":[\"leading-tone-resolves\",\"parallel-fifths\"]}}", &read, path, message));
+    assert(read.texture.waive == ((1u << VOICING_RULE_PARALLEL_FIFTHS) | (1u << VOICING_RULE_LEADING_TONE_RESOLVES)));
+    assert(!test_preferences_are_default(&read));
+    cJSON *document = composer_preferences_write(&read);
+    assert(document && composer_preferences_read(document, &again, path, sizeof(path), message, sizeof(message)));
+    assert(again.texture.waive == read.texture.waive);
+    char *text = cJSON_PrintUnformatted(cJSON_GetObjectItemCaseSensitive(document, "texture"));
+    assert(text && strcmp(text, "{\"waive\":[\"parallel-fifths\",\"leading-tone-resolves\"]}") == 0);
+    cJSON_free(text);
+    cJSON_Delete(document);
+    assert(read_text("{\"texture\":{\"waive\":[]}}", &read, path, message) && test_preferences_are_default(&read) && read.texture.waive == 0);
+    refused("{\"texture\":{\"waive\":[\"parallel-sixths\"]}}", "/texture/waive/0");
+    refused("{\"texture\":{\"waive\":[\"direct-perfects\",\"direct-perfects\"]}}", "/texture/waive/1");
+    refused("{\"texture\":{\"waive\":\"parallel-fifths\"}}", "/texture/waive");
+    refused("{\"texture\":{\"other\":[]}}", "/texture/other");
+    refused("{\"texture\":[]}", "/texture");
+    assert(!read_text("{\"texture\":{\"waive\":[\"range\"]}}", &read, path, message));
+    assert(strstr(message, "is not a check the texture stage can waive: parallel-fifths, parallel-octaves, direct-perfects, seventh-resolves, leading-tone-resolves"));
 }
 
 /* The candidates group (R-673): read, written back as read, each member a change, and refused at its path. */
@@ -764,6 +799,7 @@ int main(void) {
     limits_are_refused();
     key_and_rule_tables();
     waive_and_reverse();
+    texture_group();
     candidates_group();
     critic_group();
     blueprint_group();

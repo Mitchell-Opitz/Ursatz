@@ -103,27 +103,28 @@ static void test_constraints(void) {
     size_t hard = 0;
     for (size_t i = 0; i < knowledge_snapshot_entry_count(snapshot); i++) {
         const char *id = knowledge_snapshot_entry_at(snapshot, i)->id;
-        const RuleEntry *rule = starts_with(id, "fux.rule.") ? knowledge_snapshot_rule(snapshot, id) : NULL;
+        const RuleEntry *rule = starts_with(id, "fux.rule.") || starts_with(id, "omt.rule.voicing-") ? knowledge_snapshot_rule(snapshot, id) : NULL;
         if (rule == NULL || rule->subtype != RULE_CONSTRAINT) {
             continue;
         }
         size_t matches = 0;
         const ComposerRule *row = rule_named(rule->code, &matches);
+        /* the seven of the melody stage and the five of the texture stage (P73 B9) each map to a hard row of their setting */
         constraints++;
-        assert(matches == 1 && row->hard && strcmp(row->key, "melody.waive") == 0);
-        assert(strcmp(rule->setting, row->key) == 0 && rule->waivable);
+        assert(matches == 1 && row->hard && strcmp(row->key, starts_with(id, "fux.rule.") ? "melody.waive" : "texture.waive") == 0);
+        assert(strcmp(rule->setting, row->key) == 0 && rule->waivable && strcmp(rule->stage, starts_with(id, "fux.rule.") ? "melody" : "texture") == 0);
     }
     for (size_t i = 0; i < rule_count; i++) {
         if (!rules[i].hard) {
             continue;
         }
         char id[96];
-        snprintf(id, sizeof(id), "fux.rule.%s", rules[i].name);
+        snprintf(id, sizeof(id), "%s.rule.%s", strcmp(rules[i].key, "texture.waive") == 0 ? "omt" : "fux", rules[i].name);
         const RuleEntry *rule = knowledge_snapshot_rule(snapshot, id);
         hard++;
         assert(rule != NULL && rule->subtype == RULE_CONSTRAINT && strcmp(rule->code, rules[i].name) == 0);
     }
-    assert(constraints == 7 && hard == 7);
+    assert(constraints == 12 && hard == 12);
     knowledge_snapshot_destroy(snapshot);
 }
 
