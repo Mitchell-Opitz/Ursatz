@@ -103,8 +103,8 @@
     <measure number="2">
       <note xml:id="piano-n68">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>2</duration>
@@ -125,8 +125,8 @@
       </note>
       <note xml:id="piano-n70_a">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>5</octave>
         </pitch>
         <duration>1</duration>
@@ -141,8 +141,8 @@
       </note>
       <note xml:id="piano-n70_b">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>5</octave>
         </pitch>
         <duration>3</duration>
@@ -157,8 +157,8 @@
       </note>
       <note xml:id="piano-n71">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -215,8 +215,8 @@
       </note>
       <note xml:id="piano-n5">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>5</octave>
         </pitch>
         <duration>4</duration>
@@ -339,8 +339,8 @@
       </note>
       <note xml:id="piano-n17">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>5</octave>
         </pitch>
         <duration>4</duration>
@@ -606,8 +606,8 @@
     <measure number="9">
       <note xml:id="piano-n39">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>2</duration>
@@ -628,8 +628,8 @@
       </note>
       <note xml:id="piano-n41_a">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
@@ -644,8 +644,8 @@
       </note>
       <note xml:id="piano-n41_b">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>4</duration>
@@ -741,8 +741,8 @@
       </note>
       <note xml:id="piano-n75">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>5</octave>
         </pitch>
         <duration>4</duration>
@@ -931,8 +931,8 @@
     <measure number="14">
       <note xml:id="piano-n126">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>2</duration>
@@ -953,8 +953,8 @@
       </note>
       <note xml:id="piano-n128_a">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>5</octave>
         </pitch>
         <duration>1</duration>
@@ -969,8 +969,8 @@
       </note>
       <note xml:id="piano-n128_b">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>5</octave>
         </pitch>
         <duration>3</duration>
@@ -985,8 +985,8 @@
       </note>
       <note xml:id="piano-n129">
         <pitch>
-          <step>D</step>
-          <alter>-1</alter>
+          <step>C</step>
+          <alter>1</alter>
           <octave>4</octave>
         </pitch>
         <duration>1</duration>
