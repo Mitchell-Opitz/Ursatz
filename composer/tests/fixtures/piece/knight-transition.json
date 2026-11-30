@@ -1,0 +1,83 @@
+{
+ "schema": "ursatz-piece-request",
+ "schema_version": 1,
+ "key": "C",
+ "material": "major",
+ "meter": "4/4",
+ "motive": null,
+ "sections": [
+  {
+   "id": "a",
+   "role": "body",
+   "letter": "A",
+   "bars": 8,
+   "fill": {
+    "kind": "motif",
+    "motive": {
+     "degrees": "1:e 3:e 5:e 3:e 1:q 5:q",
+     "pickup": "0",
+     "role": "melodic"
+    },
+    "into": "sentence"
+   }
+  },
+  {
+   "id": "b",
+   "role": "body",
+   "letter": "B",
+   "bars": 8,
+   "region": {
+    "relation": "subdominant",
+    "anchor": "home"
+   },
+   "fill": {
+    "kind": "motif",
+    "into": "period"
+   }
+  },
+  {
+   "id": "t",
+   "role": "body",
+   "letter": "T",
+   "bars": 4,
+   "region": {
+    "relation": "tritone",
+    "anchor": "home"
+   },
+   "connect": {
+    "move": "chromatic",
+    "smoothness": "smooth"
+   },
+   "accents": [
+    "0",
+    "3/2",
+    "3"
+   ]
+  },
+  {
+   "id": "c",
+   "role": "body",
+   "letter": "C",
+   "bars": 8,
+   "region": {
+    "relation": "tritone",
+    "anchor": "home"
+   },
+   "fill": {
+    "kind": "motif",
+    "into": "sentence"
+   }
+  },
+  {
+   "id": "r",
+   "role": "body",
+   "letter": "R",
+   "bars": 4,
+   "region": "home",
+   "connect": {
+    "move": "chromatic",
+    "smoothness": "smooth"
+   }
+  }
+ ]
+}
