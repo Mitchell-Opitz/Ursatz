@@ -670,6 +670,14 @@ ursatz_test(test_api_theme TARGET test_api_theme ARGS responses WORKING_DIRECTOR
     PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_theme_files)
 ursatz_test(test_api_theme_runs TARGET test_api_theme ARGS runs WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+# Transformation presets in a theme request (R-809): the light half (the cheap presets, the id, the refusals, the null transform) with valgrind, and
+# the heavy half (boss-minor on the blueprint generator, sad with its augmentation), about 10 s each at -j4.
+ursatz_test(test_theme_transform LIBS ursatz_composer_engine composer_test_support cjson
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} VALGRIND
+    PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_theme_files)
+ursatz_test(test_theme_transform_heavy TARGET test_theme_transform ARGS heavy WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_theme_files)
+
 # Theme blueprints (R-743): every refusal with its path, a written period rendered note for note, a skeleton composed on seed 1.
 ursatz_test(test_theme_blueprint LIBS ursatz_composer_engine composer_test_support cjson)
 

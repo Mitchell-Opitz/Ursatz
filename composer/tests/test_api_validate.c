@@ -317,6 +317,40 @@ static void test_stored_motive(void) {
     composer_response_destroy(&response);
 }
 
+/* The kind preset (K14, R-809): a good content answers {"request": <the content>}; a bad one is refused at its own path. */
+static void test_preset(void) {
+    ComposerResponse response;
+    const char *good = "{\"operations\": [{\"op\": \"augment\", \"params\": {\"ratio\": \"2:1\"}}], \"mode\": \"dorian\", \"tempo\": 90, \"register\": -1,"
+                       " \"preferences\": {\"melody\": {\"range\": {\"low\": 48, \"high\": 72}}}, \"accompaniment\": {\"pattern\": \"michelle.pattern.octave-pulse\"}}";
+    assert(composer_api_validate(test_context(), "preset", good, &response) == URSATZ_OK);
+    cJSON *answer = cJSON_Parse(response.json);
+    assert(answer && cJSON_IsObject(cJSON_GetObjectItemCaseSensitive(answer, "request")));
+    assert(strcmp(cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(answer, "request"), "mode")->valuestring, "dorian") == 0);
+    cJSON_Delete(answer);
+    composer_response_destroy(&response);
+    static const char *const BAD[][3] = {
+        {"{\"register\": 3}", "/register", "from -2 to 2"},
+        {"{\"tempo\": 10}", "/tempo", "from 20 to 400"},
+        {"{\"operations\": [{\"op\": \"nope\"}]}", "/operations/0", "unknown operation 'nope'"},
+        {"{\"mode\": \"purple\"}", "/mode", ""},
+        {"{\"accompaniment\": {\"voicing\": \"x\"}}", "/accompaniment/pattern", "needs a pattern"},
+        {"{\"preferences\": {\"melody\": {\"range\": {\"low\": 5}}}}", "/preferences/melody/range/low", ""},
+        {"{\"colour\": 1}", "/colour", "not a member of a transformation preset"},
+    };
+    for (size_t i = 0; i < sizeof BAD / sizeof BAD[0]; i++) {
+        UrsatzStatus status = composer_api_validate(test_context(), "preset", BAD[i][0], &response);
+        if (status != URSATZ_ERR_REQUEST || strcmp(response.error.path, BAD[i][1]) != 0 || !strstr(response.error.message, BAD[i][2])) {
+            fprintf(stderr, "preset %s: status %d path \"%s\" message \"%s\"\n", BAD[i][0], (int)status, response.error.path, response.error.message);
+        }
+        assert(status == URSATZ_ERR_REQUEST && strcmp(response.error.path, BAD[i][1]) == 0 && strstr(response.error.message, BAD[i][2]));
+        composer_response_destroy(&response);
+    }
+    assert(composer_api_validate(test_context(), "preset", "{}", &response) == URSATZ_OK);
+    composer_response_destroy(&response);
+    assert(composer_api_validate(test_context(), "nothing", "{}", &response) == URSATZ_ERR_REQUEST && strstr(response.error.message, "or preset"));
+    composer_response_destroy(&response);
+}
+
 int main(void) {
     test_valid();
     test_stored_motive();
@@ -325,6 +359,7 @@ int main(void) {
     test_chord_refusals();
     test_construction();
     test_preferences();
+    test_preset();
     printf("test_api_validate: ok\n");
     return 0;
 }
