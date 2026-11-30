@@ -1,0 +1,16 @@
+{
+ "schema": "ursatz-piece-request",
+ "schema_version": 1,
+ "key": "C",
+ "material": "minor",
+ "meter": "4/4",
+ "motive": null,
+ "sections": [
+  {"id": "a", "role": "body", "letter": "A", "bars": 8,
+   "fill": {"kind": "motif", "motive": {"degrees": "1:e 3:e 5:e 3:e 1:q 5:q", "pickup": "0", "role": "melodic"}, "into": "sentence"}},
+  {"id": "b", "role": "body", "letter": "B", "bars": 6, "cadence": "HC",
+   "fill": {"kind": "motif", "motive": {"degrees": "5:q 6:e 5:e 4:q 3:q", "pickup": "0", "role": "melodic"}}},
+  {"id": "c", "role": "body", "letter": "C", "bars": 6, "cadence": "PAC",
+   "fill": {"kind": "motif"}}
+ ]
+}

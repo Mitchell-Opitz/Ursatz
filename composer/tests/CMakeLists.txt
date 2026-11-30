@@ -752,6 +752,11 @@ ursatz_test(test_piece_sections LIBS ursatz_composer_engine composer_test_suppor
 ursatz_test(test_section_blueprints LIBS ursatz_composer_engine composer_test_support cjson
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
+# A motif assigned to a section (R-811): a free phrase made from its own motive, and the loop row of a blueprint fill, written for test_api_schema.
+ursatz_test(test_section_motifs LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures" WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_piece_files)
+
 ursatz_test(test_section_accents LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
