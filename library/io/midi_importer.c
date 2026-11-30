@@ -75,6 +75,7 @@ typedef struct {
     uint32_t duration_ticks;
     uint8_t note;
     uint8_t channel;
+    uint8_t velocity; /* of the note-on */
     size_t order;
     size_t track_index;
     int voice_slot; /* the voice slot within the note's track (assign_voice_slots_per_track); -1 until assigned */
@@ -141,6 +142,7 @@ static int pair_notes(const MidiNoteEvent *events, size_t event_count, MatchedNo
         matched[matched_count].duration_ticks = events[off_index].tick - events[i].tick;
         matched[matched_count].note = events[i].note;
         matched[matched_count].channel = events[i].channel;
+        matched[matched_count].velocity = events[i].velocity;
         matched[matched_count].order = i;
         matched[matched_count].voice_slot = -1;
         matched_count++;
@@ -390,7 +392,8 @@ static MidiImportResult map_decoder_failure(MidiEventDecoderResult decoded) {
    arrays (NULL when there are no notes); otherwise they are untouched. */
 static MidiImportResult build_notes(uint16_t division, const MidiTrackScan *scan_tracks, size_t track_count,
                                     NoteEvent ***out_events, PitchNumericValue ***out_pitch_values,
-                                    size_t **out_note_tracks, uint8_t **out_note_channels, size_t *out_count) {
+                                    size_t **out_note_tracks, uint8_t **out_note_channels, uint8_t **out_note_velocities,
+                                    size_t *out_count) {
     unsigned long ticks_denominator = 4UL * (unsigned long)division;
 
     EntityID *tuning_id = NULL;
@@ -454,16 +457,19 @@ static MidiImportResult build_notes(uint16_t division, const MidiTrackScan *scan
     PitchNumericValue **pitch_values = NULL;
     size_t *note_tracks = NULL;
     uint8_t *note_channels = NULL;
+    uint8_t *note_velocities = NULL;
     if (all_matched_count > 0) {
         note_events = malloc(sizeof(NoteEvent *) * all_matched_count);
         pitch_values = malloc(sizeof(PitchNumericValue *) * all_matched_count);
         note_tracks = malloc(sizeof(size_t) * all_matched_count);
         note_channels = malloc(sizeof(uint8_t) * all_matched_count);
-        if (note_events == NULL || pitch_values == NULL || note_tracks == NULL || note_channels == NULL) {
+        note_velocities = malloc(sizeof(uint8_t) * all_matched_count);
+        if (note_events == NULL || pitch_values == NULL || note_tracks == NULL || note_channels == NULL || note_velocities == NULL) {
             free(note_events);
             free(pitch_values);
             free(note_tracks);
             free(note_channels);
+            free(note_velocities);
             free(all_matched);
             tuning_system_destroy(tuning_system);
             return MIDI_IMPORT_ERR_ALLOC;
@@ -481,6 +487,7 @@ static MidiImportResult build_notes(uint16_t division, const MidiTrackScan *scan
             destroy_pitch_values(pitch_values, built_count);
             free(note_tracks);
             free(note_channels);
+            free(note_velocities);
             free(all_matched);
             tuning_system_destroy(tuning_system);
             return MIDI_IMPORT_ERR_ALLOC;
@@ -489,6 +496,7 @@ static MidiImportResult build_notes(uint16_t division, const MidiTrackScan *scan
         pitch_values[built_count] = pitch_value;
         note_tracks[built_count] = all_matched[i].track_index;
         note_channels[built_count] = all_matched[i].channel;
+        note_velocities[built_count] = all_matched[i].velocity;
         built_count++;
     }
 
@@ -499,6 +507,7 @@ static MidiImportResult build_notes(uint16_t division, const MidiTrackScan *scan
     *out_pitch_values = pitch_values;
     *out_note_tracks = note_tracks;
     *out_note_channels = note_channels;
+    *out_note_velocities = note_velocities;
     *out_count = built_count;
     return MIDI_IMPORT_OK;
 }
@@ -669,6 +678,7 @@ void midi_import_destroy(MidiImport *import) {
     destroy_pitch_values(import->pitch_values, import->count);
     free(import->note_tracks);
     free(import->note_channels);
+    free(import->note_velocities);
     midi_meter_import_destroy(&import->meter);
     midi_tempo_import_destroy(&import->tempo);
     midi_key_signature_events_destroy(&import->key_signatures);
@@ -760,7 +770,7 @@ MidiImportResult midi_importer_import_complete(const unsigned char *data, size_t
 
     MidiImportResult failure = build_notes(header.division, scan.tracks, scan.track_count, &result.events,
                                            &result.pitch_values, &result.note_tracks, &result.note_channels,
-                                           &result.count);
+                                           &result.note_velocities, &result.count);
     if (failure == MIDI_IMPORT_OK) {
         failure = build_meter_from(denominator, last_note_off_tick(scan.tracks, scan.track_count),
                                    &scan.time_signatures, &result.meter);

@@ -41,6 +41,7 @@ void imported_score_destroy(ImportedScore *score) {
     free(score->events);
     free(score->pitch_values);
     free(score->streams);
+    free(score->velocities);
     tempo_map_destroy(score->tempo_map);
     score->tempo_map = NULL;
     if (score->meter_map_borrowed) {
@@ -72,6 +73,7 @@ void imported_score_destroy(ImportedScore *score) {
     score->events = NULL;
     score->pitch_values = NULL;
     score->streams = NULL;
+    score->velocities = NULL;
     score->count = 0;
     score->ticks_per_quarter = 0;
     score->events_borrowed = false;
@@ -506,6 +508,7 @@ static ImportedScoreResult import_midi(const unsigned char *bytes, size_t size, 
     out->pitch_values = import.pitch_values;
     out->count = import.count;
     out->streams = streams;
+    out->velocities = import.note_velocities;
     out->key_signature = first_key_signature(&import.key_signatures);
     out->key_signature_events = import.key_signatures;
     out->ticks_per_quarter = import.division;
@@ -517,6 +520,7 @@ static ImportedScoreResult import_midi(const unsigned char *bytes, size_t size, 
     /* The notes, meter, key signatures and tempo map now belong to out. */
     import.events = NULL;
     import.pitch_values = NULL;
+    import.note_velocities = NULL;
     import.count = 0;
     import.meter = (MidiMeterImport){NULL, {{0, 1}}, NULL, 0};
     import.key_signatures = (MidiKeySignatureEvents){NULL, 0};

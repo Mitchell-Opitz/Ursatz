@@ -26,6 +26,11 @@ function ratNumber(value) {
   return Number(value) || 0;
 }
 
+/* The velocity member of a played note: only a note with its own velocity carries one. */
+function velocityOf(note) {
+  return note.velocity === undefined ? {} : { velocity: note.velocity };
+}
+
 /* Notes sorted by onset (then by index) with numeric on and len, tempo
  * regions {at, qpm, seconds} with cumulative seconds at each region start
  * (the first region always starts at 0), and the end in whole notes. */
@@ -37,6 +42,7 @@ function buildTimeline(playback) {
     len: ratNumber(note.len),
     pitch: note.pitch,
     part: note.part,
+    ...(note.velocity === undefined ? {} : { velocity: note.velocity }),
   }));
   notes.sort((a, b) => a.on - b.on || a.i - b.i);
 
@@ -317,7 +323,7 @@ function createTransport(options) {
       const noteEnd = loopActive ? Math.min(note.on + note.len, loop.end) : note.on + note.len;
       const duration = (secondsAt(timeline, noteEnd) - noteStart) / rate;
       next++;
-      onNote({ i: note.i, pitch: note.pitch, part: note.part, when, duration, ending: timeline !== mainTimeline });
+      onNote({ i: note.i, pitch: note.pitch, part: note.part, ...velocityOf(note), when, duration, ending: timeline !== mainTimeline });
     }
     while (ending !== null && ending.next < ending.timeline.notes.length) {
       const note = ending.timeline.notes[ending.next];
@@ -327,7 +333,7 @@ function createTransport(options) {
       }
       const duration = (secondsAt(ending.timeline, note.on + note.len) - secondsAt(ending.timeline, note.on)) / rate;
       ending.next++;
-      onNote({ i: note.i, pitch: note.pitch, part: note.part, when, duration, ending: true });
+      onNote({ i: note.i, pitch: note.pitch, part: note.part, ...velocityOf(note), when, duration, ending: true });
     }
     if (ending === null && !loopActive && currentSeconds() >= secondsAt(timeline, stopAt) - EPSILON) {
       stopTimer();

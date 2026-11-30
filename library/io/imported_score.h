@@ -147,6 +147,7 @@ typedef struct ImportedScore {
     size_t *streams; /* owned; count entries, parallel to events: the stream the note belongs to: the MIDI track and
                         channel (not the part: source.part_index joins two paired hands), the MusicXML part; all 0 for
                         a one-part file */
+    unsigned char *velocities; /* owned; count entries, parallel to events: the velocity of each note-on (a MIDI import); NULL for MusicXML */
     MidiKeySignature key_signature;
     MidiKeySignatureEvents key_signature_events;
     unsigned ticks_per_quarter; /* SMF header division (PPQN); 0 when unavailable */

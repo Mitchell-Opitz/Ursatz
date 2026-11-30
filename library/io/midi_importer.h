@@ -133,6 +133,7 @@ typedef struct {
     size_t count;
     size_t *note_tracks;    /* owned; the track index of each note */
     uint8_t *note_channels; /* owned; the channel of each note */
+    uint8_t *note_velocities; /* owned; the velocity of each note's note-on */
     MidiMeterImport meter;
     MidiTempoImport tempo;
     MidiKeySignatureEvents key_signatures;

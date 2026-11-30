@@ -211,7 +211,7 @@ export function createTransport(host) {
     const source = sourceForPartIndex(note.part);
     const voice = source.start(audio.ctx, audio.bus, {
       pitch: note.pitch,
-      velocity: NOTE_VELOCITY,
+      velocity: note.velocity === undefined ? NOTE_VELOCITY : Math.min(1, (NOTE_VELOCITY * note.velocity) / 64),
       when: note.when,
       duration: note.duration,
     });
