@@ -179,6 +179,17 @@ UrsatzStatus composer_api_recognize(const ComposerContext *context, const char *
                                       const UrsatzJob *job, ComposerResponse *out);
 
 /*
+ * A join of 2 to 4 motives' segments into one motive (R-808; docs/combine.md). Request: {"meter" (required), "key"
+ * (default "C major"), "parts": 2 to 4 of {<a motive request: input, harmony, features, pickup>, "segment" (a label of the
+ * part's segments, {"first", "last"} 0-based note indices, or null for the whole motive), "transpose" (steps of the key's
+ * scale, -7 to 7, default 0)}, "detail"}; every part is read in the request's meter and key (a part's own is refused).
+ * json: {"motive": <the motive entry's document of the joined motive>, "parts": [{"segment", "first", "last", "transpose",
+ * "start" (beats of the meter), "notes"}], "derivation"}.
+ */
+UrsatzStatus composer_api_combine(const ComposerContext *context, const char *request_json, const UrsatzJob *job,
+                                    ComposerResponse *out);
+
+/*
  * Random motives that keep the hard melodic rules of standard counterpoint; their length, pickup, number of notes, rhythm
  * and range are drawn from defaults in the Composer. Request: {"material": "major"|"minor"|"random" (a material id, name, key word or alias; the old "mode" is read too, not both), "meter": "4/4", "key": "D minor"
  * (its mode must be "mode"; default C major or A minor), "form": "full"|"rhythm"|"contour", "role": "melodic"|
