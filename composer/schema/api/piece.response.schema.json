@@ -28,6 +28,10 @@
     "meter": {
       "type": "string"
     },
+    "preferences": {
+      "$ref": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/preferences.schema.json",
+      "description": "Present when the request gave `preferences` (R-801): the settings of the piece, as the request wrote them over the defaults."
+    },
     "brief": {
       "type": "object",
       "required": [
@@ -598,6 +602,10 @@
             "type": "string"
           },
           "description": "Present with `blueprint`: where each bar's rhythm came from (given, motif, restate, variant:<bar>, contrast, fragment:<bar>, liquidation:<bar>, cell:<K11 id>, open)."
+        },
+        "preferences": {
+          "$ref": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/preferences.schema.json",
+          "description": "Present for a section that gave its own settings (R-801): its melody and development groups as they apply to it, over the piece's."
         },
         "construction_text": {
           "type": "string",

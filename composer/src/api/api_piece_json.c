@@ -318,6 +318,19 @@ static bool add_blueprint_json(cJSON *entry, const PieceSpec *request, const Api
     return api_add(entry, "blueprint", written) && api_add(entry, "blueprint_sources", sources);
 }
 
+/* The melody and development groups of a section that gave its own settings (R-801), as they apply to it. */
+static cJSON *section_preferences_json(const ComposerPreferences *preferences) {
+    cJSON *document = composer_preferences_write(preferences);
+    for (cJSON *group = document ? document->child : NULL; group;) {
+        cJSON *next = group->next;
+        if (strcmp(group->string, "melody") != 0 && strcmp(group->string, "development") != 0) {
+            cJSON_Delete(cJSON_DetachItemViaPointer(document, group));
+        }
+        group = next;
+    }
+    return document;
+}
+
 /* A row of a form whose sections the request gives: {id, part, function, letter, start, beats, cadence, heard, [in_scope], fill, source, [construction_text]}. */
 static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
     cJSON *entry = cJSON_CreateObject();
@@ -333,6 +346,8 @@ static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
               cJSON_AddStringToObject(entry, "source", row->source) &&
               api_add(entry, "region", string_or_null(row->region[0] ? row->region : NULL)) &&
               api_add(entry, "harmony", string_or_null(row->harmony[0] ? row->harmony : NULL)) &&
+              (!request->section_preferences[row->section_index] ||
+               api_add(entry, "preferences", section_preferences_json(request->section_preferences[row->section_index]))) &&
               (!row->has_connect || add_connect_json(entry, row)) &&
               (row->section->description.accent_count == 0 || add_accents_json(entry, row)) &&
               ((!(row->section->fill == PIECE_FILL_BLUEPRINT && row->section->blueprint) && !row->has_connect) || add_blueprint_json(entry, request, row)) &&
