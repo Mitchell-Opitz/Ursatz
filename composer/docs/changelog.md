@@ -4,7 +4,7 @@ The Composer versions and what each changed. Back to the [docs index](README.md)
 
 ## Unreleased (phase P72)
 
-API 4.14 (R-808, P72 B1): `composer_api_combine` joins the segments of 2 to 4 motives into one motive: each part is a motive with an optional `segment` (a label or `{first, last}`) and `transpose` (-7 to 7 steps), read in the request's meter and key; a part starts where the one before ends ([combine.md](combine.md)). The segment cutter is `motive_cut_segment` (was `grow_segment_motive`). Every other output is as it was.
+API 4.14 (R-808, P72 B1): `composer_api_combine` joins the segments of 2 to 4 motives into one motive: each part is a motive with an optional `segment` (a label or `{first, last}`) and `transpose` (-7 to 7 steps), read in the request's meter and key; a part starts where the one before ends ([combine.md](combine.md)). The segment cutter is `motive_cut_segment` (was `grow_segment_motive`). R-809, B3: a theme request takes `transform`, a K14 transformation preset by id or inline (operations, mode, tempo, register, preferences, accompaniment), which rewrites the request before it is read; the response echoes it as `transform` ([transform.md](transform.md)); `composer_api_validate` takes the kind `preset`. A request without `transform` composes as it did.
 
 ## Unreleased (phase P71)
 

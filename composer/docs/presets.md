@@ -17,3 +17,5 @@ Each preset sets the `motif` group (the durations, features, rung moves and deco
 - **CLI.** `ursatz listen --preset <name>` sends it with every sample of motifs and themes, and the manifest line records it as `preset` ([cli-listen.md](../../cli/docs/cli-listen.md)).
 
 The code is `src/preferences/preferences_preset.c` (`composer_preset_count`, `composer_preset_name`, `_label`, `_source`, `composer_preset_apply`) and `composer_preferences_apply` in `preferences.c`, which applies a document over settings instead of over the defaults.
+
+These are the Composer's own style presets. A transformation preset (K14, `preset` entries of subtype `transformation`) is hers: what a variant of a motif is made for, named by a theme request's `transform` ([transform.md](transform.md)).

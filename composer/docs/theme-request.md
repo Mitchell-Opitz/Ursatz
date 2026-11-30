@@ -36,6 +36,7 @@ request is an error (`the request must have "schema_version": 2`). Back to the [
 | `voicing` | `null`, `"satb"` (alto and tenor under the grown melody) or `"chorale"` (four parts, the melody written too). Not with an accompaniment. |
 | `style`, `style_weight`, `without` | An absolute path to a style model file, how strongly it is preferred, and the categories to read it without (the per-item switch for the motive categories, R-162). `style_weight` and `without` are read only with a `style`. A style gives the mode (`mode: "style"`), the tempo and the note density (R-163). |
 | `tempo` | `null`, or quarter notes per minute as a string or number. It wins over the style's. |
+| `transform` | `null`, the id of a K14 transformation preset, or its content `{operations, mode, tempo, register, preferences, accompaniment}` (API 4.14, R-809, [transform.md](transform.md)): the request is rewritten by it before it is read (the material, tempo, preferences, melody range and accompaniment are the preset's) and each slot and idea motive goes through its operations and register. Refused at `/transform/<member>`. The response echoes it as `transform`. |
 
 ## Motives
 
