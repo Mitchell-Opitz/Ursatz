@@ -70,6 +70,7 @@ add_library(ursatz_workshop_engine STATIC
     src/composition/motif_import.c
     src/composition/motifs.c
     src/composition/pieces.c
+    src/composition/forms.c
     src/composition/request_resolve.c
     src/composition/restore.c
     src/composition/sections.c

@@ -58,10 +58,12 @@
  * blueprint jobs gain `fragment`, the theme response's blueprint_sources.
  * 4.12 (P73, R-789, R-792): the random motive's avoid takes up to 256 motives; a theme request's later attempts draw their seeds from the request's seed
  * (a theme names the seed it composed at); accompaniment pattern steps by chord role.
+ * 4.13 (P71, R-795 to R-797): a game loop section's `connect` (a connecting phrase: its move and smoothness) and its row's `connect`; the vocabulary's
+ * `connect_moves`, `connect_smoothness` and each tonal relation's `moves`.
  */
 
 #define COMPOSER_API_VERSION_MAJOR 4
-#define COMPOSER_API_VERSION_MINOR 12
+#define COMPOSER_API_VERSION_MINOR 13
 
 /* "<major>.<minor>". */
 const char *composer_api_version(void);

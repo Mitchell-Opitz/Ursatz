@@ -64,7 +64,13 @@ eq(SettingsPanel.settingsRows(null), [], "no resolution has no rows");
       body: { ok: true, taste: "none", off: off.includes("taste") ? off : [], values: [{ key: "melody.keep", value: 3, from: "item:thm-1" }], overrides: [], document: null },
     }),
     "POST /api/workshop/query/settings.scope": () => ({ status: 200, body: { ok: true, scope: "item:thm-1", values: {}, off } }),
+    "POST /api/workshop/query/settings.keys": () => ({
+      status: 200,
+      body: { ok: true, keys: [{ key: "melody.keep", type: "integer" }, { key: "melody.waive", type: "words", words: ["parallel-fifths"] }, { key: "motif.avoid_repeats", type: "boolean" }, { key: "development.basic_as_written", type: "boolean" }], rules: [] },
+    }),
     "POST /api/workshop/command": byCommand({
+      "settings.set": (command) => ({ status: 200, body: { ok: true, scope: command.params.scope, values: { [command.params.key]: command.params.value } } }),
+      "settings.unset": (command) => ({ status: 200, body: { ok: true, scope: command.params.scope, values: {} } }),
       "settings.switch": (command) => {
         off = command.params.off;
         return { status: 200, body: { ok: true, scope: command.params.scope, values: {}, off } };
@@ -90,5 +96,48 @@ eq(SettingsPanel.settingsRows(null), [], "no resolution has no rows");
   check(sent.length === 1 && sent[0].params.scope === "item:thm-1" && same(sent[0].params.off, ["taste", "style"]), "ticking it sends settings.switch with taste added and the other word kept");
   check(page.callsTo("POST", "/api/workshop/query/settings.resolve").length === 2, "and it resolves again");
   check(section.textContent.includes("Taste profile: off for this theme"), "the taste line says it is off for this theme");
+
+  /* a section's settings (R-802, R-806): its scope, the keys it takes, Set and Unset */
+  let section_values = [{ key: "melody.waive", value: ["parallel-fifths"], from: "section:pce-1/a" }, { key: "melody.keep", value: 2, from: "item:pce-1" }];
+  const resolved = [];
+  page.routes["POST /api/workshop/query/settings.resolve"] = (request) => {
+    resolved.push(request.body);
+    return { status: 200, body: { ok: true, taste: "none", off: [], values: section_values, overrides: [], document: null } };
+  };
+  const scoped = buildSettingsSection({ id: "pce-1", sectionId: "a", label: "A" });
+  page.content.appendChild(scoped);
+  scoped.open = true;
+  scoped.dispatchEvent({ type: "toggle" });
+  await page.settle();
+  check(resolved.length === 1 && resolved[0].item_id === "pce-1" && resolved[0].section_id === "a", "a section's panel resolves with the item and the section");
+  check(scoped.textContent.includes("Settings of section A") && scoped.textContent.includes("this section"), "it names the section as the source of its values");
+  const unsets = scoped.querySelectorAll(".settings-unset");
+  check(unsets.length === 1, "only a value the section's scope holds can be unset");
+  const choices = Array.from(scoped.querySelector("select").options).map((option) => option.value);
+  check(same(choices, ["melody.keep", "melody.waive", "development.basic_as_written"]), "the key select lists the melody and development keys a section scope takes");
+  scoped.querySelector("select").value = "melody.keep";
+  const typed = scoped.querySelector(".settings-value-input");
+  typed.value = "4";
+  scoped.querySelector(".settings-set-button").click();
+  await page.settle();
+  const set = page.commands("settings.set");
+  check(set.length === 1 && set[0].params.scope === "section:pce-1/a" && set[0].params.key === "melody.keep" && set[0].params.value === 4, "Set sends settings.set into the section scope with the value typed as its kind");
+  check(resolved.length === 2, "and the panel resolves again");
+  scoped.querySelector("select").value = "melody.waive";
+  scoped.querySelector(".settings-value-input").value = "parallel-fifths, no-crossing";
+  scoped.querySelector(".settings-set-button").click();
+  await page.settle();
+  check(same(page.commands("settings.set")[1].params.value, ["parallel-fifths", "no-crossing"]), "a list is words separated by commas or spaces");
+  scoped.querySelector("select").value = "melody.keep";
+  scoped.querySelector(".settings-value-input").value = "many";
+  scoped.querySelector(".settings-set-button").click();
+  await page.settle();
+  check(page.commands("settings.set").length === 2 && scoped.textContent.includes("a whole number"), "a value that does not fit its kind is refused on the page");
+  scoped.querySelector(".settings-unset").click();
+  await page.settle();
+  const unset = page.commands("settings.unset");
+  check(unset.length === 1 && unset[0].params.scope === "section:pce-1/a" && unset[0].params.key === "melody.waive", "Unset sends settings.unset for the key");
+  eq(SettingsPanel.sectionKeys({ keys: [{ key: "melody.keep", type: "integer" }, { key: "motif.plan", type: "plan" }, { key: "texture.waive", type: "words" }, { key: "development.contrast.x", type: "integer" }] }).map((entry) => entry.key), ["melody.keep", "development.contrast.x"], "the model keeps the melody and development keys");
+  check(SettingsPanel.valueFromText("integer", "x") === null && SettingsPanel.valueFromText("boolean", "on") === true && SettingsPanel.valueFromText("ratio", "1/2") === "1/2" && SettingsPanel.sourceLabel("section:pce-1/a") === "this section", "values are typed by kind, a section source is this section");
   finish();
 })();

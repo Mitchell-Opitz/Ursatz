@@ -43,6 +43,12 @@
           "help": "The version's body: a motif, theme or piece body (formats ursatz-motif-body, ursatz-theme-body, ursatz-piece-body)."
         },
         {
+          "name": "form",
+          "type": "string",
+          "required": false,
+          "help": "For a piece: the id of one of her forms (user.form.<slug>); the request gets its meter and sections, each empty, and the version's lineage names the form."
+        },
+        {
           "name": "note",
           "type": "string",
           "required": false,

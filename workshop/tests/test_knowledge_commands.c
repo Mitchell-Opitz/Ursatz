@@ -171,6 +171,93 @@ static void test_patterns(void) {
     workshop_reply_destroy(&reply);
 }
 
+/* Her forms (R-803, R-804): a game loop kept as user.form.<slug> with its F# region as the tritone relation, a form piece refused, a piece made from the form, a bad section refused. */
+static void test_forms(void) {
+    WorkshopReply reply;
+    UrsatzError error;
+    char params[2400];
+    char project[64] = "";
+    char loop[64] = "";
+    char binary[64] = "";
+    check(command("project.create", NULL, "{\"name\":\"Forms\"}", -1, &reply, &error) == URSATZ_OK, "a project is made for the forms");
+    snprintf(project, sizeof(project), "%s", str(member(reply.json, "project"), "id"));
+    workshop_reply_destroy(&reply);
+    static const char *const loop_body =
+        "{\"uses\":[],\"request\":{\"schema\":\"ursatz-piece-request\",\"schema_version\":2,\"form\":\"game-loop\",\"key\":\"C\",\"material\":\"major\",\"meter\":\"3/4\","
+        "\"motive\":null,\"sections\":["
+        "{\"id\":\"a\",\"part\":\"body\",\"letter\":\"A\",\"bars\":8,\"fill\":{\"kind\":\"motif\"}},"
+        "{\"id\":\"t\",\"part\":\"body\",\"bars\":4,\"function\":\"transition\",\"accents\":[\"0\",\"3/2\"],"
+        "\"region\":{\"tonic\":\"F#\",\"material\":\"major\"},\"connect\":{\"move\":\"chromatic\"},\"fill\":{\"kind\":\"empty\"}}]}}";
+    snprintf(params, sizeof(params), "{\"type\":\"piece\",\"name\":\"Loop\",\"project_id\":\"%s\",\"body\":%s}", project, loop_body);
+    check(command("item.create", NULL, params, -1, &reply, &error) == URSATZ_OK, "a game loop piece is made");
+    snprintf(loop, sizeof(loop), "%s", str(member(reply.json, "item"), "id"));
+    workshop_reply_destroy(&reply);
+    snprintf(params, sizeof(params),
+             "{\"type\":\"piece\",\"name\":\"Binary\",\"project_id\":\"%s\",\"body\":{\"uses\":[],\"request\":{\"schema\":\"ursatz-piece-request\",\"schema_version\":2,"
+             "\"form\":\"binary\",\"key\":\"C\",\"material\":\"major\",\"meter\":\"4/4\",\"seed\":1}}}",
+             project);
+    check(command("item.create", NULL, params, -1, &reply, &error) == URSATZ_OK, "a piece of another form is made");
+    snprintf(binary, sizeof(binary), "%s", str(member(reply.json, "item"), "id"));
+    workshop_reply_destroy(&reply);
+
+    snprintf(params, sizeof(params), "{\"item\":\"%s\",\"version\":1,\"name\":\"Binary form\",\"slug\":\"binary-form\"}", binary);
+    check(command("knowledge.keep-form", NULL, params, -1, &reply, &error) == URSATZ_ERR_REQUEST && strstr(error.message, "only a game loop's sections make a form") != NULL,
+          "a form piece is refused: only a game loop's sections make a form");
+    workshop_reply_destroy(&reply);
+    snprintf(params, sizeof(params), "{\"item\":\"%s\",\"version\":1,\"name\":\"Chase\",\"slug\":\"Not A Slug\"}", loop);
+    check(command("knowledge.keep-form", NULL, params, -1, &reply, &error) == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/slug") == 0, "a slug is words and hyphens");
+    workshop_reply_destroy(&reply);
+    snprintf(params, sizeof(params), "{\"item\":\"%s\",\"version\":1,\"name\":\"Chase\",\"slug\":\"chase\",\"note\":\"a chase\"}", loop);
+    check(command("knowledge.keep-form", NULL, params, -1, &reply, &error) == URSATZ_OK && strcmp(str(member(reply.json, "entry"), "id"), "user.form.chase") == 0,
+          "knowledge.keep-form adds user.form.chase");
+    const cJSON *content = member(member(reply.json, "entry"), "content");
+    const cJSON *t = cJSON_GetArrayItem(member(content, "sections"), 1);
+    check(strcmp(str(content, "meter"), "3/4") == 0 && cJSON_GetArraySize(member(content, "sections")) == 2 && !member(t, "fill") && strcmp(str(t, "id"), "t") == 0 &&
+              strcmp(str(t, "role"), "body") == 0 && strcmp(str(member(t, "region"), "relation"), "omt.relation.tritone") == 0 && strcmp(str(member(t, "region"), "anchor"), "home") == 0 &&
+              strcmp(str(member(t, "connect"), "move"), "chromatic") == 0 && cJSON_GetArraySize(member(t, "accents")) == 2,
+          "its sections have no fills and the F# region is the tritone relation from home");
+    workshop_reply_destroy(&reply);
+
+    check(query("knowledge.forms", "{}", &reply, &error) == URSATZ_OK && cJSON_GetArraySize(member(reply.json, "forms")) == 1 &&
+              strcmp(str(cJSON_GetArrayItem(member(reply.json, "forms"), 0), "id"), "user.form.chase") == 0 &&
+              cJSON_GetArraySize(member(cJSON_GetArrayItem(member(reply.json, "forms"), 0), "sections")) == 2,
+          "knowledge.forms lists it with its sections");
+    workshop_reply_destroy(&reply);
+
+    /* a piece from the form: its sections are the entry's, each empty, and the lineage names the form */
+    snprintf(params, sizeof(params),
+             "{\"type\":\"piece\",\"name\":\"From form\",\"project_id\":\"%s\",\"form\":\"user.form.chase\",\"body\":{\"uses\":[],\"request\":{\"schema\":\"ursatz-piece-request\","
+             "\"key\":\"D\",\"material\":\"natural minor\",\"motive\":null}}}",
+             project);
+    check(command("item.create", NULL, params, -1, &reply, &error) == URSATZ_OK, "item.create takes a form");
+    char made[64];
+    snprintf(made, sizeof(made), "%s", str(member(reply.json, "item"), "id"));
+    workshop_reply_destroy(&reply);
+    snprintf(params, sizeof(params), "{\"id\":\"%s\",\"version\":1}", made);
+    check(query("item.version", params, &reply, &error) == URSATZ_OK, "the new piece reads");
+    const cJSON *request = member(member(reply.json, "body"), "request");
+    const cJSON *first = cJSON_GetArrayItem(member(request, "sections"), 0);
+    check(num(request, "schema_version") == 1 && strcmp(str(request, "meter"), "3/4") == 0 && cJSON_GetArraySize(member(request, "sections")) == 2 &&
+              strcmp(str(member(first, "fill"), "kind"), "empty") == 0 && strcmp(str(first, "id"), "a") == 0 && strcmp(str(request, "key"), "D") == 0,
+          "its request has the form's meter and sections, each empty, and keeps the key");
+    check(strcmp(str(member(reply.json, "lineage"), "form"), "user.form.chase") == 0, "the version's lineage names the form");
+    workshop_reply_destroy(&reply);
+    snprintf(params, sizeof(params), "{\"type\":\"motif\",\"name\":\"x\",\"project_id\":\"%s\",\"form\":\"user.form.chase\",\"body\":{\"uses\":[]}}", project);
+    check(command("item.create", NULL, params, -1, &reply, &error) == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/form") == 0, "a form is refused for another type");
+    workshop_reply_destroy(&reply);
+    snprintf(params, sizeof(params), "{\"type\":\"piece\",\"name\":\"x\",\"project_id\":\"%s\",\"form\":\"user.form.nope\",\"body\":{\"uses\":[],\"request\":{}}}", project);
+    check(command("item.create", NULL, params, -1, &reply, &error) == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/form") == 0, "and an unknown form id");
+    workshop_reply_destroy(&reply);
+
+    /* a form of hers with a bad section is refused at the section */
+    check(command("knowledge.add", NULL,
+                  "{\"entry\":{\"id\":\"user.form.bad\",\"kind\":\"form\",\"subtype\":\"loop\",\"name\":\"Bad\",\"content\":{\"meter\":\"4/4\",\"sections\":["
+                  "{\"id\":\"a\",\"role\":\"body\",\"bars\":4},{\"id\":\"b\",\"role\":\"nowhere\",\"bars\":4}]},\"citations\":[],\"examples\":[],\"status\":\"active\",\"version\":1}}",
+                  -1, &reply, &error) == URSATZ_ERR_REQUEST && strncmp(error.path, "/entry/content/sections/1", 25) == 0,
+          "knowledge.add of a form with a bad section is refused at /entry/content/sections/1");
+    workshop_reply_destroy(&reply);
+}
+
 int main(void) {
     if (!harness_open(18998)) {
         return 1;
@@ -179,6 +266,7 @@ int main(void) {
     test_refusals();
     test_keep_schema();
     test_patterns();
+    test_forms();
     harness_close();
     return test_finish("workshop_knowledge_commands");
 }

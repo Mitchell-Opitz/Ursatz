@@ -67,6 +67,7 @@ add_library(ursatz_composer_engine STATIC
     fill/fill_record.c
     fill/fill_suggest.c
     candidates/variations.c
+    harmony/connect_move.c
     harmony/harmony_palette.c
     harmony/harmony_roman.c
     harmony/harmony_mask.c
@@ -163,6 +164,8 @@ add_library(ursatz_composer_engine STATIC
     harmony/seam_hear.c
     material/connective.c
     piece/section_harmony.c
+    piece/connect_build.c
+    piece/section_blueprint.c
     piece/piece_perform.c
     material/form_vary.c
     material/form_figure.c
@@ -176,6 +179,7 @@ add_library(ursatz_composer_engine STATIC
     structure/depend.c
     piece/regenerate.c
     texture/accompaniment.c
+    texture/accent_hits.c
     texture/accompaniment_pattern.c
     texture/accompaniment_hear.c
     texture/voicing.c

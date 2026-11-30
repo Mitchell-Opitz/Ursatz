@@ -1,3 +1,4 @@
+#include <ursatz_composer/locks.h>
 #include <ursatz_composer/melody_fill.h>
 
 #include <stdio.h>
@@ -24,7 +25,7 @@
 #define MELODY_FILL_PARAMS_INIT                                                                                      \
     {DEFAULT_RANGE_LOW,   DEFAULT_RANGE_HIGH, DEFAULT_START_CELL, DEFAULT_NCT_TYPES, DEFAULT_DENSITY,               \
      DEFAULT_CLIMAX,      false,              DEFAULT_CLIMAX_RISE, DEFAULT_CLIMAX_SLACK, {1, 3},                    \
-     DEFAULT_ATTEMPTS,    DEFAULT_KEEP,       {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},         0,                        0,                        0,                        0, 0, 0, 0, false, DEFAULT_COLOR_NOTE}
+     DEFAULT_ATTEMPTS,    DEFAULT_KEEP,       {1, 1, 1, 1, 1, 1, 1, 1, 1, 1},         0,                        0,                        0,                        0, 0, 0, 0, false, DEFAULT_COLOR_NOTE, NULL, 0}
 
 static const char *const HARD_RULE_NAMES[MELODY_RULE_COUNT] = {
     "forbidden-leap",   "forbidden-outline",       "no-crossing",          "parallel-octaves",
@@ -120,6 +121,16 @@ static bool melody_applies(const Plan *plan, FillTarget target, void *context) {
 static bool melody_generate(const Plan *plan, FillTarget target, FillRng *rng, void *context,
                             FillCandidateList *out) {
     const MelodyFillParams *params = params_of(composer_context_params(context));
+    /* A section with settings of its own (R-801) is filled with them. */
+    if (target.kind == FILL_TARGET_LANE_SPAN && params->section_count > 0) {
+        NodeId section = plan_section_of(plan, plan_lane_span_owner(plan, (LaneSpanId)target.id));
+        for (size_t i = 0; i < params->section_count; i++) {
+            if (params->sections[i].section == section) {
+                params = &params->sections[i].params;
+                break;
+            }
+        }
+    }
     MelodyContext *read = malloc(sizeof(*read));
     MelodyCandidate *kept[MELODY_KEEP_MAX];
     size_t keep = params->keep < MELODY_KEEP_MAX ? params->keep : MELODY_KEEP_MAX;

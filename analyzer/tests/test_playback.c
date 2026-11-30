@@ -95,6 +95,32 @@ static void check_numbers(const char *stem, const ImportedScore *notes, const An
            playback->end.num, playback->end.den, latest.num, latest.den);
 }
 
+/* The velocity of a note-on reaches the playback (R-798): a file with a note at velocity 100 and one at 64 writes "velocity": 100 for
+   the first and no member for the second. */
+static void check_velocity(void) {
+    static const unsigned char SMF[] = {
+        0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xE0, /* format 0, one track, 480 */
+        0x4D, 0x54, 0x72, 0x6B, 0x00, 0x00, 0x00, 0x16,                                   /* the track, 22 bytes */
+        0x00, 0x90, 0x3C, 0x64, 0x83, 0x60, 0x80, 0x3C, 0x00,                             /* C4 at velocity 100 for a quarter */
+        0x00, 0x90, 0x3E, 0x40, 0x83, 0x60, 0x80, 0x3E, 0x00,                             /* D4 at velocity 64 for a quarter */
+        0x00, 0xFF, 0x2F, 0x00};
+    ImportedScore notes;
+    CHECKF(imported_score_import_buffer(SMF, sizeof(SMF), IMPORTED_FORMAT_MIDI, &notes, NULL) == IMPORTED_SCORE_OK, "velocity: cannot import");
+    AnalyzerPlayback playback;
+    char *json = NULL;
+    CHECKF(analyzer_playback_build(&notes, &playback) == URSATZ_OK && playback.note_count == 2, "velocity: build");
+    CHECKF(playback.notes[0].velocity == 100 && playback.notes[1].velocity == 64, "velocity: %d and %d", playback.notes[0].velocity,
+           playback.notes[1].velocity);
+    CHECKF(analyzer_playback_to_json(&playback, &notes, &json) == URSATZ_OK && json != NULL, "velocity: json");
+    if (json) {
+        const char *loud = strstr(json, "\"velocity\":100");
+        CHECKF(loud != NULL && strstr(loud + 1, "\"velocity\"") == NULL, "velocity: %s", json);
+    }
+    free(json);
+    analyzer_playback_destroy(&playback);
+    imported_score_destroy(&notes);
+}
+
 static double round_to_milli(double value) {
     return floor(value * 1000.0 + 0.5) / 1000.0;
 }
@@ -185,6 +211,7 @@ int main(int argc, char **argv) {
         imported_score_destroy(&notes);
     }
     check_scale();
+    check_velocity();
     check_arguments();
     const char *name = smoke ? "test_playback_smoke" : "test_playback";
     return update ? test_goldens_updated(name) : test_finish(name);

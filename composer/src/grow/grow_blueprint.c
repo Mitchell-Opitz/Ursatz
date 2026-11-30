@@ -1095,6 +1095,17 @@ static bool restates_basic(const PlaceBars *places, GrowPlace place) {
            (places->idea[place] == GROW_IDEA_REPETITION || places->idea[place] == GROW_IDEA_CONSEQUENT_BASIC);
 }
 
+bool grow_blueprint_basic_bars(const GrowRequest *request, size_t *first, size_t *count) {
+    Rational bar_length;
+    PlaceBars places;
+    if (!request || plan_meter_bar_length(&request->meter, &bar_length) != PLAN_OK || !place_bars(request, bar_length, &places)) {
+        return false;
+    }
+    *first = places.first[GROW_PLACE_BASIC];
+    *count = places.count[GROW_PLACE_BASIC];
+    return true;
+}
+
 GrowResult grow_blueprint_draw(const GrowRequest *request, GrowBlueprintDraw *out, GrowRefusal *refusal) {
     const GrowBlueprint *blueprint = request ? request->blueprint : NULL;
     Rational bar_length;

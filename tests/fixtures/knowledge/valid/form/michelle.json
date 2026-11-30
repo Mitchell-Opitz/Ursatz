@@ -1,0 +1,76 @@
+{
+ "schema": "ursatz-knowledge",
+ "schema_version": 1,
+ "source": "michelle",
+ "entries": [
+  {
+   "id": "michelle.form.chase-loop",
+   "kind": "form",
+   "subtype": "loop",
+   "name": "chase loop",
+   "content": {
+    "meter": "4/4",
+    "sections": [
+     {
+      "id": "intro",
+      "role": "intro",
+      "bars": 2
+     },
+     {
+      "id": "a",
+      "role": "body",
+      "bars": 8,
+      "letter": "A"
+     },
+     {
+      "id": "t",
+      "role": "body",
+      "bars": 4,
+      "function": "transition",
+      "region": {
+       "relation": "omt.relation.dominant",
+       "anchor": "home"
+      }
+     },
+     {
+      "id": "b",
+      "role": "body",
+      "bars": 8,
+      "letter": "B",
+      "accents": [
+       "0",
+       "3/2",
+       "3"
+      ]
+     },
+     {
+      "id": "end",
+      "role": "turnaround",
+      "bars": 2
+     }
+    ]
+   },
+   "citations": [
+    {
+     "source": "michelle",
+     "chapter": "Reference themes",
+     "note": "the structure of a chase loop she kept"
+    }
+   ],
+   "status": "active",
+   "version": 1,
+   "examples": [
+    {
+     "meter": "4/4",
+     "sections": [
+      "intro",
+      "a",
+      "t",
+      "b",
+      "end"
+     ]
+    }
+   ]
+  }
+ ]
+}

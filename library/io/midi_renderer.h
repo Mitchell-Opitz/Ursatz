@@ -104,6 +104,8 @@ typedef enum {
 
 /* Velocity of every note-on, and the number of voice tracks that fit on the 15 non-percussion channels. */
 #define MIDI_RENDER_NOTE_VELOCITY 64
+/* The note-on velocity of an accented note (R-798), written by movement_export when a note is accented. */
+#define MIDI_RENDER_ACCENT_VELOCITY 100
 #define MIDI_RENDER_MAX_VOICE_TRACKS 15
 
 /*
@@ -146,7 +148,8 @@ typedef struct {
  * Optional extras for midi_renderer_render_with_options; every member is optional (NULL, 0).
  * conductor_name names track 0. Markers are written at their tick after the tempo, time signature and key
  * signature events of an equal tick, in the order supplied among themselves. With parts the voices are grouped into
- * part tracks (see PARTS above); with part_count 0 the renderer is exactly as before, one track per voice.
+ * part tracks (see PARTS above); with part_count 0 the renderer is exactly as before, one track per voice. With velocities (count
+ * entries, parallel to the events) each note-on has its own velocity, 1 to 127; NULL gives every note MIDI_RENDER_NOTE_VELOCITY.
  */
 typedef struct {
     const char *conductor_name;
@@ -156,6 +159,7 @@ typedef struct {
     size_t marker_count;
     const MidiRenderPart *parts;
     size_t part_count;
+    const unsigned char *velocities;
 } MidiRenderOptions;
 
 /*

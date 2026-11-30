@@ -438,8 +438,8 @@ GrowSlot grow_idea_slot(const SectionPairing *pairing, GrowPlace idea, bool *fir
 bool grow_slot_used(const SectionPairing *pairing, GrowSlot slot, size_t *units);
 /* Whether the idea's motive is one given for it: its own (R-206), or its slot's for the slot's first idea. */
 bool grow_idea_own(const GrowThemeSpec *spec, GrowPlace idea);
-/* The material node of an idea's own motive ("i<k>"), else PLAN_NODE_NONE. */
-NodeId grow_find_idea_node(const Plan *plan, GrowIdea idea);
+/* The material node of an idea's own motive for a section (R-799): the section's own, named "i<k> <section id>", else the shared "i<k>"; else PLAN_NODE_NONE. */
+NodeId grow_find_idea_node_in(const Plan *plan, NodeId section, GrowIdea idea);
 /* The name of the idea's material node. */
 const char *grow_idea_node_name(GrowIdea idea, char *buffer, size_t size);
 /* Whether the idea is a segment of m0 (a continuation's fragment, ch. VIII), and the segment when it is. */
@@ -596,6 +596,8 @@ typedef struct {
     GrowFidelityCache *cache; /* NULL for none */
     const MotiveScore *minimum; /* NULL for the table's (grow_fidelity_minimum_in); else the minimum of every role, for tests */
     const GrowFidelityTable *table; /* NULL for the default table */
+    const GrowSectionSettings *sections; /* the sections with a table of their own (R-801); NULL for none */
+    size_t section_count;
 } GrowFidelityContext;
 
 /*
@@ -809,6 +811,9 @@ typedef struct GrowBlueprintDraw {
  * onset (grow_blueprint_check_marks), or the basic motive cannot be drawn.
  */
 GrowResult grow_blueprint_draw(const GrowRequest *request, GrowBlueprintDraw *out, GrowRefusal *refusal);
+
+/* The bars of the basic idea of the request's theme (grow_layout_of): the first and how many; false when the ideas cannot be laid out over the bars. */
+bool grow_blueprint_basic_bars(const GrowRequest *request, size_t *first, size_t *count);
 
 /* The K11 rhythm cells of the meter that have the job's bit (a mask of 0: every one), up to `capacity` (grow_blueprint.c). */
 size_t grow_blueprint_cells(const KnowledgeSnapshot *knowledge, const PlanMeter *meter, unsigned job, const PatternEntry **out, size_t capacity);

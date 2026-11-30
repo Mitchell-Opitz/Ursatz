@@ -510,7 +510,8 @@ static MidiRenderResult collect_voice_tracks(NoteEvent *const *events, PitchNume
             size_t rank = groups[group_of[i]].rank;
             size_t track = with_parts ? groups[group_of[i]].part : rank;
             unsigned channel = channel_of_rank(rank);
-            unsigned char on[3] = {(unsigned char)(0x90 | channel), pitches[i], MIDI_RENDER_NOTE_VELOCITY};
+            unsigned char on[3] = {(unsigned char)(0x90 | channel), pitches[i],
+                                   options != NULL && options->velocities != NULL ? options->velocities[i] : MIDI_RENDER_NOTE_VELOCITY};
             unsigned char off[3] = {(unsigned char)(0x80 | channel), pitches[i], 0};
             /* Note-offs sort before note-ons at an equal tick. */
             if (!add_event(&tracks[track], starts[i], TRACK_ORDER_ON, on, sizeof(on)) ||

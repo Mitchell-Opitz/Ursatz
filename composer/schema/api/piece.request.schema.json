@@ -187,6 +187,10 @@
             "null"
           ]
         },
+        "preferences": {
+          "$ref": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/preferences.schema.json",
+          "description": "The settings of the piece (API 4.13, R-801): melody, development, harmony and texture groups; the candidates, critic and blueprint groups are theme settings and refused."
+        },
         "without": {
           "type": [
             "array",
@@ -358,8 +362,13 @@
                     "empty",
                     "motif",
                     "theme",
-                    "progression"
+                    "progression",
+                    "blueprint"
                   ]
+                },
+                "blueprint": {
+                  "type": "object",
+                  "description": "blueprint: the section's blueprint, bar by bar, as a theme request's `blueprint` is (R-799) without a climax"
                 },
                 "plan": {
                   "$ref": "#/$defs/plan",
@@ -394,6 +403,14 @@
         "harmony": {
           "$ref": "https://github.com/Mitchell-Opitz/Ursatz/library/plan/schema/section.schema.json#/$defs/harmony",
           "description": "The section's harmony, given before it is composed (R-610): a progression, a galant schema or chords at bars."
+        },
+        "connect": {
+          "$ref": "https://github.com/Mitchell-Opitz/Ursatz/library/plan/schema/section.schema.json#/$defs/connect",
+          "description": "A connecting phrase (R-797): an intro or body section of 4 or 8 bars that changes key at its half, on the chords of its move; its region is the key it reaches."
+        },
+        "preferences": {
+          "$ref": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/preferences.schema.json",
+          "description": "The settings of this section alone (API 4.13, R-801): the melody and development groups, applied over the piece's; any other group is refused."
         }
       },
       "anyOf": [

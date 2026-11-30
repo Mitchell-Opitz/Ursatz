@@ -44,8 +44,9 @@ function advance(seconds) {
 /* The audio context: nodes that accept every call a source makes, and the count of oscillators started. */
 let oscillators = 0;
 const stops = [];
+const ramps = []; /* the levels the synth ramps its notes up to: their loudness */
 function node() {
-  const param = { value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} };
+  const param = { value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime(level) { ramps.push(level); }, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} };
   return new Proxy({ gain: param, frequency: param, Q: param, detune: param, connect() {}, disconnect() {}, start() { oscillators++; }, stop: (when) => stops.push(when), copyToChannel() {} }, {
     get: (target, key) => (key in target ? target[key] : param),
     set: (target, key, value) => {
@@ -200,6 +201,21 @@ check(button("ws-play").textContent === "Play" && button("ws-ending").textConten
 check(announced.includes("Playback finished"), "the end of the playback is announced");
 await new Promise((resolve) => setTimeout(resolve, 10));
 check(JSON.stringify(versions) === JSON.stringify(["<ending/>", "<loop/>"]), "the workspace is told when the score on show changes to the ending and back to the loop");
+
+/* A note with a velocity of 100 plays louder than one without (R-798): the synth ramps it to a higher level. */
+const velocityData = JSON.parse(JSON.stringify(playbackData));
+velocityData.notes = velocityData.notes.slice(0, 2).map((note, index) => ({ ...note, on: [index, 4], len: [1, 8], ...(index === 0 ? { velocity: 100 } : {}) }));
+const loudEl = el("div");
+const loud = createTransport({ ...host, transportEl: loudEl, opts: { loop: null, ending: null }, playbackData: () => velocityData });
+loud.setLoopXml("<loop/>");
+loud.onPlaybackLoaded();
+ramps.length = 0;
+loudEl.querySelector(".ws-play").click();
+await new Promise((resolve) => setTimeout(resolve, 20));
+advance(1.5);
+const peak = Math.max(...ramps);
+check(peak >= 0.99 && ramps.some((level) => Math.abs(level - 0.7) < 1e-9), "a note with velocity 100 is ramped to full level, one without to 0.7");
+loud.destroy();
 
 /* Rewind and destroy. */
 transport.rewind();

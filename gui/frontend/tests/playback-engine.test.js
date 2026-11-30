@@ -27,6 +27,9 @@ const timeline = PlaybackEngine.buildTimeline(playback);
 const { secondsAt, positionAt } = PlaybackEngine;
 
 check(timeline.notes.map((note) => note.i).join() === "0,1,2,3", "notes are sorted by onset");
+check(timeline.notes.every((note) => !("velocity" in note)), "a note with no velocity has no velocity member (the timeline of every score as it was)");
+const accented = PlaybackEngine.buildTimeline({ notes: [{ i: 0, on: [0, 1], len: [1, 4], pitch: 60, part: 0, velocity: 100 }] });
+check(accented.notes[0].velocity === 100, "a note's velocity is kept on the timeline (R-798)");
 check(typeof timeline.notes[1].on === "number" && timeline.notes[1].on === 0.5, "onsets are numbers in whole notes");
 check(near(secondsAt(timeline, 1), 2) && near(secondsAt(timeline, 2), 6), "seconds accumulate across tempo regions");
 check(near(secondsAt(timeline, 0.5), 1) && near(secondsAt(timeline, 1.5), 4), "seconds inside each region");

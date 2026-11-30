@@ -6,6 +6,7 @@
 #include <common/json.h>
 
 #include "composition/restore.h"
+#include "composition/forms.h"
 #include "coordinator/dispatch.h"
 #include "settings/settings_resolve.h"
 
@@ -73,13 +74,24 @@ WORKSHOP_HANDLER(workshop_c_item_create) {
     const char *name = workshop_param_string(call->params, "name", &bad);
     const char *project_id = workshop_param_string(call->params, "project_id", &bad);
     const char *note = workshop_param_string(call->params, "note", &bad);
+    const char *form = workshop_param_string(call->params, "form", &bad);
     const cJSON *params_body = cJSON_GetObjectItemCaseSensitive(call->params, "body");
     if (bad || !type || !name || !project_id || !cJSON_IsObject(params_body)) {
-        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params", "type, name, project_id and an object body are required; note is a string");
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params", "type, name, project_id and an object body are required; note and form are strings");
+    }
+    if (form && form[0] != '\0' && strcmp(type, "piece") != 0) {
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/form", "only a piece is made from a form");
     }
     cJSON *version_body = cJSON_Duplicate(params_body, true);
     if (!version_body) {
         return workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    if (form && form[0] != '\0') {
+        char form_message[160];
+        if (!workshop_form_apply(form, version_body, form_message, sizeof form_message)) {
+            cJSON_Delete(version_body);
+            return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/form", "%s", form_message);
+        }
     }
     char analysis_error[WORKSHOP_MOTIF_ANALYSIS_ERROR_SIZE];
     char refusal[512] = "";
@@ -343,19 +355,19 @@ static bool read_seed(const cJSON *params, bool *has_seed, long long *seed, Ursa
     return true;
 }
 
-/* The settings params of a compose or explore (R-671, R-673): settings, overrides, off and taste, copied into the job. A piece takes none until the
- * plan node scope (P71). A dry resolution refuses what the run would refuse (an unknown key, rule or word) while the caller is still waiting. */
-static UrsatzStatus read_settings_params(const WorkshopCall *call, bool piece, const char *item_id, WorkshopComposeJob *job, UrsatzError *error) {
+/* The settings params of a compose or explore (R-671, R-673): settings, overrides, off and taste, copied into the job. A harmony plan takes none. A dry
+ * resolution refuses what the run would refuse (an unknown key, rule or word) while the caller is still waiting. */
+static UrsatzStatus read_settings_params(const WorkshopCall *call, bool harmony, const char *item_id, WorkshopComposeJob *job, UrsatzError *error) {
     static const char *const kNames[] = {"settings", "overrides", "off", "taste"};
     for (size_t i = 0; i < sizeof(kNames) / sizeof(kNames[0]); i++) {
         const cJSON *member = cJSON_GetObjectItemCaseSensitive(call->params, kNames[i]);
-        if (piece && member && !cJSON_IsNull(member)) {
+        if (harmony && member && !cJSON_IsNull(member)) {
             char path[64];
             snprintf(path, sizeof path, "/params/%s", kNames[i]);
-            return workshop_call_fail(error, URSATZ_ERR_REQUEST, path, "a piece takes no settings until the plan node scope (P71)");
+            return workshop_call_fail(error, URSATZ_ERR_REQUEST, path, "a harmony plan takes no settings");
         }
     }
-    if (piece) {
+    if (harmony) {
         return URSATZ_OK;
     }
     const cJSON *settings = cJSON_GetObjectItemCaseSensitive(call->params, "settings");
@@ -437,7 +449,7 @@ static UrsatzStatus compose_or_explore(const WorkshopCall *call, WorkshopReply *
     job->update_uses = cJSON_IsTrue(update_uses);
     job->explore = explore;
     job->distance = distance;
-    UrsatzStatus settings_status = read_settings_params(call, piece || harmony, call->target, job, error);
+    UrsatzStatus settings_status = read_settings_params(call, harmony, call->target, job, error);
     if (settings_status != URSATZ_OK) {
         workshop_compose_job_free(job);
         return settings_status;

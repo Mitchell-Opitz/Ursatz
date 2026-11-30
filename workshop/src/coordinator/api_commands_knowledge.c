@@ -9,6 +9,7 @@
 
 #include "base/knowledge.h"
 #include "composition/composer_client.h"
+#include "composition/forms.h"
 #include "coordinator/dispatch.h"
 #include "items/txn.h"
 
@@ -170,6 +171,14 @@ static UrsatzStatus store_entry(const WorkshopCall *call, WorkshopReply *reply, 
                                                                           : workshop_call_fail(error, URSATZ_ERR_NOT_FOUND, "/params/id", "no entry %s in knowledge/user.json", id);
         cJSON_Delete(document);
         return status;
+    }
+    char form_path[96];
+    char form_message[256];
+    if (!workshop_form_entry_check(entry_param, form_path, sizeof form_path, form_message, sizeof form_message)) {
+        char where[128];
+        snprintf(where, sizeof where, "/entry%s", form_path);
+        cJSON_Delete(document);
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, where, "%s", form_message);
     }
     cJSON *entry = cJSON_Duplicate(entry_param, true);
     cJSON *entries = cJSON_GetObjectItemCaseSensitive(document, "entries");
@@ -357,6 +366,87 @@ WORKSHOP_HANDLER(workshop_c_knowledge_keep_schema) {
         if (!cite || cJSON_GetArraySize(citations) == 0) {
             cJSON_Delete(cite);
         }
+        return workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    status = store_entry(call, reply, error, id, entry, false);
+    cJSON_Delete(entry);
+    return status;
+}
+
+/*
+ * knowledge.keep-form: item (a piece), version, name, slug, note. The version's request, when it is a game loop, becomes `user.form.<slug>` (R-804): its meter and
+ * its sections without their fills, a `{tonic, material}` region written as a relation to the home key where the knowledge has one. Refused for a piece of another form.
+ */
+WORKSHOP_HANDLER(workshop_c_knowledge_keep_form) {
+    const char *item_id = NULL;
+    const char *name = NULL;
+    const char *slug = NULL;
+    bool bad = false;
+    const char *note = workshop_param_string(call->params, "note", &bad);
+    const cJSON *version_member = cJSON_GetObjectItemCaseSensitive(call->params, "version");
+    if (!workshop_param_require_string(call->params, "item", &item_id, error) || !workshop_param_require_string(call->params, "name", &name, error) ||
+        !workshop_param_require_string(call->params, "slug", &slug, error) || !read_note(call, error)) {
+        return URSATZ_ERR_REQUEST;
+    }
+    if (!cJSON_IsNumber(version_member) || version_member->valuedouble < 1 || version_member->valuedouble != (double)(int)version_member->valuedouble) {
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/version", "version is a whole number from 1");
+    }
+    if (strlen(name) == 0 || strlen(name) > 80) {
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/name", "name is 1 to 80 characters");
+    }
+    if (strlen(slug) > 40 || !slug_ok(slug)) {
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/slug", "slug is lower-case words joined by hyphens, 1 to 40 characters, as chase-loop");
+    }
+    cJSON *meta = NULL;
+    cJSON *current = NULL;
+    UrsatzStatus status = workshop_material_item_get(item_id, &meta, &current);
+    bool is_piece = status == URSATZ_OK && strcmp(common_json_string(meta, "type"), "piece") == 0;
+    cJSON_Delete(meta);
+    cJSON_Delete(current);
+    if (status != URSATZ_OK || !is_piece) {
+        return workshop_call_fail(error, status == URSATZ_ERR_NOT_FOUND ? URSATZ_ERR_NOT_FOUND : URSATZ_ERR_REQUEST, "/params/item", "%s is not a piece", item_id);
+    }
+    cJSON *body = NULL;
+    status = workshop_material_item_get_version(item_id, version_member->valueint, &body);
+    if (status != URSATZ_OK) {
+        return workshop_call_fail(error, URSATZ_ERR_NOT_FOUND, "/params/version", "no version %d of %s", version_member->valueint, item_id);
+    }
+    cJSON *content = NULL;
+    char path[96];
+    char message[256];
+    if (!workshop_form_content_from_request(cJSON_GetObjectItemCaseSensitive(body, "request"), &content, path, sizeof path, message, sizeof message)) {
+        cJSON_Delete(body);
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, path[0] ? path : "/params/item", "%s", message);
+    }
+    cJSON_Delete(body);
+    char id[128];
+    snprintf(id, sizeof(id), "user.form.%s", slug);
+    char citation[700];
+    snprintf(citation, sizeof(citation), "kept from %s version %d%s%s", item_id, version_member->valueint, note && note[0] ? ": " : "", note && note[0] ? note : "");
+    cJSON *entry = cJSON_CreateObject();
+    cJSON *citations = entry ? cJSON_AddArrayToObject(entry, "citations") : NULL;
+    cJSON *cite = citations ? cJSON_CreateObject() : NULL;
+    cJSON *examples = cite ? cJSON_AddArrayToObject(entry, "examples") : NULL;
+    cJSON *example = examples ? cJSON_CreateObject() : NULL;
+    cJSON *ids = example ? cJSON_CreateArray() : NULL;
+    bool ok = ids && cJSON_AddStringToObject(entry, "kind", "form") && cJSON_AddStringToObject(entry, "subtype", "loop") && cJSON_AddStringToObject(entry, "name", name) &&
+              cJSON_AddStringToObject(example, "meter", common_json_string(content, "meter")) &&
+              cJSON_AddStringToObject(cite, "source", "michelle") && cJSON_AddStringToObject(cite, "chapter", "piece") && cJSON_AddStringToObject(cite, "note", citation) &&
+              cJSON_AddItemToArray(citations, cite) && cJSON_AddStringToObject(entry, "status", "active") && cJSON_AddNumberToObject(entry, "version", 1);
+    const cJSON *section = NULL;
+    cJSON_ArrayForEach(section, cJSON_GetObjectItemCaseSensitive(content, "sections")) {
+        cJSON *text = cJSON_CreateString(common_json_string(section, "id"));
+        ok = ok && text && cJSON_AddItemToArray(ids, text);
+        if (!ok) {
+            cJSON_Delete(text);
+        }
+    }
+    ok = ok && cJSON_AddItemToObject(example, "sections", ids) && cJSON_AddItemToArray(examples, example) && cJSON_AddItemToObject(entry, "content", content);
+    if (!ok) {
+        if (!cJSON_GetObjectItemCaseSensitive(entry, "content")) {
+            cJSON_Delete(content);
+        }
+        cJSON_Delete(entry);
         return workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
     }
     status = store_entry(call, reply, error, id, entry, false);

@@ -787,6 +787,27 @@ static char *view_summary(Ctx *c) {
         if (region[0] && strcmp(region, home) != 0) {
             common_text_appendf(&out, "  region %s", region);
         }
+        /* a connecting phrase: the keys it joins, its move and how smooth it is (R-797) */
+        const cJSON *connect = member(desc, "connect");
+        if (str_member(connect, "move")[0]) {
+            char to[96];
+            region_at(c, rat_add(s->start, rat_div(rat_sub(s->end, s->start), rat(2, 1))), to, sizeof to);
+            common_text_appendf(&out, "  move %s->%s %s %s", region[0] ? region : home, to[0] ? to : home, str_member(connect, "move"),
+                                str_member(connect, "smoothness"));
+        }
+        /* the onsets a section's notes are accented on (R-798) */
+        const cJSON *accents = member(desc, "accents");
+        if (cJSON_IsArray(accents) && accents->child) {
+            common_text_append(&out, "  accents");
+            const cJSON *onset;
+            cJSON_ArrayForEach(onset, accents) {
+                if (cJSON_IsNumber(onset)) {
+                    common_text_appendf(&out, " %d", (int)onset->valuedouble);
+                } else {
+                    common_text_appendf(&out, " %s", cJSON_IsString(onset) ? onset->valuestring : "?");
+                }
+            }
+        }
         /* the numerals of the section's bars */
         CommonText numerals;
         common_text_init(&numerals);

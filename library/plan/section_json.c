@@ -601,6 +601,82 @@ static bool read_function(Reader *r, const cJSON *item, SectionDescription *d) {
     return true;
 }
 
+/* {move, smoothness}, each optional: a connecting phrase (R-797). */
+static bool read_connect(Reader *r, const cJSON *item, SectionDescription *d) {
+    static const char *const MEMBERS[] = {"move", "smoothness"};
+    SectionConnect *c = &d->connect;
+    if (!cJSON_IsObject(item)) {
+        return fail(r, "/connect", "must be an object");
+    }
+    if (!check_members(r, item, "/connect", MEMBERS, COUNT_OF(MEMBERS))) {
+        return false;
+    }
+    const cJSON *move = cJSON_GetObjectItemCaseSensitive(item, "move");
+    if (move) {
+        READ_NAMED(r, move, "/connect/move", section_move_find, SectionMove, &c->move, "move");
+        c->has_move = true;
+    }
+    const cJSON *smoothness = cJSON_GetObjectItemCaseSensitive(item, "smoothness");
+    if (smoothness) {
+        READ_NAMED(r, smoothness, "/connect/smoothness", section_smoothness_find, SectionSmoothness, &c->smoothness, "smoothness");
+        c->has_smoothness = true;
+    }
+    d->has_connect = true;
+    return true;
+}
+
+/* One onset of the bar: a whole number or a fraction string such as "3/2", at least 0. False with the reason in *why. */
+static bool read_onset(const cJSON *item, Rational *out, const char **why) {
+    long long num = 0;
+    long long den = 1;
+    *why = "must be a whole number or a fraction such as \"3/2\"";
+    if (cJSON_IsNumber(item)) {
+        if (item->valuedouble != (double)(long)item->valuedouble || item->valuedouble < 0 || item->valuedouble > 4096) {
+            return false;
+        }
+        num = (long long)item->valuedouble;
+    } else if (cJSON_IsString(item) && item->valuestring && isdigit((unsigned char)item->valuestring[0])) {
+        char *end = NULL;
+        num = strtoll(item->valuestring, &end, 10);
+        if (*end == '/') {
+            if (!isdigit((unsigned char)end[1])) {
+                return false;
+            }
+            den = strtoll(end + 1, &end, 10);
+        }
+        if (*end != '\0' || den < 1 || num > 1000000 || den > 1000000) {
+            return false;
+        }
+    } else {
+        return false;
+    }
+    return rational_make(num, den, out) == RATIONAL_OK;
+}
+
+/* A list of 1 to SECTION_ACCENTS_MAX onsets in the bar, ascending from 0 (R-798). */
+static bool read_accents(Reader *r, const cJSON *item, SectionDescription *d) {
+    char at[96];
+    if (!cJSON_IsArray(item)) {
+        return fail(r, "/accents", "must be a list of onsets");
+    }
+    int count = cJSON_GetArraySize(item);
+    if (count < 1 || count > SECTION_ACCENTS_MAX) {
+        return fail(r, "/accents", "must hold 1 to %d onsets", SECTION_ACCENTS_MAX);
+    }
+    for (int k = 0; k < count; k++) {
+        const char *why = "";
+        join_index(at, sizeof(at), "/accents", (size_t)k);
+        if (!read_onset(cJSON_GetArrayItem(item, k), &d->accents[k], &why)) {
+            return fail(r, at, "%s", why);
+        }
+        if (k > 0 && rational_cmp(d->accents[k - 1], d->accents[k]) >= 0) {
+            return fail(r, at, "the onsets ascend from 0");
+        }
+        d->accent_count = (size_t)k + 1;
+    }
+    return true;
+}
+
 static bool read_independent(Reader *r, const cJSON *item, SectionDescription *d) {
     return read_bool(r, item, "/independent", &d->function.independent);
 }
@@ -970,6 +1046,39 @@ static cJSON *w_function(const SectionDescription *d, SectionUse use) {
     return w_string(section_function_kind_name(d->function.function));
 }
 
+static cJSON *w_connect(const SectionDescription *d, SectionUse use) {
+    const SectionConnect *c = &d->connect;
+    cJSON *object = cJSON_CreateObject();
+    (void)use;
+    if (!object || (c->has_move && !add(object, "move", w_string(section_move_name(c->move)))) ||
+        (c->has_smoothness && !add(object, "smoothness", w_string(section_smoothness_name(c->smoothness))))) {
+        cJSON_Delete(object);
+        return NULL;
+    }
+    return object;
+}
+
+static cJSON *w_accents(const SectionDescription *d, SectionUse use) {
+    cJSON *list = cJSON_CreateArray();
+    (void)use;
+    for (size_t k = 0; list && k < d->accent_count; k++) {
+        char text[64];
+        cJSON *item;
+        if (d->accents[k].den == 1) {
+            item = cJSON_CreateNumber((double)d->accents[k].num);
+        } else {
+            snprintf(text, sizeof(text), "%lld/%lld", d->accents[k].num, d->accents[k].den);
+            item = w_string(text);
+        }
+        if (!item || !cJSON_AddItemToArray(list, item)) {
+            cJSON_Delete(item);
+            cJSON_Delete(list);
+            return NULL;
+        }
+    }
+    return list;
+}
+
 static cJSON *w_independent(const SectionDescription *d, SectionUse use) {
     (void)d;
     (void)use;
@@ -1059,6 +1168,8 @@ static bool p_connective_written(const SectionDescription *d) { return d->connec
 static bool p_construction(const SectionDescription *d) { return d->has_construction; }
 static bool p_figure(const SectionDescription *d) { return d->has_figure; }
 static bool p_function(const SectionDescription *d) { return d->has_function; }
+static bool p_connect(const SectionDescription *d) { return d->has_connect; }
+static bool p_accents(const SectionDescription *d) { return d->accent_count != 0; }
 static bool p_independent(const SectionDescription *d) { return d->function.independent; }
 static bool p_lyric(const SectionDescription *d) { return d->function.lyric; }
 static bool p_free_phrase(const SectionDescription *d) { return d->free_phrase; }
@@ -1095,6 +1206,8 @@ const Member section_json_members[] = {
     {"construction", USE_F | USE_P, p_construction, read_construction, w_construction},
     {"figure", USE_F | USE_P, p_figure, read_figure, w_figure},
     {"function", USE_P | USE_R, p_function, read_function, w_function},
+    {"connect", USE_P | USE_R, p_connect, read_connect, w_connect},
+    {"accents", USE_P | USE_R, p_accents, read_accents, w_accents},
     {"independent", USE_F | USE_P, p_independent, read_independent, w_independent},
     {"lyric", USE_F | USE_P, p_lyric, read_lyric, w_lyric},
     {"free_phrase", USE_P, p_free_phrase, read_free_phrase, w_free_phrase},
@@ -1187,6 +1300,11 @@ bool section_from_json(const cJSON *object, SectionUse use, const char *const *s
     out->has_pairing = reader.seen_beginning || reader.seen_ending;
     if (use == USE_F) {
         set_implied_function(out);
+    }
+    if (use == USE_R && out->has_connect && !out->has_function) {
+        /* a connecting phrase is a transition */
+        out->has_function = true;
+        out->function.function = SECTION_FUNCTION_TRANSITION;
     }
     if (!section_description_check(out, use, error)) {
         return false;

@@ -102,7 +102,8 @@
           "help": "How it is filled.",
           "values": [
             "empty",
-            "motif"
+            "motif",
+            "blueprint"
           ]
         },
         {
@@ -116,6 +117,41 @@
           "type": "object",
           "required": false,
           "help": "Its harmony, as the piece request gives it."
+        },
+        {
+          "name": "move",
+          "type": "enum",
+          "required": false,
+          "help": "Makes it a connecting phrase that changes key at its half by this move.",
+          "values": [
+            "pivot",
+            "common-tone",
+            "chromatic",
+            "direct"
+          ]
+        },
+        {
+          "name": "smoothness",
+          "type": "enum",
+          "required": false,
+          "help": "How smooth a connecting phrase's move is.",
+          "values": [
+            "smooth",
+            "abrupt"
+          ]
+        },
+        {
+          "name": "accents",
+          "type": "array",
+          "required": false,
+          "help": "The onsets in a bar its notes are accented on, at most 8, in beats from the barline (0, 3/2, 3); an empty list takes them away.",
+          "items": "rational"
+        },
+        {
+          "name": "blueprint",
+          "type": "object",
+          "required": false,
+          "help": "Writes it as a blueprint: its chords, rhythms and anchors bar by bar, as a piece request's blueprint fill gives them."
         },
         {
           "name": "note",
@@ -136,7 +172,7 @@
       ],
       "reply": "The new version number and the ids of the sections in order.",
       "job": null,
-      "example": "section.insert item:pce-2c8d54834a9c499f@v2 after s0 id T0 bars 4 role body letter T function transition"
+      "example": "section.insert item:pce-2c8d54834a9c499f@v2 after b id T0 bars 4 move chromatic accents [0 3/2 3]"
     },
     {
       "name": "section.delete",
@@ -325,7 +361,8 @@
           "help": "How it is filled.",
           "values": [
             "empty",
-            "motif"
+            "motif",
+            "blueprint"
           ]
         },
         {
@@ -345,6 +382,42 @@
           "words": [
             "none"
           ]
+        },
+        {
+          "name": "move",
+          "type": "enum",
+          "required": false,
+          "help": "Makes it a connecting phrase that changes key at its half by this move; none takes the connection away.",
+          "values": [
+            "pivot",
+            "common-tone",
+            "chromatic",
+            "direct",
+            "none"
+          ]
+        },
+        {
+          "name": "smoothness",
+          "type": "enum",
+          "required": false,
+          "help": "How smooth a connecting phrase's move is.",
+          "values": [
+            "smooth",
+            "abrupt"
+          ]
+        },
+        {
+          "name": "accents",
+          "type": "array",
+          "required": false,
+          "help": "The onsets in a bar its notes are accented on, at most 8, in beats from the barline (0, 3/2, 3); an empty list takes them away.",
+          "items": "rational"
+        },
+        {
+          "name": "blueprint",
+          "type": "object",
+          "required": false,
+          "help": "Writes it as a blueprint: its chords, rhythms and anchors bar by bar, as a piece request's blueprint fill gives them."
         },
         {
           "name": "note",

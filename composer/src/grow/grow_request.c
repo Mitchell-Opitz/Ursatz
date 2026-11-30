@@ -75,17 +75,28 @@ const char *grow_idea_node_name(GrowIdea idea, char *buffer, size_t size) {
     return buffer;
 }
 
-NodeId grow_find_idea_node(const Plan *plan, GrowIdea idea) {
+NodeId grow_find_idea_node_in(const Plan *plan, NodeId section, GrowIdea idea) {
     char wanted[8];
+    char own[64];
+    const char *section_name = section != PLAN_NODE_NONE ? plan_node_name(plan, section) : NULL;
     grow_idea_node_name(idea, wanted, sizeof(wanted));
-    for (NodeId id = 1; id <= plan_node_count(plan); id++) {
-        const char *name = plan_node_name(plan, id);
-        if (plan_node_kind(plan, id) == PLAN_NODE_MOTIVE && name && strcmp(name, wanted) == 0) {
-            return id;
+    own[0] = '\0';
+    if (section_name && section_name[0] != '\0') {
+        snprintf(own, sizeof(own), "%s %s", wanted, section_name);
+    }
+    /* the section's own idea motive ("i2 b") first, then the shared one ("i2") */
+    for (int pass = 0; pass < 2; pass++) {
+        const char *want = pass == 0 ? own : wanted;
+        for (NodeId id = 1; want[0] != '\0' && id <= plan_node_count(plan); id++) {
+            const char *name = plan_node_name(plan, id);
+            if (plan_node_kind(plan, id) == PLAN_NODE_MOTIVE && name && strcmp(name, want) == 0) {
+                return id;
+            }
         }
     }
     return PLAN_NODE_NONE;
 }
+
 
 bool grow_idea_own(const GrowThemeSpec *spec, GrowPlace idea) {
     bool first;
@@ -212,7 +223,7 @@ bool grow_accompaniment_valid(const PlanMeter *meter, const PlanAccompaniment *a
     bool compound = meter->beat_unit == 8 && meter->beats_per_bar % 3 == 0;
     int low = accompaniment->low ? accompaniment->low : PLAN_ACCOMPANIMENT_DEFAULT_LOW;
     int high = accompaniment->high ? accompaniment->high : PLAN_ACCOMPANIMENT_DEFAULT_HIGH;
-    return accompaniment->pattern >= PLAN_ACCOMPANIMENT_ANY && accompaniment->pattern <= PLAN_ACCOMPANIMENT_ENTRY &&
+    return accompaniment->pattern >= PLAN_ACCOMPANIMENT_ANY && accompaniment->pattern <= PLAN_ACCOMPANIMENT_HITS &&
            (accompaniment->pattern == PLAN_ACCOMPANIMENT_MOTIVE) == (accompaniment->motive_node[0] != '\0') &&
            (accompaniment->pattern == PLAN_ACCOMPANIMENT_ENTRY) == (accompaniment->pattern_id[0] != '\0') &&
            accompaniment->texture >= -1 && accompaniment->texture < (int)STANDARD_TEXTURE_COUNT &&

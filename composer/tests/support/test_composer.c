@@ -114,7 +114,7 @@ bool test_piece_check_keys(const Plan *plan, PieceKeyCheck *out) {
     if (!plan || !out || hearing_create(plan, test_knowledge(), &hearing) != HEARING_OK) {
         return false;
     }
-    bool read = piece_check_keys_in(hearing, plan, out);
+    bool read = piece_check_keys_in(hearing, plan, false, out);
     hearing_destroy(hearing);
     return read;
 }

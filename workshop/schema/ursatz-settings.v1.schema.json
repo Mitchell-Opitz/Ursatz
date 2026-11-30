@@ -20,8 +20,8 @@
     },
     "scope": {
       "type": "string",
-      "pattern": "^(taste|style|project|item):[A-Za-z0-9_-]{1,64}$",
-      "description": "taste:<name>, style:<id>, project:<id> or item:<id>"
+      "pattern": "^((taste|style|project|item):[A-Za-z0-9_-]{1,64}|section:[A-Za-z0-9_-]{1,64}/[A-Za-z0-9_-]{1,15})$",
+      "description": "taste:<name>, style:<id>, project:<id>, item:<id> or section:<item id>/<section id>"
     },
     "values": {
       "type": "object",

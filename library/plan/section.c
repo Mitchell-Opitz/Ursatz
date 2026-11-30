@@ -115,6 +115,8 @@ static const char *const CONNECTIVES[] = {NULL, "sometimes", "always"};
 static const char *const FIGURE_KINDS[] = {"neighbor", "scale", "broken-chord"};
 static const char *const FIGURE_RHYTHMS[] = {"eighths", "sixteenths"};
 static const char *const FUNCTIONS[] = {"transition", "retransition", "subordinate", "coda"};
+static const char *const MOVES[] = {"pivot", "common-tone", "chromatic", "direct"};
+static const char *const SMOOTHNESSES[] = {"smooth", "abrupt"};
 static const char *const LANES[] = {"meter", "key", "harmony", "bass", "melody", "inner_voice"};
 
 NAMED(beginning, SectionBeginning, BEGINNINGS)
@@ -129,6 +131,8 @@ NAMED(connective, SectionConnective, CONNECTIVES)
 NAMED(figure_kind, SectionFigureKind, FIGURE_KINDS)
 NAMED(figure_rhythm, SectionFigureRhythm, FIGURE_RHYTHMS)
 NAMED(function_kind, SectionFunctionKind, FUNCTIONS)
+NAMED(move, SectionMove, MOVES)
+NAMED(smoothness, SectionSmoothness, SMOOTHNESSES)
 NAMED(lane, SectionLane, LANES)
 
 /* ------------------------------------------------------------- the description */
@@ -351,6 +355,8 @@ static bool refuse_others(const SectionDescription *d, SectionUse use, SectionEr
         {d->function.independent, "/independent", 0},
         {d->function.lyric, "/lyric", 0},
         {d->free_phrase, "/free_phrase", 0},
+        {d->has_connect, "/connect", SECTION_USE_REQUEST},
+        {d->accent_count != 0, "/accents", SECTION_USE_REQUEST},
     };
     for (size_t i = 0; i < COUNT_OF(ROWS); i++) {
         if (ROWS[i].present && !(ROWS[i].allowed & (unsigned)use)) {
@@ -400,6 +406,12 @@ static bool check_use(const SectionDescription *d, SectionUse use, SectionError 
         if (d->harmony.kind != SECTION_HARMONY_NONE) {
             return fail(error, "/harmony", "\"harmony\" is not given here");
         }
+        if (d->has_connect) {
+            return fail(error, "/connect", "\"connect\" is not given here");
+        }
+        if (d->accent_count != 0) {
+            return fail(error, "/accents", "\"accents\" is not given here");
+        }
         if ((d->layers & ~(SECTION_LAYER_BIT(SECTION_LANE_BASS) | SECTION_LAYER_BIT(SECTION_LANE_INNER_VOICE) |
                            SECTION_LAYER_BIT(SECTION_LANE_MELODY))) &&
             d->layers != SECTION_LAYERS_ALL) {
@@ -435,6 +447,17 @@ static bool check_use(const SectionDescription *d, SectionUse use, SectionError 
         if (d->has_function && d->function.function != SECTION_FUNCTION_TRANSITION &&
             d->function.function != SECTION_FUNCTION_CODA) {
             return fail(error, "/function", "a request takes transition or coda");
+        }
+        if (d->has_connect) {
+            if (d->role != SECTION_ROLE_INTRO && d->role != SECTION_ROLE_BODY) {
+                return fail(error, "/connect", "a connecting phrase is an intro or body section");
+            }
+            if (d->harmony.kind != SECTION_HARMONY_NONE) {
+                return fail(error, "/connect", "a connecting phrase takes its chords from its move");
+            }
+            if (d->has_function && d->function.function == SECTION_FUNCTION_CODA) {
+                return fail(error, "/connect", "a connecting phrase is a transition, not a coda");
+            }
         }
         return refuse_others(d, use, error);
     case SECTION_USE_OVERLAY:

@@ -23,6 +23,7 @@
 #include "request_resolve.h"
 #include "settings/settings_keys.h"
 #include "settings/settings_resolve.h"
+#include "settings/settings_scopes.h"
 
 #define PATH_BYTES 800
 
@@ -247,9 +248,77 @@ static bool merge_document(cJSON *dst, const cJSON *src) {
 }
 
 /*
- * The settings of a theme's compose (R-671): resolved with the item's project, the item, the style its brief names alone, and the call's own
- * scope, over the body request's own preferences. A document becomes the request's `preferences`; the snapshot is written to the stage when
- * the resolution says anything beyond the defaults.
+ * The settings of the sections of a piece (R-802): for each section of the request that has a section scope file, the settings resolved with that scope
+ * (after the item's, before the call's), those whose source is the scope, become the section's `preferences`, under the ones the body's request
+ * gave the section itself. *snapshot is {<section id>: {values: {key: value}, sources: {key: from}}}, or NULL when no section has a scope file.
+ */
+static UrsatzStatus resolve_section_settings(const WorkshopSettingsRequest *base, const char *item_id, cJSON *request, cJSON **snapshot, UrsatzError *error) {
+    *snapshot = NULL;
+    cJSON *sections = cJSON_GetObjectItemCaseSensitive(request, "sections");
+    cJSON *section = NULL;
+    cJSON_ArrayForEach(section, sections) {
+        const char *section_id = common_json_string(section, "id");
+        char scope[128];
+        char path[320];
+        UrsatzError failure = {{0}, {0}};
+        snprintf(scope, sizeof scope, "section:%s/%.15s", item_id, section_id);
+        if (!section_id[0] || workshop_scope_path(scope, path, sizeof path, &failure) != URSATZ_OK || !common_path_exists(path)) {
+            continue;
+        }
+        WorkshopSettingsRequest resolve = *base;
+        resolve.section_id = section_id;
+        cJSON *answer = NULL;
+        UrsatzStatus status = workshop_settings_resolve_request(&resolve, false, &answer, &failure);
+        if (status != URSATZ_OK) {
+            if (error) {
+                *error = failure;
+            }
+            return workshop_fail(status == URSATZ_ERR_ALLOC ? status : URSATZ_ERR_REQUEST, NULL);
+        }
+        cJSON *document = cJSON_CreateObject();
+        cJSON *values = cJSON_CreateObject();
+        cJSON *sources = cJSON_CreateObject();
+        bool ok = document && values && sources;
+        const cJSON *row;
+        cJSON_ArrayForEach(row, cJSON_GetObjectItemCaseSensitive(answer, "values")) {
+            const char *key = common_json_string(row, "key");
+            const cJSON *value = cJSON_GetObjectItemCaseSensitive(row, "value");
+            if (ok && strcmp(common_json_string(row, "from"), scope) == 0) {
+                ok = workshop_settings_nest(document, key, value) && cJSON_AddItemToObject(values, key, cJSON_Duplicate(value, true)) &&
+                     cJSON_AddStringToObject(sources, key, scope);
+            }
+        }
+        const cJSON *own = cJSON_GetObjectItemCaseSensitive(section, "preferences");
+        if (ok && cJSON_IsObject(own)) {
+            ok = merge_document(document, own);
+        }
+        if (ok && cJSON_GetArraySize(values) > 0) {
+            cJSON_DeleteItemFromObjectCaseSensitive(section, "preferences");
+            ok = cJSON_AddItemToObject(section, "preferences", document);
+            document = ok ? NULL : document;
+            cJSON *entry = ok ? cJSON_CreateObject() : NULL;
+            ok = entry && (*snapshot || (*snapshot = cJSON_CreateObject())) && cJSON_AddItemToObject(entry, "values", values) &&
+                 (values = NULL, true) && cJSON_AddItemToObject(entry, "sources", sources) && (sources = NULL, true) &&
+                 cJSON_AddItemToObject(*snapshot, section_id, entry);
+            if (!ok) {
+                cJSON_Delete(entry);
+            }
+        }
+        cJSON_Delete(document);
+        cJSON_Delete(values);
+        cJSON_Delete(sources);
+        cJSON_Delete(answer);
+        if (!ok) {
+            return workshop_fail(URSATZ_ERR_ALLOC, NULL);
+        }
+    }
+    return URSATZ_OK;
+}
+
+/*
+ * The settings of a theme's or a piece's compose (R-671, R-802): resolved with the item's project, the item, the style its brief names alone, and the call's own
+ * scope, over the body request's own preferences. A document becomes the request's `preferences`; a piece's sections with a scope file get theirs; the snapshot
+ * is written to the stage when the resolution says anything beyond the defaults.
  */
 static UrsatzStatus resolve_theme_settings(const cJSON *meta, const char *id, const cJSON *body, const WorkshopComposeSettings *settings, bool explore,
                                            long long explore_seed, cJSON *request, const char *stage, UrsatzError *error) {
@@ -282,16 +351,22 @@ static UrsatzStatus resolve_theme_settings(const cJSON *meta, const char *id, co
     cJSON *answer = NULL;
     UrsatzError failure = {{0}, {0}};
     UrsatzStatus status = workshop_settings_resolve_request(&resolve, false, &answer, &failure);
+    cJSON *section_snapshot = NULL;
+    if (status == URSATZ_OK && strcmp(common_json_string(meta, "type"), "piece") == 0) {
+        status = resolve_section_settings(&resolve, id, request, &section_snapshot, &failure);
+    }
     cJSON_Delete(values);
     if (status != URSATZ_OK) {
         if (error) {
             *error = failure;
         }
+        cJSON_Delete(answer);
+        cJSON_Delete(section_snapshot);
         return workshop_fail(status == URSATZ_ERR_ALLOC ? status : URSATZ_ERR_REQUEST, NULL);
     }
     const cJSON *document = cJSON_GetObjectItemCaseSensitive(answer, "document");
     const cJSON *moves = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(answer, "explore"), "moves");
-    bool says_something = cJSON_IsObject(document) || cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(answer, "overrides")) > 0 ||
+    bool says_something = section_snapshot != NULL || cJSON_IsObject(document) || cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(answer, "overrides")) > 0 ||
                           cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(answer, "off")) > 0 || cJSON_GetArraySize(moves) > 0;
     if (cJSON_IsObject(document)) {
         cJSON *copy = cJSON_Duplicate(document, true);
@@ -299,6 +374,7 @@ static UrsatzStatus resolve_theme_settings(const cJSON *meta, const char *id, co
         if (!copy || !cJSON_AddItemToObject(request, "preferences", copy)) {
             cJSON_Delete(copy);
             cJSON_Delete(answer);
+            cJSON_Delete(section_snapshot);
             return workshop_fail(URSATZ_ERR_ALLOC, NULL);
         }
     }
@@ -312,18 +388,24 @@ static UrsatzStatus resolve_theme_settings(const cJSON *meta, const char *id, co
                   cJSON_AddItemToObject(snapshot, "overrides", cJSON_DetachItemFromObjectCaseSensitive(answer, "overrides")) &&
                   cJSON_AddItemToObject(snapshot, "explore",
                                         cJSON_GetObjectItemCaseSensitive(answer, "explore") ? cJSON_DetachItemFromObjectCaseSensitive(answer, "explore") : cJSON_CreateNull()) &&
-                  cJSON_AddItemToObject(snapshot, "document", cJSON_IsObject(document) ? cJSON_DetachItemFromObjectCaseSensitive(answer, "document") : cJSON_CreateNull());
+                  cJSON_AddItemToObject(snapshot, "document", cJSON_IsObject(document) ? cJSON_DetachItemFromObjectCaseSensitive(answer, "document") : cJSON_CreateNull()) &&
+                  (!section_snapshot || cJSON_AddItemToObject(snapshot, "sections", section_snapshot));
+        if (snapshot && section_snapshot && cJSON_GetObjectItemCaseSensitive(snapshot, "sections") == section_snapshot) {
+            section_snapshot = NULL; /* the snapshot owns it now */
+        }
         char path[PATH_BYTES + 64];
         UrsatzError written = {{0}, {0}};
         ok = ok && common_path_join(path, sizeof(path), stage, WORKSHOP_FILE_SETTINGS) && workshop_format_write(path, WORKSHOP_FORMAT_SETTINGS_SNAPSHOT, snapshot, &written) == URSATZ_OK;
         cJSON_Delete(snapshot);
         if (!ok) {
             cJSON_Delete(answer);
+            cJSON_Delete(section_snapshot);
             workshop_error_text(error, "the settings could not be written");
             return workshop_fail(URSATZ_ERR_INTERNAL, NULL);
         }
     }
     cJSON_Delete(answer);
+    cJSON_Delete(section_snapshot);
     return URSATZ_OK;
 }
 
@@ -375,7 +457,7 @@ UrsatzStatus workshop_compose_item(const WorkshopComposeKind *kind, const char *
     }
     if (result == URSATZ_OK) {
         result = workshop_request_resolve(kind->member, body, stage.absolute, has_brief ? style_path : NULL, &request, error);
-        if (result == URSATZ_OK && strcmp(kind->member, "theme") == 0) {
+        if (result == URSATZ_OK && (strcmp(kind->member, "theme") == 0 || strcmp(kind->member, "piece") == 0)) {
             /* the settings: resolved before the request is dumped and written, so request.json records them (R-671) */
             const cJSON *body_seed_member = cJSON_GetObjectItemCaseSensitive(body, "seed");
             if (settings && settings->explore && !has_seed && !cJSON_IsNumber(body_seed_member)) {

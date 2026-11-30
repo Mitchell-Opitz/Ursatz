@@ -1,6 +1,22 @@
 # Changelog archive 9
 
-The Composer changelog entries of phases P62 and P61. Back to the [changelog](changelog.md).
+The Composer changelog entries of phases P69c, P69b, P62 and P61. Back to the [changelog](changelog.md).
+
+## Phase P69c
+
+API 4.9 (R-749 to R-752, P69c B2 and B3): the preferences' `blueprint` group ([preferences-blueprint.md](preferences-blueprint.md); the vocabulary's preference limits gain `blueprint_range_min`, `blueprint_range_max` and `blueprint_candidates_max`), and the theme `development` `blueprint`: the Composer writes the theme's blueprint from the motif and realizes it ([blueprint-generator.md](blueprint-generator.md)). Each theme of its response has `blueprint`, the blueprint it wrote, in the form a request's blueprint reads. The random motive's `strategy` `blueprint` (R-753) draws a two-bar motif from the K8 expectations of the sentence's basic idea and the blueprint preferences ([cli-random-motive.md](../../cli/docs/cli-random-motive.md#the-blueprint-strategy-r-753)); the vocabulary's `random_motive_strategies` has the third row. Presets (R-754, B5): a theme or random motive request takes `preset`, the name of a built-in settings document (`ff7` or `hollow-knight`, [presets.md](presets.md)) whose settings its `preferences` apply over; the vocabulary has `presets`, and the theme response's `brief` echoes `preset`. The critic has two more evaluators, `register_shift` and `half_notes` (R-755; `critic.weights` and `critic.reverse` take their codes), and with `blueprint.candidates` above 1 a generated blueprint's candidates are ranked by it. `blueprint` is the default development of a theme request that fits it (R-756; the vocabulary's `defaults.theme.development`; one that cannot be written that way stays balanced). The vocabulary's `theme_developments` has the fourth row, and `ursatz listen --development blueprint` asks for it. A request that is not an 8-bar sentence or period from a motif of up to 2 bars in a major or natural minor key in 4/4, 3/4 or 6/8 is refused at `/development`. Measured on the four motif fixtures, as sentences and periods, seeds 1 to 10: every case composes on 10 of the 10 seeds ([blueprint-generator.md](blueprint-generator.md#measured-p69c-gate-2)).
+
+## Phase P69b
+
+API 4.8 (R-743, R-744, P69b B2 and B6): a theme request's `blueprint` ([blueprints.md](blueprints.md)) gives the theme bar by bar (chords, melody, rhythm or job, anchors, events, bass, inner voices, climax, accompaniment), and then `motives` and `slots` are optional. The chord text of a theme's `chords`, a motive's `harmony` and a section's chords reads lower-case numerals (`iv`, `v` in a minor key), `o`, `+`, `M`/`maj7`, applied chords (`V7/V`) and the suffixes `sus2` and `sus4`; every text that read before reads the same. `MotiveSketchChord` gains `quality_given`, `quality`, `has_target`, `target_degree`, `target_alteration` and `target_minor`.
+
+Accompaniment patterns (R-745, P69b B1 and B3): the knowledge snapshot has `pattern` entries (`rhythm`, `accompaniment`; K11). An `accompaniment.pattern` may name an accompaniment entry by its id (today the five `michelle.pattern.*`), which the plan writes as `"pattern": "entry"` with `pattern_id`; the vocabulary's `accompaniment_patterns` lists them. `block`, `arpeggiated`, `alberti` and `oom-pah` write what they wrote.
+
+Melody constraints (R-746, P69b B4 and B5): the plan constraints `anchor`, `event` and `climax` on a melody span, held by the melody stage and refused by its checker when broken; rhythm-only idea motives (`composer_rhythm_motive_attach`) and the blueprint motive (`composer_blueprint_motive`). Without them every output is as it was.
+
+Blueprint text (R-747, P69b B7): a blueprint written as Ursatz Text (`ursatz-text 1 blueprint`), and `ursatz listen --blueprint`.
+
+Reference blueprints (R-740, P69b B8): `tests/fixtures/references` holds the reference themes and their blueprints; `test_reference_blueprints` renders each full blueprint note for note as its reference, `test_reference_skeletons` (slow) and its smoke compose each skeleton on seeds 1 to 10 with every fixed item held ([blueprints.md](blueprints.md#the-reference-blueprints)). A colored tonic in root position (`iadd9`) may end a PAC; `i6` and `i64` still may not.
 
 ## Phase P62
 

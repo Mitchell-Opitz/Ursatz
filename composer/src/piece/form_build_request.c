@@ -14,6 +14,9 @@
 #include "structure/form_record.h"
 #include "piece/piece_internal.h"
 #include "motive/motive_internal.h"
+#include <ursatz_composer/motive_blueprint.h>
+#include "piece/connect_build.h"
+#include "piece/section_blueprint.h"
 #include "structure/plan_util.h"
 #include "util/util.h"
 #include <model/pitch/pitch_arithmetic.h>
@@ -29,7 +32,7 @@ _Static_assert(SECTION_ROLE_BODY - SECTION_ROLE_INTRO == PIECE_PART_BODY && SECT
                "a part is its role counted from the intro");
 
 static const char *const PART_NAMES[PIECE_PART_COUNT] = {"intro", "body", "turnaround", "ending"};
-static const char *const FILL_NAMES[] = {"empty", "motif", "theme"};
+static const char *const FILL_NAMES[] = {"empty", "motif", "theme", "blueprint"};
 
 const char *piece_part_name(PiecePart part) {
     return part >= 0 && part < PIECE_PART_COUNT ? PART_NAMES[part] : "unknown";
@@ -48,11 +51,11 @@ const char *piece_function_name(PieceFunction function) {
 }
 
 const char *piece_fill_name(PieceFillKind fill) {
-    return fill >= PIECE_FILL_EMPTY && fill <= PIECE_FILL_THEME ? FILL_NAMES[fill] : "unknown";
+    return fill >= PIECE_FILL_EMPTY && fill <= PIECE_FILL_BLUEPRINT ? FILL_NAMES[fill] : "unknown";
 }
 
 bool piece_fill_from_name(const char *name, PieceFillKind *out) {
-    for (int fill = PIECE_FILL_EMPTY; name && fill <= PIECE_FILL_THEME; fill++) {
+    for (int fill = PIECE_FILL_EMPTY; name && fill <= PIECE_FILL_BLUEPRINT; fill++) {
         if (strcmp(name, FILL_NAMES[fill]) == 0) {
             if (out) {
                 *out = (PieceFillKind)fill;
@@ -131,7 +134,7 @@ static PieceResult check(const FormSpec *form, const PieceRequest *request) {
         if (section->description.id[0] == '\0' || strnlen(section->description.id, PIECE_SECTION_ID_MAX) == PIECE_SECTION_ID_MAX ||
             piece_section_part(section) < PIECE_PART_INTRO || piece_section_part(section) > PIECE_PART_ENDING || (int)piece_section_part(section) < last_part ||
             !form_spec_has_role(form, role_of(piece_section_part(section))) || section->description.beats < 1 || !pickup_valid(request->meter, section->description.pickup, bar) ||
-            section->fill < PIECE_FILL_EMPTY || section->fill > PIECE_FILL_THEME ||
+            section->fill < PIECE_FILL_EMPTY || section->fill > PIECE_FILL_BLUEPRINT ||
             piece_section_function(section) < PIECE_FUNCTION_NONE || piece_section_function(section) > PIECE_FUNCTION_CODA ||
             /* A transition leads on to the next section: not the turnaround (it leads back) or the ending. A coda closes. */
             (piece_section_function(section) == PIECE_FUNCTION_TRANSITION &&
@@ -243,7 +246,7 @@ static Rational beats_of(const PlanMeter *meter, size_t count) {
 }
 
 /* The pairing a theme section is built from, by its archetype; false for a hybrid that is not one. */
-static bool theme_pairing(const PieceSection *section, SectionPairing *out) {
+bool piece_section_pairing(const PieceSection *section, SectionPairing *out) {
     PlanArchetype into = section->has_into ? section->into : PLAN_ARCHETYPE_SENTENCE;
     switch (into) {
     case PLAN_ARCHETYPE_SENTENCE:
@@ -272,7 +275,7 @@ static bool is_theme_section(const PieceRequest *request, const PieceSection *se
         return false;
     }
     size_t bars = section->description.beats / per_bar;
-    return (bars == 4 || bars == 8) && theme_pairing(section, pairing) &&
+    return (bars == 4 || bars == 8) && piece_section_pairing(section, pairing) &&
            grow_theme_buildable(&request->meter, bars, pairing, section->description.cadence, ANTECEDENT_CADENCE);
 }
 
@@ -284,8 +287,8 @@ static bool is_theme_section(const PieceRequest *request, const PieceSection *se
 static bool section_construction(const PieceRequest *request, const PieceSection *section, size_t start_beats,
                                  const Motive *motive, SectionPairing *pairing, SectionConstruction *out) {
     size_t per_bar = (size_t)request->meter.beats_per_bar;
-    if (!section->has_construction || section->fill != PIECE_FILL_MOTIF || section->description.pickup.num != 0 ||
-        start_beats % per_bar != 0 || section->description.beats % per_bar != 0 || !theme_pairing(section, pairing)) {
+    if (!section->has_construction || (section->fill != PIECE_FILL_MOTIF && section->fill != PIECE_FILL_BLUEPRINT) || section->description.pickup.num != 0 ||
+        start_beats % per_bar != 0 || section->description.beats % per_bar != 0 || !piece_section_pairing(section, pairing)) {
         return false;
     }
     size_t bars = section->description.beats / per_bar;
@@ -347,7 +350,7 @@ static const Motive *basic_motive(const PieceRequest *request, Motive *storage) 
     }
     for (size_t i = 0; i < request->section_count; i++) {
         const PieceSection *section = &request->sections[i];
-        if (section->fill == PIECE_FILL_MOTIF && section->motive) {
+        if ((section->fill == PIECE_FILL_MOTIF || section->fill == PIECE_FILL_BLUEPRINT) && section->motive) {
             return section->motive;
         }
         if (section->fill == PIECE_FILL_THEME && theme_motive(request, section, storage)) {
@@ -450,7 +453,7 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
     const bool coda = piece_section_function(section) == PIECE_FUNCTION_CODA;
     if (transition || coda) {
         /* A function is the section's own growing (R-508): empty or motif fill, and no given theme. */
-        if (given != PLAN_NODE_NONE || (section->fill != PIECE_FILL_EMPTY && section->fill != PIECE_FILL_MOTIF) ||
+        if (given != PLAN_NODE_NONE || (section->fill != PIECE_FILL_EMPTY && section->fill != PIECE_FILL_MOTIF && !(transition && section->fill == PIECE_FILL_BLUEPRINT)) ||
             section->has_construction || section->description.harmony.kind != SECTION_HARMONY_NONE) {
             return PIECE_ERR_BAD_REQUEST;
         }
@@ -503,6 +506,9 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
         description.has_function = true;
         description.function.function = transition ? SECTION_FUNCTION_TRANSITION : SECTION_FUNCTION_CODA;
     }
+    /* The accents the section asks for are in its plan section: the accompaniment, the bass and the marks read them there (R-798). */
+    description.accent_count = section->description.accent_count;
+    memcpy(description.accents, section->description.accents, sizeof(description.accents));
     snprintf(description.letter, sizeof(description.letter), "%s", section->description.letter);
     description.has_role = true;
     description.role = (SectionRole)(SECTION_ROLE_INTRO + (int)piece_section_part(section));
@@ -517,13 +523,22 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
         constraint.params.region = *key; /* the section's own region, else the home key */
         result = piece_add_constraint(plan, *out, &constraint);
     }
-    if (result == PIECE_OK && request->has_accompaniment) {
+    /* An accented section's accompaniment is a chord on each accent, in place of the request's accompaniment and voicing (R-798). */
+    const bool accented = section->description.accent_count > 0;
+    if (result == PIECE_OK && accented) {
+        memset(&constraint, 0, sizeof(constraint));
+        constraint.kind = PLAN_CONSTRAINT_ACCOMPANIMENT;
+        constraint.params.accompaniment.pattern = PLAN_ACCOMPANIMENT_HITS;
+        constraint.params.accompaniment.texture = -1;
+        result = piece_add_constraint(plan, *out, &constraint);
+    }
+    if (result == PIECE_OK && !accented && request->has_accompaniment) {
         memset(&constraint, 0, sizeof(constraint));
         constraint.kind = PLAN_CONSTRAINT_ACCOMPANIMENT;
         constraint.params.accompaniment = request->accompaniment;
         result = piece_add_constraint(plan, *out, &constraint);
     }
-    if (result == PIECE_OK && request->has_voicing) {
+    if (result == PIECE_OK && !accented && request->has_voicing) {
         memset(&constraint, 0, sizeof(constraint));
         constraint.kind = PLAN_CONSTRAINT_VOICING;
         constraint.params.voicing = request->voicing;
@@ -540,7 +555,7 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
 
 /* Whether a motif section has a motive of its own: one that is not the piece's basic motive m0. */
 static bool has_own_motive(const PieceSection *section, const Motive *m0) {
-    return section->fill == PIECE_FILL_MOTIF && section->motive && (!m0 || !motive_equal(section->motive, m0));
+    return (section->fill == PIECE_FILL_MOTIF || section->fill == PIECE_FILL_BLUEPRINT) && section->motive && (!m0 || !motive_equal(section->motive, m0));
 }
 
 /* The index of the first section of the loop's first part (the body), which the seam copies the first bar of. */
@@ -557,6 +572,65 @@ typedef struct {
     PlanSpan span;
     const PieceRegion *region; /* the first section of the span: what its key was reached by */
 } KeyRun;
+
+/*
+ * Gives a connecting phrase its planned chords (R-797), the bars before its half in the key before it and the rest in its own region's key,
+ * and records the move and smoothness the plan used in the section.
+ */
+/* What the build owns besides the plan: the blueprint draws and the blueprints and move plans of connecting phrases, by section. */
+typedef struct {
+    GrowBlueprintDraw *drawn[PIECE_STRUCTURE_MAX_SECTIONS];
+    GrowBlueprint *connect_blueprint[PIECE_STRUCTURE_MAX_SECTIONS];
+    ConnectPlan connect_plan[PIECE_STRUCTURE_MAX_SECTIONS];
+} BuildScratch;
+
+/* Records the move and smoothness a connecting phrase used in its plan section (R-797). */
+static PieceResult record_connect(Plan *plan, NodeId id, const ConnectPlan *connect) {
+    SectionDescription recorded = *plan_node_section(plan, id);
+    recorded.has_connect = true;
+    recorded.connect.has_move = true;
+    recorded.connect.move = (SectionMove)connect->move;
+    recorded.connect.has_smoothness = true;
+    recorded.connect.smoothness = (SectionSmoothness)connect->smoothness;
+    return piece_result_of_plan(plan_node_set_section(plan, id, &recorded));
+}
+
+static PieceResult give_connect(Plan *plan, const PieceRequest *request, const PieceRegion *regions, size_t index, NodeId id) {
+    ConnectPlan connect;
+    char why[192];
+    PieceResult result = piece_connect_chords(request, regions, index, request->knowledge, &connect, why, sizeof(why));
+    if (result != PIECE_OK) {
+        return result;
+    }
+    ComposerChords tones;
+    const ComposerChords *chords = request->knowledge != NULL && composer_chords_init(&tones, request->knowledge, NULL, 0) ? &tones : NULL;
+    SectionHarmony halves[2];
+    memset(halves, 0, sizeof(halves));
+    for (size_t h = 0; h < 2; h++) {
+        halves[h].kind = SECTION_HARMONY_CHORDS;
+    }
+    size_t half_bars = connect.bars / 2;
+    for (size_t bar = 0; bar < connect.bars; bar++) {
+        SectionHarmony *half = &halves[bar < half_bars ? 0 : 1];
+        half->chords[half->chord_count].bar = (unsigned)bar + 1;
+        snprintf(half->chords[half->chord_count].text, sizeof(half->chords[0].text), "%s", connect.chords[bar]);
+        half->chord_count++;
+    }
+    result = piece_give_harmony_in(plan, chords, id, &halves[0], &request->meter, &regions[index - 1].key, NULL, 0);
+    if (result == PIECE_OK) {
+        result = piece_give_harmony_in(plan, chords, id, &halves[1], &request->meter, &regions[index].key, NULL, 0);
+    }
+    if (result == PIECE_OK) {
+        SectionDescription recorded = *plan_node_section(plan, id);
+        recorded.has_connect = true;
+        recorded.connect.has_move = true;
+        recorded.connect.move = (SectionMove)connect.move;
+        recorded.connect.has_smoothness = true;
+        recorded.connect.smoothness = (SectionSmoothness)connect.smoothness;
+        result = piece_result_of_plan(plan_node_set_section(plan, id, &recorded));
+    }
+    return result;
+}
 
 /*
  * The key lane, Given: one span over the sections and the material when every section is in the home key, as it always was; else a
@@ -584,6 +658,21 @@ static PieceResult add_key_lane(Plan *plan, const FormSpec *form, NodeId form_id
             continue;
         }
         Rational length = beats_of(&request->meter, request->sections[i].description.beats);
+        if (count > 0 && request->sections[i].description.has_connect && !spelled_key_equals(&keys[count - 1], &regions[i].key)) {
+            /* A connecting phrase changes key at its half: its first half is in the key before it, its second in its own (R-797). */
+            Rational half, mid;
+            result = piece_result_of_plan(plan_result_of_rational(rational_div_int(length, 2, &half)));
+            result = result == PIECE_OK ? piece_result_of_plan(plan_result_of_rational(rational_add(runs[count - 1].span.length, half, &runs[count - 1].span.length))) : result;
+            result = result == PIECE_OK ? piece_result_of_plan(plan_result_of_rational(rational_add(at, half, &mid))) : result;
+            if (result == PIECE_OK) {
+                runs[count].span.start = mid;
+                runs[count].span.length = half;
+                runs[count].region = &regions[i];
+                keys[count++] = regions[i].key;
+                result = piece_result_of_plan(plan_result_of_rational(rational_add(at, length, &at)));
+            }
+            continue;
+        }
         if (count > 0 && spelled_key_equals(&keys[count - 1], &regions[i].key)) {
             result = piece_result_of_plan(plan_result_of_rational(rational_add(runs[count - 1].span.length, length, &runs[count - 1].span.length)));
         } else {
@@ -640,8 +729,9 @@ static PieceResult add_key_lane(Plan *plan, const FormSpec *form, NodeId form_id
  * The plan of the request. With a loop plan it is the ending version (R-172): the intro and the body Given from the
  * realized loop, the turnaround and the seam left out, the ending laid out open after the body.
  */
-PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *request, const Plan *loop_plan,
-                                    Plan **out) {
+static PieceResult build_request_plan(const FormSpec *form, const PieceRequest *request, const Plan *loop_plan, Plan **out,
+                                      BuildScratch *scratch) {
+    GrowBlueprintDraw **drawn = scratch->drawn;
     if (!form || !request || !out) {
         return PIECE_ERR_NULL;
     }
@@ -677,8 +767,9 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
     memset(section_ids, 0, sizeof(section_ids));
     bool regional = false;
     for (size_t i = 0; i < copy.section_count; i++) {
-        regional = regional || (copy.sections[i].description.key_end.kind != SECTION_REGION_NONE &&
-                                copy.sections[i].description.key_end.kind != SECTION_REGION_HOME);
+        regional = regional || copy.sections[i].description.has_connect ||
+                   (copy.sections[i].description.key_end.kind != SECTION_REGION_NONE &&
+                    copy.sections[i].description.key_end.kind != SECTION_REGION_HOME);
     }
     if (regional) {
         size_t refused;
@@ -692,11 +783,60 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
             regions[i].key = request->key;
         }
     }
+    /*
+     * The blueprints of the sections they fill (R-799), drawn now: a section that brings no motive takes the blueprint's basic motive as its own, and the
+     * idea motives the blueprints draw have room in the material after the sections' own motives.
+     */
+    Motive blueprint_basic[PIECE_STRUCTURE_MAX_SECTIONS];
+    size_t blueprint_bars = 0; /* the bars the drawn idea motives take in the material */
+    for (size_t i = 0; i < copy.section_count; i++) {
+        const bool kept = loop_plan && piece_section_part(&copy.sections[i]) != PIECE_PART_ENDING;
+        /*
+         * A connecting phrase is a blueprint section whose blueprint it builds (R-800): the planner's chords, the accents' rhythm and the anchors of its
+         * move, over the piece's basic motive when the section has none. Without a basic motive yet, the planner's chords are Given as they were (R-797).
+         */
+        if (copy.sections[i].description.has_connect && !kept && (copy.sections[i].motive != NULL || motive != NULL)) {
+            ConnectPlan *connect = &scratch->connect_plan[i];
+            char why[192];
+            result = piece_connect_chords(&copy, regions, i, request->knowledge, connect, why, sizeof(why));
+            scratch->connect_blueprint[i] = result == PIECE_OK ? calloc(1, sizeof(*scratch->connect_blueprint[i])) : NULL;
+            if (result != PIECE_OK) {
+                return result;
+            }
+            if (!scratch->connect_blueprint[i] ||
+                piece_connect_blueprint(&copy.sections[i], connect, &request->meter, scratch->connect_blueprint[i]) != PIECE_OK) {
+                return PIECE_ERR_BAD_REQUEST;
+            }
+            copy.sections[i].fill = PIECE_FILL_BLUEPRINT;
+            copy.sections[i].blueprint = scratch->connect_blueprint[i];
+            copy.sections[i].motive = copy.sections[i].motive ? copy.sections[i].motive : motive;
+        }
+        if (copy.sections[i].fill != PIECE_FILL_BLUEPRINT || !copy.sections[i].blueprint || kept) {
+            continue;
+        }
+        drawn[i] = calloc(1, sizeof(*drawn[i]));
+        GrowRefusal refusal;
+        PieceResult made = drawn[i] ? piece_blueprint_draw(&copy, &copy.sections[i], &regions[i].key, i, drawn[i], &refusal) : PIECE_ERR_ALLOC;
+        if (made != PIECE_OK) {
+            return made;
+        }
+        if (!copy.sections[i].motive && drawn[i]->basic.note_count > 0) {
+            blueprint_basic[i] = drawn[i]->basic;
+            copy.sections[i].motive = &blueprint_basic[i];
+        }
+        for (int k = 0; k < GROW_IDEA_COUNT; k++) {
+            /* a connecting phrase is a transition: it liquidates its fragments (R-504), which then take no motive of their own */
+            if (scratch->connect_blueprint[i] && (k == GROW_IDEA_FRAGMENT_1 || k == GROW_IDEA_FRAGMENT_2)) {
+                drawn[i]->has_idea[k] = false;
+            }
+            blueprint_bars += drawn[i]->has_idea[k] ? grow_motive_layout_bars(&drawn[i]->idea[k], bar) : 0;
+        }
+    }
     size_t motive_bars = motive ? grow_motive_layout_bars(motive, bar) : 1;
     /* The sections laid out are the intro, the body and the turnaround; the ending version lays out the ending. */
     size_t laid = 0;
     size_t beats = 0;
-    size_t material_bars = motive_bars;
+    size_t material_bars = motive_bars + blueprint_bars;
     size_t per_bar = (size_t)request->meter.beats_per_bar;
     bool has_ending = false;
     /* The motive fills the basic idea of every section laid out: its construction's, else 2 bars of an 8-bar theme, 1 of a 4-bar one or a free phrase. */
@@ -803,6 +943,17 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
             const ComposerChords *chords = request->knowledge != NULL && composer_chords_init(&tones, request->knowledge, NULL, 0) ? &tones : NULL;
             result = piece_give_harmony_in(plan, chords, id, &copy.sections[i].description.harmony, &request->meter, &regions[i].key, NULL, 0);
         }
+        /* A blueprint section is given its chords, melody and voices bar by bar (R-799). */
+        if (result == PIECE_OK && !from_loop && drawn[i] != NULL) {
+            GrowRefusal refusal;
+            const SpelledKey *first = copy.sections[i].description.has_connect && i > 0 ? &regions[i - 1].key : NULL;
+            result = piece_blueprint_give(plan, &copy, &copy.sections[i], first, &regions[i].key, id, &refusal);
+            result = result == PIECE_OK && scratch->connect_blueprint[i] ? record_connect(plan, id, &scratch->connect_plan[i]) : result;
+        }
+        /* A connecting phrase's chords are its move's (R-796): the first half in the key before it, the second in its own. */
+        if (result == PIECE_OK && !from_loop && copy.sections[i].description.has_connect && !scratch->connect_blueprint[i]) {
+            result = give_connect(plan, &copy, regions, i, id);
+        }
         if (result == PIECE_OK && !loop_plan && is_held(form, &copy, i, cells)) {
             SectionDescription held = *plan_node_section(plan, id);
             held.leads_in = true;
@@ -849,6 +1000,25 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
         result = result == PIECE_OK ? piece_add_own_ref(plan, section_ids[i], own) : result;
         own_at += grow_motive_layout_bars(copy.sections[i].motive, bar);
     }
+    /* The idea motives a blueprint draws follow the sections' own motives, each named for the idea and its section (R-799). */
+    for (size_t i = 0; result == PIECE_OK && i < laid; i++) {
+        for (int k = 0; drawn[i] != NULL && result == PIECE_OK && k < GROW_IDEA_COUNT; k++) {
+            if (!drawn[i]->has_idea[k]) {
+                continue;
+            }
+            char name[8 + PIECE_SECTION_ID_MAX + 2];
+            char idea_name[8];
+            Rational start;
+            grow_idea_node_name((GrowIdea)k, idea_name, sizeof(idea_name));
+            snprintf(name, sizeof(name), "%s %s", idea_name, copy.sections[i].description.id);
+            Rational offset;
+            result = piece_result_of_plan(plan_result_of_rational(rational_mul_int(bar, (long long)own_at, &offset)));
+            result = result == PIECE_OK ? piece_result_of_plan(plan_result_of_rational(rational_add(material.start, offset, &start))) : result;
+            result = result == PIECE_OK ? piece_result_of_plan(composer_rhythm_motive_attach(plan, plan_node_parent(plan, source), start, &drawn[i]->idea[k], name, NULL, NULL))
+                                        : result;
+            own_at += grow_motive_layout_bars(&drawn[i]->idea[k], bar);
+        }
+    }
     if (result == PIECE_OK && request->has_style) {
         PlanConstraint style;
         memset(&style, 0, sizeof(style));
@@ -866,6 +1036,20 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
     }
     *out = plan;
     return PIECE_OK;
+}
+
+PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *request, const Plan *loop_plan, Plan **out) {
+    BuildScratch *scratch = calloc(1, sizeof(*scratch));
+    if (!scratch) {
+        return PIECE_ERR_ALLOC;
+    }
+    PieceResult result = build_request_plan(form, request, loop_plan, out, scratch);
+    for (size_t i = 0; i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
+        free(scratch->drawn[i]);
+        free(scratch->connect_blueprint[i]);
+    }
+    free(scratch);
+    return result;
 }
 
 PieceResult piece_build_ending(const Plan *loop_plan, const PieceRequest *request, Plan **out) {

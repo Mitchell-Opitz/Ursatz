@@ -258,6 +258,7 @@ static RealizationResult build_part(Line *const *lines, const ScoringAssignment 
             g->note.spelled = source->spelled;
             g->note.letter = source->letter;
             g->note.accidental = source->accidental;
+            g->note.accent = source->accent;
             g->note.staff = a->staff;
             g->note.voice = a->voice;
             strcpy(g->note.derivation.sources[0], source->id);

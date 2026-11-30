@@ -135,7 +135,8 @@ typedef enum {
     PLAN_ACCOMPANIMENT_ALBERTI,
     PLAN_ACCOMPANIMENT_OOM_PAH,
     PLAN_ACCOMPANIMENT_MOTIVE, /* a saved accompaniment motive, restated on each chord; ANY never picks it */
-    PLAN_ACCOMPANIMENT_ENTRY   /* a K11 accompaniment entry named by pattern_id; ANY never picks it */
+    PLAN_ACCOMPANIMENT_ENTRY,  /* a K11 accompaniment entry named by pattern_id; ANY never picks it */
+    PLAN_ACCOMPANIMENT_HITS    /* a chord on each accent of the section (its `accents`, R-798); ANY never picks it */
 } PlanAccompanimentPattern;
 
 #define PLAN_ACCOMPANIMENT_DEFAULT_LOW 48

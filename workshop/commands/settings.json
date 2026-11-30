@@ -16,7 +16,7 @@
           "name": "scope",
           "type": "string",
           "required": true,
-          "help": "The scope: style:<id>, project:<id> or item:<id>; a taste profile changes only by keep as default."
+          "help": "The scope: style:<id>, project:<id>, item:<id> or section:<item id>/<section id> (a section takes melody. and development. keys); a taste profile changes only by keep as default."
         },
         {
           "name": "key",
@@ -48,7 +48,7 @@
           "name": "scope",
           "type": "string",
           "required": true,
-          "help": "The scope: style:<id>, project:<id> or item:<id>."
+          "help": "The scope: style:<id>, project:<id>, item:<id> or section:<item id>/<section id>."
         },
         {
           "name": "key",
@@ -74,7 +74,7 @@
           "name": "scope",
           "type": "string",
           "required": true,
-          "help": "The scope: taste:<name>, style:<id>, project:<id> or item:<id>."
+          "help": "The scope: taste:<name>, style:<id>, project:<id>, item:<id> or section:<item id>/<section id>."
         },
         {
           "name": "document",
@@ -113,7 +113,7 @@
           "name": "scope",
           "type": "string",
           "required": true,
-          "help": "The scope: project:<id> or item:<id>; overrides go on a project, an item or a request, never in a profile."
+          "help": "The scope: project:<id>, item:<id> or section:<item id>/<section id>; overrides go on a project, an item, a section or a request, never in a profile."
         },
         {
           "name": "rule",

@@ -7,7 +7,7 @@
 
 /*
  * The knowledge snapshot: the four tonality modes the build embeds, found by id with their fields and steps; the entries it holds by
- * kind (nine materials, eighteen relations, nine chord types) and the steps of the seven diatonic modes; the hash; a user's own
+ * kind (nine materials, nineteen relations, nine chord types) and the steps of the seven diatonic modes; the hash; a user's own
  * file; the files and entries it refuses, each with its status and a message naming the file, the id and the field. The material
  * details (key word, family, brightness, color notes, links), the lookup by word, the chord types by id and by pitch classes, and the
  * relations of each family are read from the embedded entries and from a user file; the refusals name the file, the id and the field.
@@ -49,11 +49,11 @@ static bool lower_hex16(const char *text) {
 
 static void test_embedded_modes(void) {
     KnowledgeSnapshot *snapshot = build(NULL, 0);
-    assert(knowledge_snapshot_entry_count(snapshot) == 246);
+    assert(knowledge_snapshot_entry_count(snapshot) == 247);
     /* in id order */
     assert(strcmp(knowledge_snapshot_entry_at(snapshot, 0)->id, "fux.rule.dissonance-against-bass") == 0);
-    assert(strcmp(knowledge_snapshot_entry_at(snapshot, 245)->id, "schoenberg.pattern.oom-pah") == 0);
-    assert(knowledge_snapshot_entry_at(snapshot, 246) == NULL);
+    assert(strcmp(knowledge_snapshot_entry_at(snapshot, 246)->id, "schoenberg.pattern.oom-pah") == 0);
+    assert(knowledge_snapshot_entry_at(snapshot, 247) == NULL);
 
     for (int mode = 0; mode < 4; mode++) {
         const KnowledgeEntry *entry = knowledge_snapshot_entry(snapshot, MODE_IDS[mode]);
@@ -127,7 +127,7 @@ static void test_embedded_counts(void) {
             others++;
         }
     }
-    assert(materials == 21 && relations == 18 && chord_types == 21 && instruments == 1 && ensembles == 1 && vocabulary == 61 &&
+    assert(materials == 21 && relations == 19 && chord_types == 21 && instruments == 1 && ensembles == 1 && vocabulary == 61 &&
            functions == 10 && theme_types == 9 && rules == 26 && voicings == 4 && patterns == 33 && schemas == 41 && others == 0);
     /* the seven diatonic modes, darkest to brightest: each a rotation of the major scale with its own steps */
     for (int mode = 0; mode < 7; mode++) {
@@ -354,6 +354,18 @@ static void test_relations(void) {
     assert(!mediant->tonal.by_degree && mediant->tonal.root_semitones == 4 && mediant->tonal.material == RELATION_MATERIAL_SAME);
     assert(knowledge_snapshot_relation(snapshot, "omt.relation.chromatic-submediant")->tonal.root_semitones == 8);
 
+    /* the moves a tonal relation is reached by (R-795): in the entry's order, none when it gives none */
+    const Relation *tritone = knowledge_snapshot_relation(snapshot, "omt.relation.tritone");
+    assert(tritone->tonal.root_semitones == 6 && tritone->tonal.move_count == 3);
+    assert(tritone->tonal.moves[0] == RELATION_MOVE_CHROMATIC && tritone->tonal.moves[1] == RELATION_MOVE_COMMON_TONE &&
+           tritone->tonal.moves[2] == RELATION_MOVE_DIRECT);
+    const Relation *dominant = knowledge_snapshot_relation(snapshot, "omt.relation.dominant");
+    assert(dominant->tonal.move_count == 2 && dominant->tonal.moves[0] == RELATION_MOVE_PIVOT &&
+           dominant->tonal.moves[1] == RELATION_MOVE_DIRECT);
+    assert(strcmp(relation_move_name(RELATION_MOVE_COMMON_TONE), "common-tone") == 0);
+    RelationMove named;
+    assert(relation_move_from_name("enharmonic", &named) && named == RELATION_MOVE_ENHARMONIC && !relation_move_from_name("slide", &named));
+
     const Relation *brighter = knowledge_snapshot_relation(snapshot, "omt.relation.one-step-brighter");
     assert(brighter->family == RELATION_FAMILY_MODAL && brighter->modal.same_center && brighter->modal.brightness_steps == 1);
     assert(knowledge_snapshot_relation(snapshot, "omt.relation.two-steps-darker")->modal.brightness_steps == -2);
@@ -490,6 +502,23 @@ static void test_refused_relations(void) {
                    "\"content\":{\"root_semitones\":7,\"material\":\"same\",\"anchor_default\":\"next\"},"
                    "\"status\":\"active\",\"version\":1}]}",
                    KNOWLEDGE_ERR_FIELD, "user.relation.anchor", "content.anchor_default", NULL);
+    /* a move that is not one of the five, a repeated move, an empty list and a word that is not a list */
+    expect_refused("{\"entries\":[{\"id\":\"user.relation.slide\",\"kind\":\"relation\",\"subtype\":\"tonal\",\"name\":\"slide\","
+                   "\"content\":{\"root_semitones\":7,\"material\":\"same\",\"reached_by\":[\"pivot\",\"slide\"]},"
+                   "\"status\":\"active\",\"version\":1}]}",
+                   KNOWLEDGE_ERR_FIELD, "user.relation.slide", "content.reached_by", "distinct moves");
+    expect_refused("{\"entries\":[{\"id\":\"user.relation.twice\",\"kind\":\"relation\",\"subtype\":\"tonal\",\"name\":\"twice\","
+                   "\"content\":{\"root_semitones\":7,\"material\":\"same\",\"reached_by\":[\"pivot\",\"pivot\"]},"
+                   "\"status\":\"active\",\"version\":1}]}",
+                   KNOWLEDGE_ERR_FIELD, "user.relation.twice", "content.reached_by", NULL);
+    expect_refused("{\"entries\":[{\"id\":\"user.relation.none\",\"kind\":\"relation\",\"subtype\":\"tonal\",\"name\":\"none\","
+                   "\"content\":{\"root_semitones\":7,\"material\":\"same\",\"reached_by\":[]},"
+                   "\"status\":\"active\",\"version\":1}]}",
+                   KNOWLEDGE_ERR_FIELD, "user.relation.none", "content.reached_by", NULL);
+    expect_refused("{\"entries\":[{\"id\":\"user.relation.word\",\"kind\":\"relation\",\"subtype\":\"tonal\",\"name\":\"word\","
+                   "\"content\":{\"root_semitones\":7,\"material\":\"same\",\"reached_by\":\"pivot\"},"
+                   "\"status\":\"active\",\"version\":1}]}",
+                   KNOWLEDGE_ERR_FIELD, "user.relation.word", "content.reached_by", NULL);
     /* the other families and the subtype */
     expect_refused("{\"entries\":[{\"id\":\"user.relation.modal\",\"kind\":\"relation\",\"subtype\":\"modal\",\"name\":\"modal\","
                    "\"content\":{\"center\":\"same\"},\"status\":\"active\",\"version\":1}]}",
@@ -540,7 +569,7 @@ static void test_hash(void) {
     /* two snapshots in one process are independent: their entries are not shared */
     assert(knowledge_snapshot_entry(first, "omt.material.major") != knowledge_snapshot_entry(second, "omt.material.major"));
     knowledge_snapshot_destroy(first);
-    assert(knowledge_snapshot_entry_count(second) == 246);
+    assert(knowledge_snapshot_entry_count(second) == 247);
     knowledge_snapshot_destroy(second);
 }
 
@@ -548,7 +577,7 @@ static void test_user_file(void) {
     KnowledgeSnapshot *plain = build(NULL, 0);
     KnowledgeUserFile file = {"mine.json", USER_FILE};
     KnowledgeSnapshot *with_user = build(&file, 1);
-    assert(knowledge_snapshot_entry_count(with_user) == 248);
+    assert(knowledge_snapshot_entry_count(with_user) == 249);
     assert(strcmp(knowledge_snapshot_hash(plain), knowledge_snapshot_hash(with_user)) != 0);
     const PitchMaterial *test = knowledge_snapshot_material(with_user, "user.material.test");
     assert(test != NULL && test->step_count == 3 && test->steps[2] == 7 && test->descending_step_count == 0);

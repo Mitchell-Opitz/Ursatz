@@ -28,6 +28,10 @@
     "meter": {
       "type": "string"
     },
+    "preferences": {
+      "$ref": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/preferences.schema.json",
+      "description": "Present when the request gave `preferences` (R-801): the settings of the piece, as the request wrote them over the defaults."
+    },
     "brief": {
       "type": "object",
       "required": [
@@ -535,6 +539,73 @@
         },
         "source": {
           "type": "string"
+        },
+        "connect": {
+          "type": "object",
+          "required": [
+            "move",
+            "smoothness",
+            "from",
+            "to",
+            "chords"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "move": {
+              "enum": [
+                "pivot",
+                "common-tone",
+                "chromatic",
+                "direct"
+              ]
+            },
+            "smoothness": {
+              "enum": [
+                "smooth",
+                "abrupt"
+              ]
+            },
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            },
+            "chords": {
+              "type": "string",
+              "description": "The chords of the connecting phrase, as the request's harmony is shown: \"bar 1: I, bar 2: I, bar 3: IV, bar 4: V7\"."
+            }
+          },
+          "description": "Present for a connecting phrase (API 4.13, R-797): the move and smoothness the plan used, the keys it joins and its chords."
+        },
+        "accents": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "description": "Present for an accented section (R-798): the onsets within a bar, in beats, as the request gave them."
+        },
+        "blueprint": {
+          "type": "object",
+          "required": [
+            "bars"
+          ],
+          "description": "Present for a section a blueprint fills (R-799): the blueprint as it was realized, as a theme request's `blueprint` member reads it: the given bars and the rhythms of the drawn jobs."
+        },
+        "blueprint_sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Present with `blueprint`: where each bar's rhythm came from (given, motif, restate, variant:<bar>, contrast, fragment:<bar>, liquidation:<bar>, cell:<K11 id>, open)."
+        },
+        "preferences": {
+          "$ref": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/preferences.schema.json",
+          "description": "Present for a section that gave its own settings (R-801): its melody and development groups as they apply to it, over the piece's."
         },
         "construction_text": {
           "type": "string",

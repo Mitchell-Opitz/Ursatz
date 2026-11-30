@@ -1,19 +1,45 @@
 /* The piece editor (views/pieces-view.js) on the fake page: its header and structure strip come from the body and the Composer's forms, a section
  * is added from the strip, Save as new version sends the body as a new version and Compose of a form with no saved request saves first, then
  * composes. Plain Node script, run through ctest (it reads the vocabulary and forms the build generates). */
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import Vocabulary from "../public/core/vocabulary.js";
 import PiecesModel from "../public/models/pieces-model.js";
-import { buildPieceEditor } from "../public/views/pieces-view.js";
+import { buildPieceEditor, buildPieceResult } from "../public/views/pieces-view.js";
 import { check, finish } from "./support/check.js";
 import { byText } from "./support/dom.js";
 import { byCommand, openPage } from "./support/page.js";
 
 const page = await openPage({
+  "POST /api/workshop/query/knowledge.forms": () => ({
+    ok: true,
+    forms: [{ id: "user.form.chase", name: "Chase loop", meter: "3/4", sections: [{ id: "x", role: "intro", letter: "I", bars: 2 }, { id: "y", role: "body", letter: "A", bars: 8 }] }],
+  }),
   "POST /api/workshop/command": byCommand({
     "item.save": { ok: true, item: { id: "mat-3", current_version: 2 }, version: 2 },
     "item.compose": { ok: true, version: 3 },
+    "knowledge.keep-form": { ok: true, entry: { id: "user.form.chase" } },
+    "section.set": (command) =>
+      command.params.blueprint.bars[1] && command.params.blueprint.bars[1].chords === "BAD"
+        ? { status: 422, body: { ok: false, error: "unknown chord 'BAD'", path: "/params/blueprint/bars/1/chords" } }
+        : { ok: true, version: 4, sections: ["a", "t"] },
   }),
 });
+/* the score of a result draws on a canvas: the fake document gives it a context that measures text */
+const makeElement = page.document.createElement;
+page.document.createElement = (tag) => {
+  const node = makeElement(tag);
+  if (tag === "canvas") {
+    node.getContext = () => ({ font: "", measureText: (text) => ({ width: String(text).length * 7 }) });
+  }
+  return node;
+};
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 const statusEl = page.document.createElement("div");
 const saved = [];
 const editor = buildPieceEditor({
@@ -38,6 +64,53 @@ const add = byText(editor.el, "button", "Add section");
 check(add.length === 4, "each lane has an Add section button");
 add[1].click();
 check(editor.state.sections.length === before + 1, "Add section of the body adds a section to the form state");
+
+/* R-805: the section editor's connecting move, smoothness and accents; the strip's Add before, Add after and Add connecting phrase after. */
+const selectWith = (root, label) => Array.from(root.querySelectorAll("select")).find((el) => Array.from(el.options).some((option) => option.textContent === label));
+const moveSelect = selectWith(editor.el, "No connecting move");
+check(moveSelect !== undefined && Array.from(moveSelect.options).map((option) => option.value).join(",") === ",pivot,common-tone,chromatic,direct", "the move select lists the Composer's moves and none");
+const smoothSelect = selectWith(editor.el, "Default") && Array.from(editor.el.querySelectorAll("select")).find((el) => Array.from(el.options).map((option) => option.value).join(",") === ",smooth,abrupt");
+check(smoothSelect !== undefined, "and the smoothness select lists smooth and abrupt");
+check(editor.el.querySelectorAll(".accent-toggle").length === 8, "a 4/4 bar has eight accent toggles, one for each eighth");
+const toggles = editor.el.querySelectorAll(".accent-toggle");
+toggles[0].click();
+toggles[3].click();
+const shown = editor.state.sections.find((entry) => entry.accents.length > 0);
+check(shown !== undefined && JSON.stringify(shown.accents) === '["0","3/2"]', "the toggles write the accents as beats of the bar");
+moveSelect.value = "chromatic";
+moveSelect.dispatchEvent({ type: "input" });
+check(shown.connect && shown.connect.move === "chromatic" && editor.el.querySelectorAll(".piece-block.connecting").length === 1, "the move makes the section a connecting phrase in the strip");
+const count = editor.state.sections.length;
+byText(editor.el, "button", "Add after")[0].click();
+check(editor.state.sections.length === count + 1, "Add after adds a section next to the selected one");
+byText(editor.el, "button", "Add before")[0].click();
+check(editor.state.sections.length === count + 2, "Add before another");
+byText(editor.el, "button", "Add connecting phrase after")[0].click();
+check(editor.state.sections.length === count + 3 && editor.state.sections.some((entry) => entry.connect && entry.connect.smoothness === "smooth" && entry.beats === 16), "Add connecting phrase after adds a 4-bar smooth phrase");
+
+/* her forms: the select lists them under My forms, and choosing one gives the piece its sections */
+await page.settle();
+const formSelect = selectWith(editor.el, "Chase loop");
+check(formSelect !== undefined, "the form select lists her forms from knowledge.forms");
+formSelect.value = "form:user.form.chase";
+formSelect.dispatchEvent({ type: "input" });
+check(editor.state.meter === "3/4" && editor.state.sections.length === 2 && editor.state.sections[1].beats === 24, "choosing one gives the piece its meter and sections");
+check(editor.el.querySelectorAll(".accent-toggle").length === 6, "a 3/4 bar has six accent toggles");
+
+/* Save as my form sends knowledge.keep-form for the shown version */
+const inputs = editor.el.querySelectorAll("input");
+const nameBox = inputs.find((el) => el.placeholder === "Form name");
+const slugBox = inputs.find((el) => el.placeholder === "form-slug");
+nameBox.value = "Chase loop";
+slugBox.value = "chase-loop";
+byText(editor.el, "button", "Save as my form")[0].click();
+await page.settle();
+const kept = page.commands("knowledge.keep-form")[0];
+check(kept !== undefined && kept.params.item === "mat-3" && kept.params.version === 1 && kept.params.slug === "chase-loop" && kept.params.name === "Chase loop", "Save as my form sends knowledge.keep-form for the shown version");
+slugBox.value = "Not A Slug";
+byText(editor.el, "button", "Save as my form")[0].click();
+await page.settle();
+check(page.commands("knowledge.keep-form").length === 1 && statusEl.textContent.includes("slug"), "a slug that is no slug is refused on the page");
 
 /* A sized form (the ternary at 24 bars) has the Composer's sections of its size: one lane holding a block for each. */
 const sized = buildPieceEditor({
@@ -65,4 +138,41 @@ byText(editor.el, "button", "Compose")[0].click();
 await page.settle();
 check(page.commands("item.compose").length === 1 && saved.length === 2, "Compose composes the saved form and tells the page it is done");
 
+/* R-806: a composed section with a blueprint shows its bars as a table, and Keep this blueprint sends section.set with it */
+{
+  const summary = JSON.parse(JSON.stringify(JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "piece-summary.json"), "utf8"))));
+  summary.versions.loop.sections[1].blueprint = { bars: [{ chords: "I" }, { chords: "II", anchors: [{ at: "3", pitch: "G4" }] }, { chords: "IV", rhythm: "x:q. x:q. x:q" }, { chords: "V7" }] };
+  const reloaded = [];
+  const result = buildPieceResult({
+    id: "mat-3",
+    version: 3,
+    piece: { uses: [], request: { schema: "ursatz-piece-request", schema_version: 2, form: "game-loop", key: "D", material: "omt.material.natural-minor", meter: "4/4", sections: [{ id: "a", part: "body", beats: 32, fill: { kind: "empty" } }] }, result: { seed: 7, summary, files: [] } },
+    nameOf: () => "",
+    title: "Suite",
+    statusEl,
+    saved: (answer) => reloaded.push(answer),
+  });
+  page.content.appendChild(result);
+  const table = result.querySelectorAll(".piece-blueprint");
+  check(table.length === 1 && table[0].querySelectorAll("tr").length === 5 && table[0].querySelectorAll("input").length === 20, "a section with a blueprint has a table: a row for each bar and a cell for each member");
+  const cells = table[0].querySelectorAll("input");
+  check(cells[0].value === "I" && cells[8].value === "3 G4" && cells[9].value === "", "its cells hold the chords and the anchors as written");
+  cells[5].value = "II7";
+  cells[5].dispatchEvent({ type: "input" });
+  byText(table[0], "button", "Keep this blueprint")[0].click();
+  await page.settle();
+  const sent = page.commands("section.set");
+  check(sent.length === 1 && sent[0].target === "mat-3" && sent[0].params.id === "a" && sent[0].params.blueprint.bars[1].chords === "II7" && sent[0].base_version === 3 && reloaded.length === 1,
+    "Keep this blueprint sends section.set with the edited blueprint and the page reloads");
+  cells[5].value = "BAD";
+  cells[5].dispatchEvent({ type: "input" });
+  byText(table[0], "button", "Keep this blueprint")[0].click();
+  await page.settle();
+  check(reloaded.length === 1 && cells[5].classList.contains("field-invalid") && statusEl.textContent.includes("unknown chord"), "a refusal at a bar's member marks that cell");
+  check(buildPieceResult({ id: "mat-3", version: 3, piece: { uses: [], request: {}, result: { seed: 7, summary: JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "piece-summary.json"), "utf8")), files: [] } }, nameOf: () => "", title: "Suite" }).querySelectorAll(".piece-blueprint").length === 0,
+    "a result with no blueprint and no way to save has no table");
+}
+
+/* the score of the result keeps timers running: the script ends when the checks are done */
 finish();
+process.exit(process.exitCode || 0);

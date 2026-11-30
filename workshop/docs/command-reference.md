@@ -31,7 +31,7 @@ Items: the motifs, themes and pieces of a project, their versions and compositio
 
 | Command | Target | Params | Does |
 |---|---|---|---|
-| `item.create` | none | `type motif\|theme\|piece\|harmony name string project_id string body object [note string]` | Make a motif, theme or piece with its first version |
+| `item.create` | none | `type motif\|theme\|piece\|harmony name string project_id string body object [form string] [note string]` | Make a motif, theme or piece with its first version |
 | `item.update` | `item:<id>@v<n>` | `[name string] [project_id string]` | Rename an item or move it to another project |
 | `item.delete` | `item:<id>@v<n>` | `[force bool]` | Delete an item and its variants |
 | `item.save` | `item:<id>@v<n>` | `body object [note string]` | Save the next version of an item |
@@ -69,6 +69,7 @@ Knowledge: her own entries in the data folder's knowledge/user.json, and a harmo
 | `knowledge.update` | none | `id string entry object [note string]` | Replace an entry of hers |
 | `knowledge.delete` | none | `id string [note string]` | Delete an entry of hers |
 | `knowledge.keep-schema` | none | `item string version int name string slug string [loop bool] [note string]` | Keep a harmony plan as her progression schema |
+| `knowledge.keep-form` | none | `item string version int name string slug string [note string]` | Keep a game loop's structure as her form |
 
 ## Library
 
@@ -121,11 +122,11 @@ Sections: add, remove, move, resize and set the sections of a piece version's re
 
 | Command | Target | Params | Does |
 |---|---|---|---|
-| `section.insert` | `item:<id>@v<n>` | `id string [after string] [before string] [bars int] [beats int] [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda] [cadence PAC\|IAC\|HC\|DC\|PC] [pickup n/d] [fill empty\|motif] [region object] [harmony object] [note string]` | Add a section to a piece's request after or before another |
+| `section.insert` | `item:<id>@v<n>` | `id string [after string] [before string] [bars int] [beats int] [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda] [cadence PAC\|IAC\|HC\|DC\|PC] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct] [smoothness smooth\|abrupt] [accents list] [blueprint object] [note string]` | Add a section to a piece's request after or before another |
 | `section.delete` | `item:<id>@v<n>` | `id string [note string]` | Remove a section from a piece's request |
 | `section.move` | `item:<id>@v<n>` | `id string [after string] [before string] [note string]` | Move a section after or before another |
 | `section.resize` | `item:<id>@v<n>` | `id string [bars int] [beats int] [note string]` | Change the length of a section |
-| `section.set` | `item:<id>@v<n>` | `id string [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda\|none] [cadence PAC\|IAC\|HC\|DC\|PC\|none] [pickup n/d] [fill empty\|motif] [region object] [harmony object] [note string]` | Change the role, letter, function, cadence, pickup, fill, region or harmony |
+| `section.set` | `item:<id>@v<n>` | `id string [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda\|none] [cadence PAC\|IAC\|HC\|DC\|PC\|none] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct\|none] [smoothness smooth\|abrupt] [accents list] [blueprint object] [note string]` | Change the role, letter, function, cadence, pickup, fill, region or harmony |
 
 ## Settings
 

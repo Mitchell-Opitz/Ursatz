@@ -32,6 +32,9 @@ const char *api_accompaniment_name(PlanAccompanimentPattern pattern) {
     if (pattern == PLAN_ACCOMPANIMENT_ENTRY) {
         return "entry";
     }
+    if (pattern == PLAN_ACCOMPANIMENT_HITS) {
+        return "hits"; /* the plan's name for the accompaniment of an accented section (R-798), not one a request takes */
+    }
     return API_ACCOMPANIMENT_PATTERNS[pattern].value;
 }
 

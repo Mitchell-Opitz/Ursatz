@@ -116,11 +116,74 @@ void api_piece_make_config(const PieceSpec *request, bool check, unsigned long s
     config->job = request->job;
     config->knowledge = request->knowledge;
     config->block_voicing = request->request.accompaniment_voicing;
+    /* The piece's settings, as a theme's are carried (R-801); the defaults are what a request without them gets. */
+    if (request->has_preferences) {
+        const ComposerPreferences *preferences = &request->preferences;
+        config->melody = &preferences->melody;
+        config->voicing_waive = preferences->texture.waive;
+        config->fidelity = &preferences->development;
+        config->context.continuation = preferences->continuation;
+        config->context.basic_as_written = preferences->basic_as_written;
+        config->context.contrast = preferences->contrast;
+        config->context.functions = preferences->functions;
+        config->context.motif = &preferences->motif;
+        config->mixture = &preferences->harmony.mixture;
+        config->color = &preferences->harmony.color;
+    }
+}
+
+void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, GrowSectionBlueprint storage[PIECE_STRUCTURE_MAX_SECTIONS],
+                                 ApiPieceSectionSettings *settings, ComposeConfig *config) {
+    size_t own = 0;
+    for (size_t i = 0; plan && i < request->request.section_count && i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
+        const ComposerPreferences *preferences = request->section_preferences[i];
+        NodeId node = plan_section_named(plan, request->sections[i].description.id);
+        if (!preferences || node == PLAN_NODE_NONE) {
+            continue;
+        }
+        settings->melody[own].section = node;
+        settings->melody[own].params = preferences->melody;
+        settings->melody[own].params.sections = NULL;
+        settings->melody[own].params.section_count = 0;
+        settings->development[own].section = node;
+        settings->development[own].continuation = preferences->continuation;
+        settings->development[own].basic_as_written = preferences->basic_as_written;
+        settings->development[own].contrast = preferences->contrast;
+        settings->development[own].functions = preferences->functions;
+        settings->development[own].fidelity = preferences->development;
+        own++;
+    }
+    config->melody_sections = own > 0 ? settings->melody : NULL;
+    config->melody_section_count = own;
+    config->context.section_settings = own > 0 ? settings->development : NULL;
+    config->context.section_setting_count = own;
+    size_t count = 0;
+    for (size_t i = 0; plan && i < request->request.section_count && i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
+        const PieceSection *section = &request->sections[i];
+        const struct GrowBlueprint *blueprint = request->connect_blueprint[i] ? request->connect_blueprint[i] : section->blueprint;
+        if (!blueprint || (section->fill != PIECE_FILL_BLUEPRINT && !request->connect_blueprint[i])) {
+            continue;
+        }
+        for (NodeId node = 1; node <= plan_node_count(plan); node++) {
+            if (plan_has_node(plan, node) && plan_node_kind(plan, node) == PLAN_NODE_SECTION &&
+                strcmp(plan_node_name(plan, node), section->description.id) == 0) {
+                storage[count].section = node;
+                storage[count].blueprint = blueprint;
+                count++;
+                break;
+            }
+        }
+    }
+    config->context.section_blueprints = storage;
+    config->context.section_blueprint_count = count;
 }
 
 static PieceResult compose_version(const PieceSpec *request, bool check, unsigned long seed, PieceVersion *version) {
     ComposeConfig config;
+    GrowSectionBlueprint blueprints[PIECE_STRUCTURE_MAX_SECTIONS];
+    ApiPieceSectionSettings settings;
     api_piece_make_config(request, check, seed, &config);
+    api_piece_config_blueprints(request, version->plan, blueprints, &settings, &config);
     PieceResult result = compose_run(version->plan, &config, &version->outcome);
     version->composed = true;
     return result;
@@ -142,9 +205,7 @@ PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed
     memset(piece, 0, sizeof(*piece));
     piece->seed = seed;
     piece->version_count = api_piece_version_count(request);
-    if (!request->form->request_sections) {
-        request->request.seed = seed;
-    }
+    request->request.seed = seed; /* a game loop's blueprint sections draw from it (R-799) */
     /*
      * A compound form composes each part as a piece of its own and performs them in order. The version has no plan and no
      * outcome of its own: the rows read the parts (R-485).

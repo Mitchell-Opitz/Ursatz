@@ -76,4 +76,13 @@ ursatz(--data "${DATA}" apply "${WORK}/stale.txt")
 expect_status(2 "a delete against an old version")
 expect_text("changed since you read it" "a delete against an old version")
 
+# a connecting phrase with accents, as text (R-803): the move and the list are params of section.insert
+file(WRITE "${WORK}/connect.txt"
+"section.insert item:${PIECE}@v5 after b id T1 bars 4 role body move chromatic accents [0 3/2 3]
+  region relation omt.relation.tritone anchor home
+")
+ursatz(--data "${DATA}" apply "${WORK}/connect.txt")
+expect_status(0 "an insert with a move and accents")
+expect_text("1  section.insert  ${PIECE}  journal [0-9]+  v6\n" "the insert with a move and accents makes version 6")
+
 message(STATUS "ok")

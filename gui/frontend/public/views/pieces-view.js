@@ -6,6 +6,8 @@ import Vocabulary from "../core/vocabulary.js";
 import { attachFormValidation, buildMaterialExport, materialsState, sendMaterialsRequest } from "./materials-common.js";
 import { buildConstructionBlock, buildThemeAccompanimentSection, buildThemeBriefSection, buildThemeMotifPicker, buildThemePoolSection, themeButton, themeFacts, themeField, themeInput, themeMountScore, themeSelect } from "./themes-view.js";
 import { shell } from "./shell-context.js";
+import { buildSettingsSection } from "./settings-panel.js";
+import { queryResult } from "../core/api.js";
 
 /* The Pieces view's editor (P17, R-169, R-174): the header, the structure strip and the section editor of a piece,
  * mounted in the piece detail of materials-view.js. Pure parts are in pieces-model.js; the field builders
@@ -29,6 +31,7 @@ function pieceLane(part, entries, total, state, selected, onSelect, onAdd) {
     const block = themeButton(label, () => onSelect(entry.id));
     block.classList.add("piece-block");
     block.classList.toggle("selected", entry.id === selected);
+    block.classList.toggle("connecting", entry.connecting === true);
     block.title = label;
     block.style.flex = `0 0 ${(entry.beats / total) * 100}%`;
     track.appendChild(block);
@@ -305,6 +308,11 @@ function pieceHarmonyControl(owner, onChange) {
     owner.harmony = PiecesModel.emptyHarmony();
   }
   const harmony = owner.harmony;
+  if (harmony.kind === "item") {
+    /* a harmony applied from the Harmony Lab (R-610): shown, not edited here */
+    box.appendChild(element("div", "piece-list-status", "Harmony: from the Harmony Lab (applied there; change it there)."));
+    return box;
+  }
   const row = element("div", "upload-controls");
   const kinds = [
     { value: "none", label: "The Composer writes it" },
@@ -399,8 +407,61 @@ function pieceTable(headers, rows) {
   return table;
 }
 
+/*
+ * The blueprint a composed section was written from (R-799, R-800) as a table, a row for each bar and a text cell for each member (chords, rhythm, job, anchors as
+ * "<at> <pitch>" pairs, events as "<at> <type>" pairs). An empty cell leaves the bar open there. "Keep this blueprint" sends it as the section's own (section.set) and the page
+ * reloads the new version; a refusal at /params/blueprint/bars/<n>/<member> marks that cell. context: {id, version, statusEl, saved(answer)}.
+ */
+function pieceBlueprintTable(row, context) {
+  const box = element("div", "piece-blueprint");
+  box.appendChild(element("h3", "section-title", `Blueprint of section ${row.letter || row.id}`));
+  const rows = PiecesModel.blueprintRows(row);
+  const table = element("table", "piece-table");
+  const head = element("tr");
+  for (const label of ["Bar", "Chords", "Rhythm", "Job", "Anchors", "Events"]) {
+    head.appendChild(element("th", "", label));
+  }
+  table.appendChild(head);
+  const cells = new Map();
+  rows.forEach((entry) => {
+    const tr = element("tr");
+    tr.appendChild(element("td", "", String(entry.bar)));
+    for (const name of ["chords", "rhythm", "job", "anchors", "events"]) {
+      const td = element("td");
+      const input = themeInput(name, entry[name]);
+      input.addEventListener("input", () => {
+        entry[name] = input.value;
+      });
+      cells.set(`${entry.bar}:${name}`, input);
+      td.appendChild(input);
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  });
+  const keep = themeButton("Keep this blueprint", async () => {
+    for (const input of cells.values()) {
+      input.classList.remove("field-invalid");
+    }
+    const answer = await sendMaterialsRequest(PiecesModel.keepBlueprintCommand(context.id, context.version, row.id, PiecesModel.blueprintFromRows(rows)));
+    if (answer.ok) {
+      context.statusEl.classList.remove("error");
+      context.saved(answer);
+      return;
+    }
+    context.statusEl.classList.add("error");
+    context.statusEl.textContent = MaterialsModel.errorText(answer.data, "Could not keep the blueprint");
+    const at = PiecesModel.blueprintCellOfPath(answer.data && answer.data.path);
+    const marked = at ? cells.get(`${at.bar}:${at.member}`) : null;
+    if (marked) {
+      marked.classList.add("field-invalid");
+    }
+  });
+  box.append(table, keep);
+  return box;
+}
+
 /* One version of a piece result: its section rows, seam rules, score, Analyzer check and style distance. */
-function pieceVersionTables(view, heading, check, sized, performed, modulating) {
+function pieceVersionTables(view, heading, check, sized, performed, modulating, blueprints) {
   const box = element("div", "piece-version");
   box.appendChild(element("h3", "section-title", heading));
   /* The Construction column is there only when a section has one (P47). */
@@ -474,6 +535,11 @@ function pieceVersionTables(view, heading, check, sized, performed, modulating) 
           view.rows.map((row) => [row.id, row.partLabel, row.letter, row.start, row.length, row.cadence, row.heard, row.fill, ...(withFunction ? [row.function] : []), row.source, ...extra(row)]),
         ),
   );
+  for (const row of blueprints ? view.rows : []) {
+    if (row.blueprint) {
+      box.appendChild(pieceBlueprintTable(row, blueprints));
+    }
+  }
   box.appendChild(
     themeFacts([
       ["Score", view.score ? view.score.label : ""],
@@ -621,11 +687,12 @@ export function buildPieceResult(ctx) {
       ["Brief", view.pieces],
     ]),
   );
-  for (const version of view.versions) {
+  const editable = ctx.statusEl && ctx.saved && !PiecesModel.isSized(PiecesModel.formOf(state.form)) ? { id: ctx.id, version: ctx.version, statusEl: ctx.statusEl, saved: ctx.saved } : null;
+  view.versions.forEach((version, at) => {
     section.appendChild(
-      pieceVersionTables(version.view, version.label, ctx.piece.check === true, PiecesModel.isSized(PiecesModel.formOf(state.form)), PiecesModel.isPerformed(PiecesModel.formOf(state.form)), PiecesModel.isModulating(PiecesModel.formOf(state.form))),
+      pieceVersionTables(version.view, version.label, ctx.piece.check === true, PiecesModel.isSized(PiecesModel.formOf(state.form)), PiecesModel.isPerformed(PiecesModel.formOf(state.form)), PiecesModel.isModulating(PiecesModel.formOf(state.form)), at === 0 ? editable : null),
     );
-  }
+  });
   const downloads = element("div", "upload-controls");
   for (const version of view.versions) {
     for (const [label, name] of [
@@ -746,6 +813,8 @@ export function buildPieceEditor(ctx) {
   let selected = state.sections.length > 0 ? state.sections[0].id : "";
   let served = [];
   let showDefaultCadence = () => {};
+  /* The controls of the selected section by field name ("section.connect"...), for the field a refusal marks (R-805). */
+  let sectionFields = {};
   let poolRefresh = () => {};
   let savedJson = JSON.stringify(PiecesModel.bodyFromState(state));
 
@@ -774,6 +843,24 @@ export function buildPieceEditor(ctx) {
       state.form,
     ),
   );
+  /* Her forms (K9, R-804), under "My forms" once the query answers: choosing one gives the piece the form's meter and sections, each empty. */
+  const herForms = new Map();
+  queryResult("knowledge.forms", {}).then((answer) => {
+    const forms = answer && answer.ok && Array.isArray(answer.data && answer.data.forms) ? answer.data.forms : [];
+    if (forms.length === 0) {
+      return;
+    }
+    const heading = element("option", "", "My forms");
+    heading.disabled = true;
+    heading.value = "";
+    formSelect.appendChild(heading);
+    for (const form of forms) {
+      herForms.set(`form:${form.id}`, form);
+      const option = element("option", "", form.name);
+      option.value = `form:${form.id}`;
+      formSelect.appendChild(option);
+    }
+  }).catch(() => {});
   const key = themeField(header, "Key", themeInput("D or Bb", state.key));
   const mode = themeField(header, "Mode", themeSelect(PiecesModel.MATERIALS, state.material));
   const meter = themeField(header, "Meter", themeSelect(PiecesModel.meterChoices(PiecesModel.formOf(state.form)), state.meter));
@@ -851,7 +938,11 @@ export function buildPieceEditor(ctx) {
     state.modulate = modulateBox.checked;
   });
   formSelect.addEventListener("input", () => {
-    Object.assign(state, PiecesModel.withForm(state, formSelect.value));
+    const hers = herForms.get(formSelect.value);
+    Object.assign(state, hers ? PiecesModel.withHerForm(state, hers) : PiecesModel.withForm(state, formSelect.value));
+    if (hers) {
+      meter.value = state.meter;
+    }
     selected = state.sections.length > 0 ? state.sections[0].id : "";
     poolRefresh();
     redraw();
@@ -890,6 +981,28 @@ export function buildPieceEditor(ctx) {
         ),
       );
     }
+    drawSectionActions();
+  }
+
+  /* Add before, Add after and Add connecting phrase after for the selected section (R-805): the new section is selected. */
+  function drawSectionActions() {
+    const section = state.sections.find((entry) => entry.id === selected);
+    if (!section) {
+      return;
+    }
+    const actions = element("div", "upload-controls piece-section-actions");
+    const known = new Set(state.sections.map((entry) => entry.id));
+    const take = (next) => {
+      state.sections = next.sections;
+      selected = state.sections.find((entry) => !known.has(entry.id)).id;
+      redraw();
+    };
+    actions.append(
+      themeButton("Add before", () => take(PiecesModel.addSection(state, section.part, { before: section.id }))),
+      themeButton("Add after", () => take(PiecesModel.addSection(state, section.part, { after: section.id }))),
+      themeButton("Add connecting phrase after", () => take(PiecesModel.connectAfter(state, section.id))),
+    );
+    stripEl.appendChild(actions);
   }
 
   function redraw() {
@@ -897,8 +1010,64 @@ export function buildPieceEditor(ctx) {
     drawSectionEditor();
   }
 
+  /*
+   * The connecting move and smoothness of an intro or body section (R-797) and its accents (R-798): one toggle for each eighth of the bar, written as the onset
+   * in beats ("3/2"). It edits section.connect and section.accents in place and draws the strip again; null for a section of another part.
+   */
+  function drawStructureControls(section) {
+    if (section.part !== "intro" && section.part !== "body") {
+      return null;
+    }
+    const box = element("div", "piece-structure");
+    box.appendChild(element("h3", "section-title", "Connection and accents"));
+    const row = element("div", "upload-controls");
+    const moves = [{ value: "", label: "No connecting move" }, ...Vocabulary.list("connect_moves").map((entry) => ({ value: entry.name, label: entry.label }))];
+    const smoothness = [{ value: "", label: "Default" }, ...Vocabulary.list("connect_smoothness").map((entry) => ({ value: entry.name, label: entry.label }))];
+    const move = themeField(row, "Connecting move", themeSelect(moves, (section.connect && section.connect.move) || ""));
+    sectionFields["section.connect"] = move;
+    const smooth = themeField(row, "Smoothness", themeSelect(smoothness, (section.connect && section.connect.smoothness) || ""));
+    const syncConnect = () => {
+      section.connect = move.value !== "" || smooth.value !== "" ? { move: move.value, smoothness: smooth.value } : null;
+      drawStrip();
+    };
+    move.addEventListener("input", syncConnect);
+    smooth.addEventListener("input", syncConnect);
+    box.appendChild(row);
+    const toggles = element("div", "accent-toggles");
+    const eighths = (Vocabulary.meterBeats(state.meter) * 8) / Vocabulary.meterUnit(state.meter);
+    const unit = Vocabulary.meterUnit(state.meter);
+    const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+    const accents = new Set(Array.isArray(section.accents) ? section.accents : []);
+    for (let i = 0; i < eighths; i++) {
+      const divisor = gcd(i * unit, 8) || 8;
+      const onset = i === 0 ? "0" : i * unit % 8 === 0 ? String((i * unit) / 8) : `${(i * unit) / divisor}/${8 / divisor}`;
+      const toggle = element("button", "accent-toggle", onset);
+      toggle.type = "button";
+      toggle.title = `Accent at beat ${onset}`;
+      toggle.setAttribute("aria-pressed", accents.has(onset) ? "true" : "false");
+      toggle.classList.toggle("on", accents.has(onset));
+      toggle.addEventListener("click", () => {
+        const on = !accents.has(onset);
+        if (on) {
+          accents.add(onset);
+        } else {
+          accents.delete(onset);
+        }
+        toggle.setAttribute("aria-pressed", on ? "true" : "false");
+        toggle.classList.toggle("on", on);
+        section.accents = PiecesModel.accentsOf(accents);
+        drawStrip();
+      });
+      toggles.appendChild(toggle);
+    }
+    sectionFields["section.accents"] = toggles;
+    box.append(element("div", "piece-list-status", "Accents: the beats of the bar that the section's notes strike louder."), toggles);
+    return box;
+  }
+
   function drawSectionEditor() {
     editorEl.innerHTML = "";
+    sectionFields = {};
     const index = state.sections.findIndex((section) => section.id === selected);
     if (PiecesModel.isSized(PiecesModel.formOf(state.form))) {
       drawOverlayEditor();
@@ -949,6 +1118,13 @@ export function buildPieceEditor(ctx) {
             themeSelect([{ value: "", label: "None" }, ...functions.map((entry) => ({ value: entry.name, label: entry.label }))], section.function || ""),
           )
         : null;
+    sectionFields["section.letter"] = letter;
+    sectionFields["section.beats"] = bars;
+    sectionFields["section.pickup"] = pickup;
+    sectionFields["section.cadence"] = cadence;
+    if (functionSelect) {
+      sectionFields["section.function"] = functionSelect;
+    }
     let drawInto = () => {};
     function syncSection() {
       section.letter = letter.value;
@@ -973,6 +1149,7 @@ export function buildPieceEditor(ctx) {
       control.addEventListener("input", syncSection);
     }
     controls.append(lengthEl, list);
+    const structureBox = drawStructureControls(section);
     const actions = element("div", "upload-controls");
     const left = themeButton("Move left", () => {
       state.sections = PiecesModel.moveSection(state, section.id, -1).sections;
@@ -991,11 +1168,15 @@ export function buildPieceEditor(ctx) {
     right.disabled = index === state.sections.length - 1 || state.sections[index + 1].part !== section.part;
     actions.append(left, right, remove);
     editorEl.append(controls, actions);
+    if (structureBox) {
+      editorEl.appendChild(structureBox);
+    }
 
     /* The fill */
     const fillBox = element("div", "piece-fill");
     fillBox.appendChild(element("h3", "section-title", "Fill"));
     const kind = themeField(fillBox, "Fill with", themeSelect(PiecesModel.FILL_KINDS, section.fill.kind));
+    sectionFields["section.fill"] = kind;
     const fillBody = element("div");
     fillBox.appendChild(fillBody);
 
@@ -1127,11 +1308,16 @@ export function buildPieceEditor(ctx) {
     const earlier = state.sections
       .slice(0, index)
       .map((entry) => ({ value: entry.id, label: `Section ${entry.letter || entry.id}` }));
-    placeBox.append(
-      pieceRegionControl(section, earlier, () => {}),
-      pieceHarmonyControl(section, () => {}),
-    );
+    const regionBox = pieceRegionControl(section, earlier, () => {});
+    const harmonyBox = pieceHarmonyControl(section, () => {});
+    sectionFields["section.region"] = regionBox;
+    sectionFields["section.harmony"] = harmonyBox;
+    placeBox.append(regionBox, harmonyBox);
     editorEl.appendChild(placeBox);
+    /* The section's own melody and development settings (R-802, R-806), for a piece the workshop holds. */
+    if (ctx.id) {
+      editorEl.appendChild(buildSettingsSection({ id: ctx.id, sectionId: section.id, label: section.letter || section.id }));
+    }
   }
 
   /* The overlays of a sized form (R-610): for each section of the size a region, a harmony and a fill of its own, kept only when
@@ -1236,10 +1422,16 @@ export function buildPieceEditor(ctx) {
     roots: [el],
     build: () => PiecesModel.validateRequest(state),
     field: PiecesModel.fieldForPath,
-    fields: () => ({ form: formSelect, key, material: mode, meter, tempo, sections: stripEl, size: sizeSelect, modulate: modulateBox }),
+    fields: () => ({ form: formSelect, key, material: mode, meter, tempo, sections: stripEl, size: sizeSelect, modulate: modulateBox, ...sectionFields }),
     onResult: (result) => {
       served = result.ok && result.complete ? PiecesModel.servedCadences(result.request, state) : [];
       showDefaultCadence();
+      /* a refusal inside a section shows that section's editor, so the field it marks is on the page */
+      const at = !result.ok && result.complete ? PiecesModel.sectionIndexOfPath(result.path) : -1;
+      if (at >= 0 && at < state.sections.length && state.sections[at].id !== selected) {
+        selected = state.sections[at].id;
+        redraw();
+      }
     },
   });
   el.appendChild(validation.element);
@@ -1267,6 +1459,28 @@ export function buildPieceEditor(ctx) {
   spinner.hidden = true;
   saveRow.append(noteInput, saveButton, composeButton, spinner);
   el.appendChild(saveRow);
+
+  /* Save as my form (R-804): the shown version's meter and sections, without their fills, kept as user.form.<slug>. Only a game loop makes a form. */
+  const formRow = element("div", "upload-controls");
+  const formName = themeInput("Form name", "");
+  const formSlug = themeInput("form-slug", "");
+  const keepForm = themeButton("Save as my form", async () => {
+    if (!ctx.version || PiecesModel.isSized(PiecesModel.formOf(state.form)) || formName.value.trim() === "" || !PiecesModel.slugOk(formSlug.value.trim())) {
+      ctx.statusEl.classList.add("error");
+      ctx.statusEl.textContent =
+        !ctx.version || PiecesModel.isSized(PiecesModel.formOf(state.form))
+          ? "Only a saved game loop makes a form."
+          : "Give the form a name and a slug of lower-case words joined by hyphens, as chase-loop.";
+      return;
+    }
+    const answer = await sendMaterialsRequest(PiecesModel.keepFormRequest(ctx.id, ctx.version, formName.value, formSlug.value.trim()));
+    ctx.statusEl.classList.toggle("error", !answer.ok);
+    ctx.statusEl.textContent = answer.ok
+      ? `Kept as ${answer.data && answer.data.entry ? answer.data.entry.id : "your form"}.`
+      : MaterialsModel.errorText(answer.data, "Could not keep the form");
+  });
+  formRow.append(formName, formSlug, keepForm);
+  el.appendChild(formRow);
 
   function setBusy(busy) {
     saveButton.disabled = busy;

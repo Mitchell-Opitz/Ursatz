@@ -1,3 +1,4 @@
+#include <ursatz_composer/locks.h>
 #include <stdio.h>
 #include <common/hash.h>
 #include <string.h>
@@ -393,8 +394,16 @@ bool grow_fidelity_checker(const Plan *plan, FillTarget target, const FillOperat
     if (role == GROW_ROLE_NONE || !measure(plan, span, notes, count, role, fidelity_context, &measured, &departs)) {
         return true;
     }
+    const GrowFidelityTable *table = fidelity_context->table;
+    NodeId in_section = fidelity_context->section_count > 0 ? plan_section_of(plan, owner) : PLAN_NODE_NONE;
+    for (size_t i = 0; i < fidelity_context->section_count; i++) {
+        if (fidelity_context->sections[i].section == in_section) {
+            table = &fidelity_context->sections[i].fidelity;
+            break;
+        }
+    }
     MotiveScore minimum = fidelity_context->minimum ? *fidelity_context->minimum
-                                                    : grow_fidelity_minimum_in(fidelity_context->table, fidelity_context->development, role);
+                                                    : grow_fidelity_minimum_in(table, fidelity_context->development, role);
     if (!departs && measured.score.numerator * minimum.denominator < minimum.numerator * measured.score.denominator) {
         out->hard_violation = true;
         snprintf(out->reason, sizeof(out->reason), "motive fidelity %lu/%lu under %lu/%lu (%s)", measured.score.numerator,

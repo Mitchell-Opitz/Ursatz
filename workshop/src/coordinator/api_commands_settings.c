@@ -100,7 +100,7 @@ static UrsatzStatus open_scope(const WorkshopCall *call, unsigned kinds, const c
     }
     char id[80];
     if (!workshop_scope_parse(out->scope, &out->kind, id, sizeof id)) {
-        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/scope", "a scope is taste:<name>, style:<id>, project:<id> or item:<id>");
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/scope", "a scope is taste:<name>, style:<id>, project:<id>, item:<id> or section:<item id>/<section id>");
     }
     if (!((kinds >> out->kind) & 1u)) {
         return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/scope", "%s", refusal);
@@ -179,13 +179,17 @@ static UrsatzStatus check_key_value(const char *key, const cJSON *value, UrsatzE
 WORKSHOP_HANDLER(workshop_c_settings_set) {
     Scope scope;
     const char *key = NULL;
-    UrsatzStatus status = open_scope(call, KIND(WORKSHOP_SCOPE_STYLE) | KIND(WORKSHOP_SCOPE_PROJECT) | KIND(WORKSHOP_SCOPE_ITEM), kTasteRefusal, &scope, error);
+    UrsatzStatus status = open_scope(call, KIND(WORKSHOP_SCOPE_STYLE) | KIND(WORKSHOP_SCOPE_PROJECT) | KIND(WORKSHOP_SCOPE_ITEM) | KIND(WORKSHOP_SCOPE_SECTION), kTasteRefusal, &scope, error);
     if (status != URSATZ_OK) {
         return status;
     }
     TAKE(workshop_param_require_string(call->params, "key", &key, error) ? URSATZ_OK : URSATZ_ERR_REQUEST);
     const cJSON *value = cJSON_GetObjectItemCaseSensitive(call->params, "value");
     TAKE(check_key_value(key, value, error));
+    if (!workshop_scope_key_ok(scope.kind, key)) {
+        cJSON_Delete(scope.file);
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/key", "a section scope takes melody and development settings; give %s to the item", key);
+    }
     cJSON *copy = cJSON_Duplicate(value, true);
     cJSON *values = values_of(scope.file);
     if (!copy || !values) {
@@ -201,7 +205,7 @@ WORKSHOP_HANDLER(workshop_c_settings_set) {
 WORKSHOP_HANDLER(workshop_c_settings_unset) {
     Scope scope;
     const char *key = NULL;
-    UrsatzStatus status = open_scope(call, KIND(WORKSHOP_SCOPE_STYLE) | KIND(WORKSHOP_SCOPE_PROJECT) | KIND(WORKSHOP_SCOPE_ITEM), kTasteRefusal, &scope, error);
+    UrsatzStatus status = open_scope(call, KIND(WORKSHOP_SCOPE_STYLE) | KIND(WORKSHOP_SCOPE_PROJECT) | KIND(WORKSHOP_SCOPE_ITEM) | KIND(WORKSHOP_SCOPE_SECTION), kTasteRefusal, &scope, error);
     if (status != URSATZ_OK) {
         return status;
     }
@@ -270,7 +274,7 @@ UrsatzStatus workshop_settings_keep_record(cJSON *file, const char *key, const c
 /* settings.import: scope, document, replace, note. */
 WORKSHOP_HANDLER(workshop_c_settings_import) {
     Scope scope;
-    UrsatzStatus status = open_scope(call, KIND(WORKSHOP_SCOPE_TASTE) | KIND(WORKSHOP_SCOPE_STYLE) | KIND(WORKSHOP_SCOPE_PROJECT) | KIND(WORKSHOP_SCOPE_ITEM), "", &scope, error);
+    UrsatzStatus status = open_scope(call, KIND(WORKSHOP_SCOPE_TASTE) | KIND(WORKSHOP_SCOPE_STYLE) | KIND(WORKSHOP_SCOPE_PROJECT) | KIND(WORKSHOP_SCOPE_ITEM) | KIND(WORKSHOP_SCOPE_SECTION), "", &scope, error);
     if (status != URSATZ_OK) {
         return status;
     }
@@ -300,7 +304,7 @@ WORKSHOP_HANDLER(workshop_c_settings_import) {
 /* settings.override: scope, rule, action, weight, note. */
 WORKSHOP_HANDLER(workshop_c_settings_override) {
     Scope scope;
-    UrsatzStatus status = open_scope(call, KIND(WORKSHOP_SCOPE_PROJECT) | KIND(WORKSHOP_SCOPE_ITEM), "overrides go on a project, an item or a request, never in a profile", &scope, error);
+    UrsatzStatus status = open_scope(call, KIND(WORKSHOP_SCOPE_PROJECT) | KIND(WORKSHOP_SCOPE_ITEM) | KIND(WORKSHOP_SCOPE_SECTION), "overrides go on a project, an item or a request, never in a profile", &scope, error);
     if (status != URSATZ_OK) {
         return status;
     }
@@ -316,6 +320,11 @@ WORKSHOP_HANDLER(workshop_c_settings_override) {
         TAKE(workshop_settings_override_check(rule, action, weight, "/params/rule", error));
     } else if (!workshop_settings_rule_find(rule)) {
         TAKE(workshop_settings_override_check(rule, "off", NULL, "/params/rule", error));
+    }
+    const WorkshopSettingRule *known = workshop_settings_rule_find(rule);
+    if (scope.kind == WORKSHOP_SCOPE_SECTION && known && !workshop_scope_key_ok(scope.kind, known->key)) {
+        cJSON_Delete(scope.file);
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/rule", "a section scope takes melody and development settings; give '%s' to the item", rule);
     }
     /* one override to a rule: a new one replaces the old */
     cJSON *list = cJSON_GetObjectItemCaseSensitive(scope.file, "overrides");

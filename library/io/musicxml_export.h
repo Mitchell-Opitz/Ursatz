@@ -114,6 +114,7 @@ typedef struct {
     size_t count;
     const size_t *part_index;
     const int *staff;
+    const bool *accents; /* NULL, or count entries: true writes an accent articulation on the note (R-798) */
     const MusicXmlExportPart *parts;
     size_t part_count;
     const MeterMap *meter_map;

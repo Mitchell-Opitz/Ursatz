@@ -1,0 +1,32 @@
+{
+ "schema": "ursatz-knowledge",
+ "schema_version": 1,
+ "source": "michelle",
+ "entries": [
+  {
+   "id": "michelle.form.empty-loop",
+   "kind": "form",
+   "subtype": "loop",
+   "name": "empty loop",
+   "content": {
+    "meter": "4/4",
+    "sections": []
+   },
+   "citations": [
+    {
+     "source": "michelle",
+     "chapter": "Reference themes",
+     "note": "a form with no sections"
+    }
+   ],
+   "status": "active",
+   "version": 1,
+   "examples": [
+    {
+     "meter": "4/4",
+     "sections": []
+    }
+   ]
+  }
+ ]
+}

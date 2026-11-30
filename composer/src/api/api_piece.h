@@ -1,6 +1,8 @@
 #ifndef URSATZ_COMPOSER_API_PIECE_H
 #define URSATZ_COMPOSER_API_PIECE_H
 
+#include <ursatz_composer/preferences.h>
+#include "harmony/connect_move.h"
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -52,6 +54,12 @@ size_t api_piece_version_names(const FormSpec *form, const char **names, const c
 /* The form of a version 1 piece request: the game loop, whose sections the request gives (forms/game-loop.json). */
 #define API_PIECE_FORM "game-loop"
 
+/* The settings of the sections that gave their own (R-801), as the compose config reads them; owned by the caller for the compose call. */
+typedef struct {
+    MelodySectionParams melody[PIECE_STRUCTURE_MAX_SECTIONS];
+    GrowSectionSettings development[PIECE_STRUCTURE_MAX_SECTIONS];
+} ApiPieceSectionSettings;
+
 /* The piece request, read: the request of the form, the brief, every motive and theme plan. */
 typedef struct {
     PieceRequest request; /* its form is form->name; the sections of a form that takes them from the request are in `sections` */
@@ -72,6 +80,10 @@ typedef struct {
     Rational weight;
     const char *without[PIECE_WITHOUT_MAX];
     size_t without_count;
+    ComposerPreferences *section_preferences[PIECE_STRUCTURE_MAX_SECTIONS + 1]; /* owned: a section's own settings over the piece's (R-801); NULL when it gave none */
+    ComposerPreferences preferences; /* the request's settings (R-801); the defaults when has_preferences is false */
+    bool has_preferences;
+    struct GrowBlueprint *connect_blueprint[PIECE_STRUCTURE_MAX_SECTIONS + 1]; /* owned: the blueprint a connecting phrase is composed from (R-800), by section */
     ComposerStyle *style; /* owned */
     Rational tempo;  /* a denominator of 0 for none */
     const char *tempo_from;
@@ -222,6 +234,15 @@ typedef struct {
     char upbeat_chord[PLAN_ROMAN_NUMERAL_MAX];
     char upbeat_next[PLAN_ROMAN_NUMERAL_MAX];
     int connective;        /* -1 the section has no CONNECTIVE constraint, else whether it was written */
+    SpelledKey section_key; /* the key the section is in (its region), for a section the request gave */
+    size_t section_index;   /* its index among the request's sections */
+    ConnectPlan connect_plan; /* the planner's result for it, when has_connect (R-796): its blueprint is built from it (R-800) */
+    bool has_connect;      /* a connecting phrase (R-797), planned: the move and smoothness it used, the keys it joins and its chords */
+    char connect_move[16];
+    char connect_smoothness[16];
+    char connect_from[16];
+    char connect_to[16];
+    char connect_chords[192]; /* "bar 1: I, bar 2: I, bar 3: IV, bar 4: V7" */
 } ApiPieceRow;
 
 typedef struct {
@@ -237,6 +258,13 @@ UrsatzStatus api_piece_fail_cancelled(UrsatzError *error);
 size_t api_piece_version_count(const PieceSpec *request);
 const char *api_piece_version_name(const PieceSpec *request, size_t index);
 void api_piece_make_config(const PieceSpec *request, bool check, unsigned long seed, ComposeConfig *config);
+
+/*
+ * Gives the config the blueprints of the request's blueprint sections, by their section nodes in `plan` (R-799): up to PIECE_STRUCTURE_MAX_SECTIONS entries
+ * of `storage`, which must outlive the run. A section the plan does not have (an ending version's turnaround) is left out.
+ */
+void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, GrowSectionBlueprint storage[PIECE_STRUCTURE_MAX_SECTIONS],
+                                 ApiPieceSectionSettings *settings, ComposeConfig *config);
 PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed, PieceMade *piece);
 bool api_piece_cancelled(const PieceMade *piece);
 NodeId api_piece_sized_section_find(const Plan *plan, const char *name);

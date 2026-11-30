@@ -674,6 +674,8 @@ static PieceResult run_stage(Run *run, ComposeStage stage, bool again) {
             fidelity_context.cache = fidelity_cache;
             fidelity_context.minimum = NULL;
             fidelity_context.table = config->fidelity;
+            fidelity_context.sections = config->context.section_settings;
+            fidelity_context.section_count = config->context.section_setting_count;
             fill.checker = grow_fidelity_checker;
             fill.checker_context = &fidelity_context;
         }
@@ -697,6 +699,17 @@ static PieceResult run_stage(Run *run, ComposeStage stage, bool again) {
         if (attempt > 0 && !run->sentences) {
             melody.climax_position = CLIMAX_RETRIES[attempt];
         }
+        /* The sections with melody settings of their own (R-801) are filled with them, and the retries change their climax as they change this one's. */
+        MelodySectionParams section_melody[COMPOSE_SECTION_SETTINGS_MAX];
+        size_t section_melody_count = config->melody_section_count < COMPOSE_SECTION_SETTINGS_MAX ? config->melody_section_count : COMPOSE_SECTION_SETTINGS_MAX;
+        for (size_t i = 0; i < section_melody_count; i++) {
+            section_melody[i] = config->melody_sections[i];
+            if (attempt > 0 && !run->sentences) {
+                section_melody[i].params.climax_position = CLIMAX_RETRIES[attempt];
+            }
+        }
+        melody.sections = section_melody_count > 0 ? section_melody : NULL;
+        melody.section_count = section_melody_count;
         /* The structure stage reads the basic motive's features (the segments of a theme); the context outlives the registry. */
         GrowContext grow = config->context;
         grow.basic = run->motives.basic;
@@ -1020,6 +1033,10 @@ static PieceResult run_once(Plan *plan, const ComposeConfig *config, unsigned ch
         }
         result = run_stage(&run, stage, false);
     }
+    /* An accented section's bass is struck on its accents (R-798): the notes that sound across one are split there. */
+    if (result == PIECE_OK && accent_hits_split_bass(plan) != PLAN_OK) {
+        result = PIECE_ERR_ALLOC;
+    }
     /* The sections that return an earlier one are given its material now it is written, then what they reopened is. */
     if (result == PIECE_OK && returns_pending(plan, themes, theme_count)) {
         result = run_returns(&run);
@@ -1027,6 +1044,9 @@ static PieceResult run_once(Plan *plan, const ComposeConfig *config, unsigned ch
     /* The loop's end, held until now, is filled against the bar it leads into. */
     if (result == PIECE_OK) {
         result = run_seam(&run);
+    }
+    if (result == PIECE_OK && accent_hits_split_bass(plan) != PLAN_OK) {
+        result = PIECE_ERR_ALLOC;
     }
     if (result == PIECE_OK) {
         /* The plan is written: it is rendered once, and the form, the returns and every later check hear that render. */
@@ -1049,12 +1069,18 @@ static bool has_key_changes(const Plan *plan) {
     return plan_lane_find(plan, PLAN_LANE_REGION, 0, everything, NULL, 0) > 1;
 }
 
+/* Whether the plan's form record is the game loop, the form whose sections the request gives. */
+static bool is_game_loop(const Plan *plan) {
+    const PlanFormRecord *record = plan_form_record(plan);
+    return record != NULL && strcmp(record->name, "game-loop") == 0;
+}
+
 /* The checks of a plan with several keys; PIECE_ERR_STUCK, marked in the outcome, when it fails them. */
 static PieceResult check_keys(ComposerHearing *hearing, const Plan *plan, unsigned checks, ComposeOutcome *outcome) {
     /* A check the form does not name is not run: its result stays as the outcome was cleared, ok. */
     outcome->key_check.ok = true;
     outcome->cadence_check.ok = true;
-    bool read = (!(checks & FORM_CHECK_KEYS) || piece_check_keys_in(hearing, plan, &outcome->key_check)) &&
+    bool read = (!(checks & FORM_CHECK_KEYS) || piece_check_keys_in(hearing, plan, is_game_loop(plan), &outcome->key_check)) &&
                 (!(checks & FORM_CHECK_CADENCES) || piece_check_cadences(plan, &outcome->cadence_check));
     if (read && outcome->key_check.ok && outcome->cadence_check.ok) {
         return PIECE_OK;

@@ -24,15 +24,18 @@ static bool optional_text(const WorkshopCall *call, const char *name, const char
     return true;
 }
 
-/* settings.resolve: params project_id, item_id, style_id, taste, settings (a preferences document), overrides, off, all. */
+/* settings.resolve: params project_id, item_id, section_id, style_id, taste, settings (a preferences document), overrides, off, all. */
 WORKSHOP_HANDLER(workshop_q_settings_resolve) {
     WorkshopSettingsRequest request;
     memset(&request, 0, sizeof(request));
     const char *kind = NULL;
     if (!optional_text(call, "project_id", &request.project_id, error) || !optional_text(call, "item_id", &request.item_id, error) ||
         !optional_text(call, "style_id", &request.style_id, error) || !optional_text(call, "taste", &request.taste, error) ||
-        !optional_text(call, "kind", &kind, error)) {
+        !optional_text(call, "kind", &kind, error) || !optional_text(call, "section_id", &request.section_id, error)) {
         return URSATZ_ERR_REQUEST;
+    }
+    if (request.section_id && request.section_id[0] && (!request.item_id || !request.item_id[0])) {
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/section_id", "a section belongs to an item: give item_id");
     }
     request.values = cJSON_GetObjectItemCaseSensitive(call->params, "settings");
     request.overrides = cJSON_GetObjectItemCaseSensitive(call->params, "overrides");

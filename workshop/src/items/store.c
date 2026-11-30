@@ -631,6 +631,12 @@ static cJSON *lineage_of(const char *type, const cJSON *body) {
         return NULL;
     }
     cJSON_AddItemToObject(lineage, "derived_from", from);
+    /* a piece made from her form records it (R-804) */
+    const char *form = strcmp(type, "piece") == 0 ? common_json_string(body, "form_entry") : "";
+    if (form[0] != '\0' && !cJSON_AddStringToObject(lineage, "form", form)) {
+        cJSON_Delete(lineage);
+        return NULL;
+    }
     return lineage;
 }
 

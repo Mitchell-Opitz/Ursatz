@@ -87,6 +87,8 @@ bool workshop_layout_taste_file(const char *name, char *out, size_t size);
 bool workshop_layout_style_settings_file(const char *style, char *out, size_t size);
 bool workshop_layout_project_settings_file(const char *project, char *out, size_t size);
 bool workshop_layout_item_settings_file(const char *project, const char *item, char *out, size_t size);
+/* projects/<project>/items/<item>/sections/<section>.json: the settings of one section of a piece (R-802). The section id is 1 to 15 id characters. */
+bool workshop_layout_section_settings_file(const char *project, const char *item, const char *section, char *out, size_t size);
 bool workshop_layout_render_dir(const char *item, int version, char *out, size_t size);
 bool workshop_layout_render_tmp_dir(char *out, size_t size);
 

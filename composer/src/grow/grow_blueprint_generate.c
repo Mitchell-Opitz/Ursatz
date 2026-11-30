@@ -1348,11 +1348,11 @@ GrowResult grow_blueprint_generate_marks(const GrowRequest *request, const Bluep
 /* --------------------------------------------------------------------------------------------- the echo */
 
 /* Whether the bar belongs to a basic-slot idea of a sentence or a period: a restatement of the motif, which a request's blueprint gives no rhythm. */
-static bool restates_motif(const SectionPairing *pairing, size_t bar) {
+static bool restates_motif(const SectionPairing *pairing, size_t bar, size_t bars) {
     if (pairing->beginning == SECTION_BEGINNING_PRESENTATION) {
-        return bar < 4;
+        return bar < bars / 2;
     }
-    return bar < 2 || (bar >= 4 && bar < 6);
+    return bar < bars / 4 || (bar >= bars / 2 && bar < bars * 3 / 4);
 }
 
 /* The rhythm text of one bar's line ("x:q x:e x:e x:h"), NULL when it cannot be written; the caller frees it. */
@@ -1399,7 +1399,7 @@ cJSON *grow_blueprint_write(const GrowBlueprint *blueprint, const GrowBlueprintL
             break;
         }
         ok = !bar->chords[0] || cJSON_AddStringToObject(item, "chords", bar->chords);
-        if (ok && known[b] && !restates_motif(pairing, b)) {
+        if (ok && known[b] && !restates_motif(pairing, b, blueprint->bar_count)) {
             char *text = rhythm_text_of(&rhythm[b], meter);
             ok = text && cJSON_AddStringToObject(item, "rhythm", text);
             free(text);

@@ -144,7 +144,7 @@ const char *melody_hard_rule_name(MelodyHardRule rule);
 /* Finds a rule by its name; false (and *rule untouched) when the name is none. */
 bool melody_hard_rule_find(const char *name, MelodyHardRule *rule);
 
-typedef struct {
+typedef struct MelodyFillParams {
     int range_low;
     int range_high;
     unsigned start_cell;
@@ -200,7 +200,18 @@ typedef struct {
      * 0 never takes it and draws nothing; a major or minor key has no characteristic step and draws nothing at any value.
      */
     unsigned color_note;
+    /*
+     * The settings of single sections of a piece (P71, R-801): a melody span inside a section found here is filled with that entry's params in place
+     * of these. Entries nest no further: the sections of an entry are not read. NULL, 0 (the default) is every section as these.
+     */
+    const struct MelodySectionParams *sections;
+    size_t section_count;
 } MelodyFillParams;
+
+typedef struct MelodySectionParams {
+    NodeId section;
+    MelodyFillParams params;
+} MelodySectionParams;
 
 /*
  * The defaults: MIDI 60 to 84 (C4 to C6, the melody voice), start_cell 0, passing and neighbor tones only, the

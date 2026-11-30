@@ -154,6 +154,7 @@ static UrsatzStatus build_notes(const ImportedScore *imported, AnalyzerPlayback 
         note->midi = (int)(pitch < 0 ? 0 : pitch > MIDI_MAX ? MIDI_MAX : pitch);
         note->index = i;
         note->part = imported->streams ? imported->streams[i] : 0;
+        note->velocity = imported->velocities ? imported->velocities[i] : 64;
     }
     return URSATZ_OK;
 }
@@ -278,7 +279,8 @@ static bool add_notes(cJSON *root, const AnalyzerPlayback *playback) {
         if (!entry || !common_json_append(array, entry) || !common_json_add(entry, "i", cJSON_CreateNumber((double)note->index)) ||
             !common_json_add(entry, "on", rational_json(note->onset)) || !common_json_add(entry, "len", rational_json(note->length)) ||
             !common_json_add(entry, "pitch", cJSON_CreateNumber(note->midi)) ||
-            !common_json_add(entry, "part", cJSON_CreateNumber((double)note->part))) {
+            !common_json_add(entry, "part", cJSON_CreateNumber((double)note->part)) ||
+            (note->velocity != 64 && !common_json_add(entry, "velocity", cJSON_CreateNumber(note->velocity)))) {
             cJSON_Delete(array);
             return false;
         }

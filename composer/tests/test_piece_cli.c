@@ -711,7 +711,7 @@ static void test_errors(void) {
              "\"fill\":{\"kind\":\"wobble\"}}]}",
              HEAD);
     test_write_text("bad_fill.json", text);
-    expect_failure("bad_fill.json --seed 1", 1, "the fill kind must be empty, motif, theme or progression, not 'wobble'");
+    expect_failure("bad_fill.json --seed 1", 1, "the fill kind must be empty, motif, theme, blueprint or progression, not 'wobble'");
     snprintf(text, sizeof(text),
              "%s\"sections\":[{\"id\":\"a\",\"part\":\"coda\",\"letter\":\"A\",\"beats\":16,\"pickup\":\"0\",\"cadence\":null,"
              "\"fill\":{\"kind\":\"empty\"}}]}",

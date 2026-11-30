@@ -28,6 +28,7 @@ ratings/items/<item id>.json                       the ratings of the versions o
 ratings/critiques/<item id>.json                   the critic's judgments of the versions of an item and her verdicts (ursatz-item-critiques)
 projects/<prj>/settings.json                       the project's settings, overrides and switches
 projects/<prj>/items/<id>/settings.json            the item's
+projects/<prj>/items/<id>/sections/<sec>.json       the settings of one section of a piece (ursatz-settings, scope section:<item>/<sec>)
 projects/<prj>/items/<id>/v<n>/settings.json       how the settings resolved for the compose that made the version (ursatz-settings-snapshot)
 knowledge/*.json                                   the user's own knowledge entries (ids user.*): read when the workshop opens; only knowledge/user.json is written, by the knowledge commands
 cache/                                             motive-link-cache.json, renders/<item>/v<n>/, index/: rebuilt, never the source of truth

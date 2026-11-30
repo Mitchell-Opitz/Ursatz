@@ -128,7 +128,7 @@ static size_t chords_between(const Plan *plan, Rational start, Rational end) {
     return plan_lane_find(plan, PLAN_LANE_HARMONY, 0, range, NULL, 0);
 }
 
-bool piece_check_keys_in(ComposerHearing *hearing, const Plan *plan, PieceKeyCheck *out) {
+bool piece_check_keys_in(ComposerHearing *hearing, const Plan *plan, bool loop, PieceKeyCheck *out) {
     if (!hearing || !plan || !out) {
         return false;
     }
@@ -156,8 +156,14 @@ bool piece_check_keys_in(ComposerHearing *hearing, const Plan *plan, PieceKeyChe
         return false;
     }
     SpelledKey home = lane.key[0];
+    /* A game loop's connecting phrases may reach any key (R-797): the keys need not be closely related to the home key. */
+    bool has_body_key = false;
+    SpelledKey body_key = home;
+    for (size_t s = 0; loop && !has_body_key && s < section_count; s++) {
+        has_body_key = plan_section_has_role(plan, sections[s], SECTION_ROLE_BODY) && constraint_key(plan, sections[s], &body_key);
+    }
     for (size_t k = 0; k < lane.count; k++) {
-        if (!related_to_home(home, lane.key[k]) && out->ok) {
+        if (!loop && !related_to_home(home, lane.key[k]) && out->ok) {
             out->ok = false;
             snprintf(out->reason, sizeof(out->reason), "key span %zu is not closely related to the home key", k);
         }
@@ -192,6 +198,11 @@ bool piece_check_keys_in(ComposerHearing *hearing, const Plan *plan, PieceKeyChe
             }
         }
         if (!planned) {
+            continue;
+        }
+        /* The change into the key the seam takes runs on into the loop's start: a way home, whose arrival the loop itself repeats (R-797). */
+        if (has_body_key && spelled_key_equals(&lane.key[k], &body_key) && rational_cmp(span_end, piece_end) >= 0) {
+            out->modulations++;
             continue;
         }
         HarmonyKeyChange change;

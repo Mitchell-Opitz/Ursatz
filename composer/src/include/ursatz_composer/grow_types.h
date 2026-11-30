@@ -281,6 +281,22 @@ typedef struct {
     bool contrast;
 } GrowFunctions;
 
+/* The blueprint of a section of a piece (R-799): the section's node and its blueprint, as the piece request gave it. */
+typedef struct {
+    NodeId section;
+    const struct GrowBlueprint *blueprint;
+} GrowSectionBlueprint;
+
+/* The development settings of one section of a piece (P71, R-801): the members of GrowContext and the fidelity table that a request's section `development` group sets. */
+typedef struct {
+    NodeId section;
+    GrowContinuation continuation;
+    bool basic_as_written;
+    GrowContrast contrast;
+    GrowFunctions functions;
+    GrowFidelityTable fidelity;
+} GrowSectionSettings;
+
 typedef struct {
     size_t candidates; /* the structures grow-theme proposes; 0 means 4 */
     GrowDevelopment development; /* the weights of the repetition, the fragments and the liquidation (grow_beginning.c, grow_ending.c) */
@@ -298,6 +314,12 @@ typedef struct {
     const Motive *basic;
     /* The theme's blueprint (GrowRequest.blueprint), NULL for none: grow-theme puts its climax, anchors and events on the melody spans. */
     const struct GrowBlueprint *blueprint;
+    /* The blueprints of the sections of a piece that a blueprint fills (R-799): a section found here gets its own marks when the shared `blueprint` is NULL. Must outlive the run. */
+    const GrowSectionBlueprint *section_blueprints;
+    size_t section_blueprint_count;
+    /* The development settings of the sections of a piece that have their own (R-801): a section found here is grown, and its ideas judged, with them in place of the members above. Must outlive the run. */
+    const GrowSectionSettings *section_settings;
+    size_t section_setting_count;
 } GrowContext;
 
 #define GROW_DEFAULT_CANDIDATES 4

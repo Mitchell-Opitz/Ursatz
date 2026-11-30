@@ -9,7 +9,7 @@
 /*
  * Composing with settings (R-671, R-673): a theme composed with nothing set has no preferences and no settings.json; a taste profile switched off for the
  * item composes the same bytes; the random motifs query resolves settings and answers the empty folder's reply byte for byte when the taste is off;
- * an item override waive reaches request.json and settings.json; item.explore moves settings (the same seed, the same moves); a piece takes no settings.
+ * an item override waive reaches request.json and settings.json; item.explore moves settings (the same seed, the same moves); a piece takes them too, and a section scope (R-802) is tested in test_section_settings.c.
  */
 
 static char g_project[96];
@@ -211,7 +211,7 @@ static void test_override_and_explore(void) {
     cJSON_Delete(explored);
 }
 
-static void test_piece_takes_no_settings(void) {
+static void test_piece_settings(void) {
     char piece[96];
     const char *body = "{\"uses\":[],\"request\":{\"schema\":\"ursatz-piece-request\",\"schema_version\":2,\"form\":\"binary\",\"key\":\"C\","
                        "\"material\":\"omt.material.major\",\"meter\":\"4/4\",\"seed\":1}}";
@@ -222,14 +222,27 @@ static void test_piece_takes_no_settings(void) {
     WorkshopReply reply;
     UrsatzError error;
     int base = current_version(piece);
-    UrsatzStatus status = command("item.compose", piece, "{\"settings\":{\"melody\":{\"keep\":2}}}", base, &reply, &error);
-    check(status == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/settings") == 0 && strstr(error.message, "a piece takes no settings until the plan node scope (P71)") != NULL,
-          "a piece refuses settings at /params/settings");
+    UrsatzStatus status = command("item.compose", piece, "{\"settings\":{\"melody\":{\"keep\":0}}}", base, &reply, &error);
+    cJSON *job = NULL;
+    job = status == URSATZ_OK ? finish_job(&reply) : NULL;
+    check(status == URSATZ_ERR_REQUEST || (job && strcmp(str(job, "state"), "failed") == 0), "a piece's bad setting is refused");
+    cJSON_Delete(job);
     workshop_reply_destroy(&reply);
-    status = command("item.compose", piece, "{\"taste\":\"none\"}", base, &reply, &error);
-    check(status == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/taste") == 0, "and a taste at /params/taste");
+    status = command("item.compose", piece, "{\"settings\":{\"melody\":{\"keep\":2}},\"seed\":1}", base, &reply, &error);
+    job = status == URSATZ_OK ? finish_job(&reply) : NULL;
+    check(job && strcmp(str(job, "state"), "done") == 0, "a piece composes with settings");
+    cJSON_Delete(job);
     workshop_reply_destroy(&reply);
-    status = command("item.explore", piece, "{}", base, &reply, &error);
+    char path[400];
+    char *text = NULL;
+    cJSON *request = NULL;
+    if (workshop_layout_version_file(g_project, piece, base + 1, "request.json", path, sizeof path) && common_file_read(path, &text, NULL, NULL) == URSATZ_OK) {
+        request = cJSON_Parse(text);
+    }
+    free(text);
+    check(request && num(member(member(request, "preferences"), "melody"), "keep") == 2, "and its request.json holds them as its preferences");
+    cJSON_Delete(request);
+    status = command("item.explore", piece, "{}", current_version(piece), &reply, &error);
     check(status == URSATZ_ERR_REQUEST && strstr(error.message, "explore composes themes") != NULL, "item.explore of a piece is refused");
     workshop_reply_destroy(&reply);
 }
@@ -254,7 +267,7 @@ int main(void) {
         test_nothing_set();
         test_taste_off_composes_the_same();
         test_override_and_explore();
-        test_piece_takes_no_settings();
+        test_piece_settings();
     }
     harness_close();
     return test_finish("workshop_compose_settings");

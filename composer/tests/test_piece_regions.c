@@ -282,13 +282,13 @@ static void test_check_harmony(void) {
 }
 
 static void test_names(void) {
-    static const char *const FILLS[] = {"empty", "motif", "theme"};
+    static const char *const FILLS[] = {"empty", "motif", "theme", "blueprint"};
     PieceFillKind fill = PIECE_FILL_THEME;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         assert(strcmp(piece_fill_name((PieceFillKind)i), FILLS[i]) == 0);
         assert(piece_fill_from_name(FILLS[i], &fill) && (int)fill == i);
     }
-    assert(strcmp(piece_fill_name((PieceFillKind)3), "unknown") == 0);
+    assert(strcmp(piece_fill_name((PieceFillKind)4), "unknown") == 0);
     fill = PIECE_FILL_MOTIF;
     assert(!piece_fill_from_name("bogus", &fill) && fill == PIECE_FILL_MOTIF);
     assert(!piece_fill_from_name(NULL, &fill) && fill == PIECE_FILL_MOTIF);

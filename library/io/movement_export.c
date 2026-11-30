@@ -35,6 +35,8 @@ typedef struct {
     size_t count;
     size_t *part_index; /* of each event: its performer part */
     int *staff;         /* of each event */
+    bool *accent;       /* of each event: its note is accented */
+    bool any_accent;
 } Built;
 
 static void built_release(Built *built) {
@@ -46,6 +48,7 @@ static void built_release(Built *built) {
     free(built->values);
     free(built->part_index);
     free(built->staff);
+    free(built->accent);
     memset(built, 0, sizeof(*built));
 }
 
@@ -113,9 +116,10 @@ static MovementExportResult build_events(const Movement *movement, size_t count,
     built->values = calloc(count, sizeof(PitchNumericValue *));
     built->part_index = calloc(count, sizeof(size_t));
     built->staff = calloc(count, sizeof(int));
+    built->accent = calloc(count, sizeof(bool));
     EntityID *tuning_id = NULL;
     TuningSystem *tuning = NULL;
-    bool ok = built->events != NULL && built->values != NULL && built->part_index != NULL && built->staff != NULL &&
+    bool ok = built->events != NULL && built->values != NULL && built->part_index != NULL && built->staff != NULL && built->accent != NULL &&
               entity_id_create("midi-note-number", &tuning_id) == ENTITY_ID_OK;
     if (ok && tuning_system_create(tuning_id, "MIDI note number", &tuning) != TUNING_SYSTEM_OK) {
         entity_id_destroy(tuning_id);
@@ -128,6 +132,8 @@ static MovementExportResult build_events(const Movement *movement, size_t count,
             if (make_event(part, note, tuning, &built->events[built->count], &built->values[built->count])) {
                 built->part_index[built->count] = p;
                 built->staff[built->count] = note->staff;
+                built->accent[built->count] = note->accent;
+                built->any_accent = built->any_accent || note->accent;
                 built->count++;
             } else {
                 ok = false;
@@ -346,10 +352,22 @@ MovementExportResult movement_export_midi(const Movement *movement, const Moveme
     render.marker_count = marker_count;
     render.parts = build.parts;
     render.part_count = movement_part_count(movement);
+    /* An accented note sounds louder (R-798); with none accented no velocities are passed, so the file is as it always was. */
+    unsigned char *velocities = built.any_accent ? malloc(built.count) : NULL;
+    if (built.any_accent && velocities == NULL) {
+        midi_build_release(&build);
+        built_release(&built);
+        return fail(message, message_size, MOVEMENT_EXPORT_ERR_ALLOC, "out of memory");
+    }
+    for (size_t i = 0; velocities != NULL && i < built.count; i++) {
+        velocities[i] = built.accent[i] ? MIDI_RENDER_ACCENT_VELOCITY : MIDI_RENDER_NOTE_VELOCITY;
+    }
+    render.velocities = velocities;
 
     MidiRenderResult rendered = midi_renderer_render_with_options(built.events, built.values, built.count, movement_meter_map(movement),
                                                                   movement_tempo_map(movement), build.keys, key_count, &render,
                                                                   division, out_data, out_size);
+    free(velocities);
     midi_build_release(&build);
     built_release(&built);
     switch (rendered) {
@@ -428,6 +446,7 @@ MovementExportResult movement_export_musicxml(const Work *work, const Movement *
     score.count = built.count;
     score.part_index = built.part_index;
     score.staff = built.staff;
+    score.accents = built.any_accent ? built.accent : NULL;
     score.parts = parts;
     score.part_count = part_count;
     score.meter_map = movement_meter_map(movement);

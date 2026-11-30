@@ -31,6 +31,8 @@
     "accompaniment_patterns",
     "piece_parts",
     "piece_functions",
+    "connect_moves",
+    "connect_smoothness",
     "piece_intos",
     "fill_kinds",
     "pitch_class_names",
@@ -383,6 +385,22 @@
       },
       "description": "The functions a game loop section can be (R-510) and the parts each can be in."
     },
+    "connect_moves": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "$ref": "#/$defs/namedLabel"
+      },
+      "description": "The moves of a connecting phrase (R-797): pivot, common-tone, chromatic and direct."
+    },
+    "connect_smoothness": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/namedLabel"
+      },
+      "description": "How smooth a connecting phrase is (R-797): smooth or abrupt."
+    },
     "piece_intos": {
       "type": "array",
       "minItems": 1,
@@ -636,9 +654,41 @@
             "set",
             "serial"
           ]
+        },
+        "moves": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "pivot",
+              "direct",
+              "chromatic",
+              "common-tone",
+              "enharmonic"
+            ]
+          },
+          "description": "The moves a tonal relation is reached by (K6 reached_by, R-795), in the entry's order; absent for another family."
         }
       },
       "additionalProperties": false
+    },
+    "namedLabel": {
+      "type": "object",
+      "required": [
+        "name",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     },
     "choice": {
       "type": "object",

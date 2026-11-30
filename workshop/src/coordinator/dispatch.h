@@ -117,6 +117,7 @@ WORKSHOP_HANDLER(workshop_q_knowledge_show);
 WORKSHOP_HANDLER(workshop_q_knowledge_check);
 WORKSHOP_HANDLER(workshop_q_knowledge_extract);
 WORKSHOP_HANDLER(workshop_q_knowledge_patterns);
+WORKSHOP_HANDLER(workshop_q_knowledge_forms);
 
 /* projects and items (api_items.c, api_item_files.c, api_motifs.c) */
 WORKSHOP_HANDLER(workshop_q_project_list);
@@ -186,6 +187,7 @@ WORKSHOP_HANDLER(workshop_c_knowledge_add);
 WORKSHOP_HANDLER(workshop_c_knowledge_update);
 WORKSHOP_HANDLER(workshop_c_knowledge_delete);
 WORKSHOP_HANDLER(workshop_c_knowledge_keep_schema);
+WORKSHOP_HANDLER(workshop_c_knowledge_keep_form);
 WORKSHOP_HANDLER(workshop_c_settings_unset);
 WORKSHOP_HANDLER(workshop_c_settings_import);
 WORKSHOP_HANDLER(workshop_c_settings_override);

@@ -132,6 +132,7 @@ cJSON *api_piece_document(const PieceSpec *request, const PieceMade *piece, cons
     bool ok = document && cJSON_AddStringToObject(document, "schema", "ursatz-piece") &&
               cJSON_AddNumberToObject(document, "seed", (double)piece->seed) && cJSON_AddStringToObject(document, "key", key) &&
               cJSON_AddStringToObject(document, "meter", meter) && api_add(document, "brief", api_brief_json(&brief)) &&
+              (!request->has_preferences || api_add(document, "preferences", composer_preferences_write(&request->preferences))) &&
               api_add(document, "loop", loop_region ? loop_region : cJSON_CreateNull()) &&
               /* The game loop's document is as it was: only a form with sizes says whether it is performed. */
               (request->form->request_sections || api_add(document, "performed", performed_json(request, piece)));

@@ -584,7 +584,9 @@ void musicxml_score_write_segment(const Prep *prep, XmlBuf *buf, const Segment *
             musicxml_score_xmlbuf_append(buf, "        <beam number=\"%d\">%s</beam>\n", level + 1, BEAM_NAMES[segment->beam[level]]);
         }
     }
-    if (segment->tie_stop || segment->tie_start || segment->tuplet != 0) {
+    /* an accented note carries the accent on its first piece, not on a tied continuation */
+    const bool accent = !is_rest && note->accent && segment->fragment == 0;
+    if (segment->tie_stop || segment->tie_start || segment->tuplet != 0 || accent) {
         musicxml_score_xmlbuf_append(buf, "        <notations>\n");
         if (segment->tie_stop) {
             musicxml_score_xmlbuf_append(buf, "          <tied type=\"stop\"/>\n");
@@ -594,6 +596,9 @@ void musicxml_score_write_segment(const Prep *prep, XmlBuf *buf, const Segment *
         }
         if (segment->tuplet != 0) {
             musicxml_score_xmlbuf_append(buf, "          <tuplet type=\"%s\"/>\n", segment->tuplet == 1 ? "start" : "stop");
+        }
+        if (accent) {
+            musicxml_score_xmlbuf_append(buf, "          <articulations>\n            <accent/>\n          </articulations>\n");
         }
         musicxml_score_xmlbuf_append(buf, "        </notations>\n");
     }

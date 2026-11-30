@@ -99,7 +99,10 @@ UrsatzStatus workshop_compose_job_run(void *input, const UrsatzJob *composer_job
     }
       break;
     case WORKSHOP_COMPOSE_PIECE:
-      result = workshop_piece_compose(job->id, job->has_seed, job->seed, job->update_uses, composer_job, &item, &error);
+    {
+      WorkshopComposeSettings settings = {job->settings, job->overrides, job->off, job->taste, false, 0};
+      result = workshop_piece_compose(job->id, job->has_seed, job->seed, job->update_uses, &settings, composer_job, &item, &error);
+    }
       break;
     case WORKSHOP_COMPOSE_HARMONY:
       invalid_text = "invalid harmony plan";

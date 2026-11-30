@@ -29,6 +29,10 @@ A transition that modulates is 8 bars and its second half is in the new key (`ke
 
 Only the liquidation is the transition's own: the pivot rule serves any half-cadence phrase that opens a key.
 
+### A transition that connects keys
+
+In a game loop a transition may move to its region at its half when it has `connect` ([connecting-phrases.md](connecting-phrases.md), API 4.13): its chords are its move's and the key lane splits at its half.
+
 ### An independent transition
 
 `"independent": true` makes the transition from a motive of its own, invented as m0 is (R-504); only such a section changes. `form_build_plan` holds one bar more of material for each and adds an open motive node `independent <section name>` to the material's idea, one bar at the first bar after m0's layout and the extensions, with an `INVENT_MOTIVE` melody span that the invent stage writes as it writes m0. The section's `MOTIVE_REF` names that node with no step (it is not m0 made over). Grow-theme reads a reference with no step to a motive of the material other than m0 as the motive the section is made from as it is: the ideas, the fragments and the liquidation come from it, and the compose run's basic motive, which is m0's, is not used for its chords, features or segments. A form with no independent transition builds the plan it built before.

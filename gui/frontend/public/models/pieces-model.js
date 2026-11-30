@@ -223,6 +223,49 @@ function withForm(state, name) {
   return next;
 }
 
+/*
+ * The state of a piece made from one of her forms (K9, R-804): the entry of knowledge.forms ({id, name, meter, sections: [{id, role, letter, bars}]}) or a
+ * form entry's content ({meter, sections} with every member). The game loop form, the form's meter and its sections, each with an empty fill; the key, the
+ * mode and the rest stay. The same sections item.create with `form` makes.
+ */
+function withHerForm(state, entry) {
+  const next = JSON.parse(JSON.stringify(state));
+  const form = formOf("game-loop");
+  next.form = form ? form.name : DEFAULT_FORM;
+  next.bars = 0;
+  next.count = 0;
+  next.modulate = false;
+  if (typeof entry.meter === "string" && entry.meter !== "") {
+    next.meter = entry.meter;
+  }
+  const per = barBeats(next.meter);
+  next.sections = (Array.isArray(entry.sections) ? entry.sections : []).map((section) => ({
+    id: String(section.id),
+    part: section.role,
+    letter: typeof section.letter === "string" ? section.letter : "",
+    beats: Number.isInteger(section.bars) ? section.bars * per : Number.isInteger(section.beats) ? section.beats : per * 8,
+    pickup: typeof section.pickup === "string" ? section.pickup : "0",
+    cadence: cadences().includes(section.cadence) ? section.cadence : null,
+    fill: emptyFill(),
+    function: functionKept(section.function, section.role),
+    region: regionFromBody(section.region),
+    harmony: harmonyFromBody(section.harmony),
+    connect: connectFromBody(section.connect),
+    accents: accentsFromBody(section.accents),
+  }));
+  return next;
+}
+
+/* The command that keeps a version of a game loop piece as her form: a name and a slug (lower-case words joined by hyphens, 1 to 40 characters). */
+function keepFormRequest(id, version, name, slug) {
+  return commandRequest("knowledge.keep-form", { params: { item: id, version: Number(version), name: text(name), slug: text(slug) } });
+}
+
+/* Whether a slug is a form's last id part: lower-case letters and digits in words joined by single hyphens, 1 to 40 characters. */
+function slugOk(slug) {
+  return typeof slug === "string" && slug.length >= 1 && slug.length <= 40 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug);
+}
+
 /* The role a new section of a form starts as: its first required role, else its first. */
 function defaultRole(form) {
   const roles = rolesOf(form);
@@ -292,26 +335,99 @@ function newSection(state, part) {
     function: "",
     region: emptyRegion(),
     harmony: emptyHarmony(),
+    connect: null,
+    accents: [],
   };
 }
 
-/* The index to insert a section of part at: after the last section of that part or an earlier one. */
-function insertIndex(sections, part, form) {
+/*
+ * The index to insert a section of part at: after the last section of that part or an earlier one. With a position ({before: id} or {after: id}) it is
+ * next to that section, kept inside the part's order: never before a section of an earlier part, never after one of a later part.
+ */
+function insertIndex(sections, part, form, position) {
   const at = partIndex(part, form);
-  let index = 0;
+  let last = 0;
+  let first = 0;
   sections.forEach((section, i) => {
     if (partIndex(section.part, form) <= at) {
-      index = i + 1;
+      last = i + 1;
+    }
+    if (partIndex(section.part, form) < at) {
+      first = i + 1;
     }
   });
-  return index;
+  const anchor = position && (position.before || position.after);
+  const found = anchor ? sections.findIndex((section) => section.id === anchor) : -1;
+  if (found < 0) {
+    return last;
+  }
+  const wanted = position.before ? found : found + 1;
+  return Math.min(last, Math.max(first, wanted));
 }
 
-function addSection(state, part) {
+function addSection(state, part, position) {
   const next = JSON.parse(JSON.stringify(state));
   const section = newSection(next, part);
-  next.sections.splice(insertIndex(next.sections, part, formOf(next.form)), 0, section);
+  next.sections.splice(insertIndex(next.sections, part, formOf(next.form), position), 0, section);
   return next;
+}
+
+/* The state with a connecting phrase after section id (R-797): a 4-bar body section with a smooth connect, in the region of the section after it (home when
+ * there is none), so it leads into that section. */
+function connectAfter(state, id) {
+  const next = JSON.parse(JSON.stringify(state));
+  const at = next.sections.findIndex((section) => section.id === id);
+  if (at < 0) {
+    return next;
+  }
+  const section = newSection(next, "body");
+  section.beats = barBeats(next.meter) * 4;
+  section.connect = { move: "", smoothness: "smooth" };
+  const after = next.sections[at + 1];
+  section.region = after && after.region ? JSON.parse(JSON.stringify(after.region)) : emptyRegion();
+  next.sections.splice(insertIndex(next.sections, "body", formOf(next.form), { after: id }), 0, section);
+  return next;
+}
+
+/* The connect member of a section as the body keeps it: {move?, smoothness?}, or null when it names neither. */
+function connectFromState(connect) {
+  if (!connect || typeof connect !== "object") {
+    return null;
+  }
+  const out = {};
+  if (text(connect.move) !== "") {
+    out.move = text(connect.move);
+  }
+  if (text(connect.smoothness) !== "") {
+    out.smoothness = text(connect.smoothness);
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function connectFromBody(connect) {
+  return connect && typeof connect === "object" && !Array.isArray(connect)
+    ? { move: typeof connect.move === "string" ? connect.move : "", smoothness: typeof connect.smoothness === "string" ? connect.smoothness : "" }
+    : null;
+}
+
+/* The accents of a section as the body keeps them: onsets in beats as whole numbers or fractions ("3/2"), in order, none repeated; null when there are none. */
+function accentsFromState(accents) {
+  const list = (Array.isArray(accents) ? accents : []).map((accent) => text(String(accent))).filter((accent) => /^\d+(\/\d+)?$/.test(accent));
+  const value = (accent) => {
+    const [num, den] = accent.split("/").map(Number);
+    return num / (den || 1);
+  };
+  const sorted = [...new Set(list)].sort((a, b) => value(a) - value(b));
+  return sorted.length > 0 ? sorted : null;
+}
+
+/* The accents of a set of onsets, sorted by their place in the bar. */
+function accentsOf(onsets) {
+  return accentsFromState([...onsets]) || [];
+}
+
+function accentsFromBody(accents) {
+  return (Array.isArray(accents) ? accents : []).filter((accent) => typeof accent === "string" || Number.isFinite(accent)).map((accent) => String(accent));
 }
 
 function removeSection(state, id) {
@@ -424,10 +540,13 @@ function regionFromBody(region) {
   return emptyRegion();
 }
 
-/* The harmony of a state as the body keeps it: null, {progression, cells?}, {schema} or {chords: [{bar, text}]}; a chord with
- * no bar or no text is left out, and a kind that names nothing is none. */
+/* The harmony of a state as the body keeps it: null, {progression, cells?}, {schema}, {chords: [{bar, text}]} or a reference {"$item": ...} to a
+ * plan of the Harmony Lab (kind item, kept as it is); a chord with no bar or no text is left out, and a kind that names nothing is none. */
 function harmonyFromState(harmony) {
   const h = harmony && typeof harmony === "object" ? harmony : emptyHarmony();
+  if (h.kind === "item" && h.ref && typeof h.ref === "object") {
+    return JSON.parse(JSON.stringify(h.ref)); /* a harmony applied from the Harmony Lab stays as it is */
+  }
   if (h.kind === "progression" && text(h.numerals) !== "") {
     const out = { progression: text(h.numerals).split(/\s+/).join(" ") };
     const cells = wholeNumber(h.cells, 1, maxCells());
@@ -449,6 +568,9 @@ function harmonyFromState(harmony) {
 }
 
 function harmonyFromBody(harmony) {
+  if (harmony && typeof harmony === "object" && harmony.$item && typeof harmony.$item === "object") {
+    return { ...emptyHarmony(), kind: "item", ref: JSON.parse(JSON.stringify(harmony)) };
+  }
   if (harmony && typeof harmony === "object" && typeof harmony.progression === "string") {
     return {
       ...emptyHarmony(),
@@ -536,6 +658,15 @@ function sectionFromState(section, meter) {
   const harmony = harmonyFromState(section.harmony);
   if (harmony !== null) {
     out.harmony = harmony;
+  }
+  /* A section without a connect or accents has no such member, so a piece saved before P71 is unchanged (R-797, R-798). */
+  const connect = connectFromState(section.connect);
+  if (connect !== null) {
+    out.connect = connect;
+  }
+  const accents = accentsFromState(section.accents);
+  if (accents !== null) {
+    out.accents = accents;
   }
   return out;
 }
@@ -625,7 +756,7 @@ function requestBodyOf(uses, piece) {
       entry.beats = present(section.beats) ? section.beats : null;
       entry.pickup = typeof section.pickup === "string" ? section.pickup : "0";
       entry.cadence = present(section.cadence) ? section.cadence : null;
-      copyMembers(section, entry, ["function", "region", "harmony"]);
+      copyMembers(section, entry, ["function", "region", "harmony", "connect", "accents"]);
       entry.fill = fill;
     }
     sections.push(entry);
@@ -779,6 +910,8 @@ function stateFromBody(body, id) {
       function: functionKept(section.function, section.part),
       region: regionFromBody(section.region),
       harmony: harmonyFromBody(section.harmony),
+      connect: connectFromBody(section.connect),
+      accents: accentsFromBody(section.accents),
     }));
   if (piece.motive && typeof piece.motive === "object" && text(piece.motive.item_id)) {
     state.motive = { item_id: piece.motive.item_id, version: Number(piece.motive.version) };
@@ -831,6 +964,9 @@ function sectionTimeline(state) {
   return (Array.isArray(state && state.sections) ? state.sections : []).map((section) => {
     const beats = Number.isFinite(Number(section.beats)) ? Number(section.beats) : 0;
     const entry = { id: section.id, part: section.part, letter: section.letter, start, beats };
+    if (connectFromState(section.connect) !== null) {
+      entry.connecting = true; /* a connecting phrase (R-797): the strip colors it */
+    }
     start += beats;
     return entry;
   });
@@ -933,9 +1069,23 @@ const FIELD_PATHS = [
   ["/style_weight", "weight"],
 ];
 
-/* The form field a request path is about, or null. */
+/* A member of one section of the request: /sections/<i>/<member> (or the same under /request, as the workshop's section commands name it). */
+const SECTION_PATH = /^(?:\/request)?\/sections\/(\d+)\/(region|harmony|connect|accents|cadence|letter|beats|bars|pickup|function|fill)(?:\/|$)/;
+
+/* The form field a request path is about, or null: "section.<member>" for a member of one section (the field of the section the path names, see
+ * sectionIndexOfPath), else the field the table names. */
 function fieldForPath(path) {
+  const found = SECTION_PATH.exec(typeof path === "string" ? path : "");
+  if (found) {
+    return `section.${found[2] === "bars" ? "beats" : found[2]}`;
+  }
   return Req.fieldForPath(path, FIELD_PATHS);
+}
+
+/* The index of the section a path names (/sections/<i>/...), or -1. */
+function sectionIndexOfPath(path) {
+  const found = SECTION_PATH.exec(typeof path === "string" ? path : "");
+  return found ? Number(found[1]) : -1;
 }
 
 /* The request that asks the backend to check the form with the Composer (POST /api/materials/items/validate). */
@@ -1144,6 +1294,8 @@ function versionView(version, meter, options) {
       skeleton: section.figure && Array.isArray(section.figure.skeleton) ? section.figure.skeleton.join(" ") : "",
       /* The part of a larger form a section is (P51, R-510): the Composer's sentence; "" for a row that has none. */
       function: (section.function && section.function.text) || "",
+      /* The blueprint a section was composed from (R-799, R-800), as realized; null for a row that has none. */
+      blueprint: section.blueprint && typeof section.blueprint === "object" && Array.isArray(section.blueprint.bars) ? section.blueprint : null,
     };
   });
   const seam = v.seam && typeof v.seam === "object" ? v.seam : null;
@@ -1173,6 +1325,96 @@ function versionView(version, meter, options) {
       ? Object.keys(distance).filter((label) => Number.isFinite(distance[label])).map((label) => ({ label, value: distance[label].toFixed(4) }))
       : [],
   };
+}
+
+/* --- a section's blueprint as a table (R-806) ---------------------------------------------------------------------- */
+
+const BLUEPRINT_CELLS = ["chords", "rhythm", "job", "anchors", "events"];
+
+/* The pairs of a bar's anchors or events as text: "<at> <pitch>" or "<at> <type>", joined by commas. */
+function pairsText(list, second) {
+  return (Array.isArray(list) ? list : [])
+    .filter((entry) => entry && typeof entry === "object")
+    .map((entry) => `${text(String(entry.at))} ${text(String(entry[second]))}`)
+    .join(", ");
+}
+
+/* The pairs of a text back into [{at, <second>}]: each pair is an onset and a word; a pair with no second word keeps it empty, and the Composer refuses it. */
+function pairsFrom(value, second) {
+  return String(value || "")
+    .split(/[,;]/)
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+    .map((part) => {
+      const words = part.split(/\s+/);
+      return { at: words[0], [second]: words.slice(1).join(" ") };
+    });
+}
+
+/*
+ * One row for each bar of a composed section row's blueprint: {bar, chords, rhythm, job, anchors, events, rest}. A cell is the text of its member ("" when the bar has none, so it is
+ * open); `rest` holds every member of the bar the table does not edit, which blueprintFromRows writes back as it was.
+ */
+function blueprintRows(row) {
+  const bars = row && row.blueprint && Array.isArray(row.blueprint.bars) ? row.blueprint.bars : [];
+  return bars.map((bar, at) => {
+    const source = bar && typeof bar === "object" ? bar : {};
+    const rest = {};
+    for (const name of Object.keys(source)) {
+      if (!BLUEPRINT_CELLS.includes(name)) {
+        rest[name] = source[name];
+      }
+    }
+    return {
+      bar: at + 1,
+      chords: typeof source.chords === "string" ? source.chords : "",
+      rhythm: typeof source.rhythm === "string" ? source.rhythm : "",
+      job: typeof source.job === "string" ? source.job : "",
+      anchors: pairsText(source.anchors, "pitch"),
+      events: pairsText(source.events, "type"),
+      rest,
+    };
+  });
+}
+
+/* The blueprint of the rows as the request holds it: {bars: [...]} with every empty cell left out, so the bar is open there. */
+function blueprintFromRows(rows) {
+  const bars = (Array.isArray(rows) ? rows : []).map((row) => {
+    const bar = {};
+    for (const name of ["chords", "rhythm", "job"]) {
+      if (text(row && row[name]) !== "") {
+        bar[name] = text(row[name]);
+      }
+    }
+    const anchors = pairsFrom(row && row.anchors, "pitch");
+    if (anchors.length > 0) {
+      bar.anchors = anchors;
+    }
+    const events = pairsFrom(row && row.events, "type");
+    if (events.length > 0) {
+      bar.events = events;
+    }
+    const rest = row && row.rest && typeof row.rest === "object" ? JSON.parse(JSON.stringify(row.rest)) : {};
+    return Object.assign(bar, rest);
+  });
+  return { bars };
+}
+
+/* The command that keeps a blueprint as a section's own: section.set with `blueprint`, over the version the page read (base). */
+function keepBlueprintCommand(item, base, sectionId, blueprint) {
+  const request = commandRequest("section.set", { target: item, params: { id: sectionId, blueprint } });
+  if (Number.isInteger(base) && base > 0) {
+    const command = JSON.parse(request.body);
+    command.base_version = base;
+    request.body = JSON.stringify(command);
+  }
+  return request;
+}
+
+/* The row and member a refusal at /params/blueprint/bars/<n>/<member> names, as {bar (from 1), member}; null for any other path. */
+function blueprintCellOfPath(path) {
+  const found = /^\/params\/blueprint\/bars\/(\d+)(?:\/(chords|rhythm|job|anchors|events))?/.exec(typeof path === "string" ? path : "");
+  return found ? { bar: Number(found[1]) + 1, member: found[2] || "" } : null;
 }
 
 /* A time "n/d" as a number of whole notes, or null. */
@@ -1300,6 +1542,9 @@ const api = {
   sectionsOf,
   sectionConstruction,
   withForm,
+  withHerForm,
+  keepFormRequest,
+  slugOk,
   get CADENCES() {
     return cadences();
   },
@@ -1344,6 +1589,14 @@ const api = {
   barBeats,
   newSection,
   addSection,
+  connectAfter,
+  blueprintRows,
+  blueprintFromRows,
+  keepBlueprintCommand,
+  blueprintCellOfPath,
+  sectionIndexOfPath,
+  accentsOf,
+  insertIndex,
   removeSection,
   moveSection,
   bodyFromState,

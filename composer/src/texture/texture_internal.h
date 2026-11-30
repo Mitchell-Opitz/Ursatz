@@ -38,6 +38,7 @@ typedef struct {
     PlanMeter meter;
     PlanAccompanimentPattern pattern; /* as asked: ANY or one */
     const PatternEntry *entry;        /* the K11 accompaniment entry of the pattern ENTRY, from the snapshot of composer_chords; else NULL */
+    PatternEntry hits_entry;          /* the figure of an accented section (pattern HITS, R-798): entry points at it and the pattern is read as ENTRY */
     int texture;                      /* a StandardTexture, or -1 */
     int low;
     int high;
@@ -107,6 +108,12 @@ typedef struct {
 
 /* Reads a target; false when it is not one the operator applies to. */
 bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *chords, AccompContext *out);
+
+/*
+ * The figure of an accented section (R-798): `chord` steps on the eighths of the accents (onsets in beats from the barline), `rest` elsewhere, one bar of steps (8 in
+ * 4/4, 6 in 3/4 and 6/8, 4 in 2/4). False for no accent, an onset past the bar or off the eighth grid, or a meter of more steps than a figure holds.
+ */
+bool accent_hits_figure(const PlanMeter *meter, const Rational *accents, size_t count, PatternAccompaniment *out);
 
 /* The pitch classes of a chord in the key, root first (3 or 4 of them). */
 bool accomp_chord_tones(const ComposerChords *chords, const SpelledKey *key, const PhraseChord *chord, int pcs[4], size_t *count);

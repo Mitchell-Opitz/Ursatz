@@ -155,6 +155,7 @@ static Work *build_work(long long first_duration) {
     note.accidental = 1;
     assert(line_add_note(soprano, &note) == REALIZATION_OK);
     note = line_note("n2", 1, 3, 1, 3, 69);
+    note.accent = true; /* the one accented line note */
     assert(note_derivation_add_source(&note.derivation, "n1") == REALIZATION_OK);
     assert(note_derivation_set_operation(&note.derivation, "copy") == REALIZATION_OK);
     assert(note_derivation_set_run(&note.derivation, "run 1") == REALIZATION_OK);
@@ -187,6 +188,7 @@ static Work *build_work(long long first_duration) {
     played.spelled = true;
     played.letter = PITCH_LETTER_G;
     played.accidental = -1;
+    played.accent = true; /* the one accented performer note */
     assert(note_derivation_add_source(&played.derivation, "n1") == REALIZATION_OK);
     assert(note_derivation_set_operation(&played.derivation, "score") == REALIZATION_OK);
     assert(performer_part_add_note(piano, &played) == REALIZATION_OK);
@@ -283,6 +285,12 @@ static void test_round_trip(void) {
     assert(strstr(text, "\"home\": null") != NULL && strstr(text, "\"kind\": \"tonal\"") != NULL);
     assert(strstr(text, "\"derivation\": null") != NULL && strstr(text, "\"operation\": \"copy\"") != NULL);
     assert(strstr(text, "\"local_meter\": []") != NULL && strstr(text, "\"meter\": []") != NULL && strstr(text, "\"tempo\": []") != NULL);
+    /* The accent (R-798) is written for the two accented notes only: a line note and a performer note; every other note has no member. */
+    size_t accents = 0;
+    for (const char *at_accent = strstr(text, "\"accent\": true"); at_accent != NULL; at_accent = strstr(at_accent + 1, "\"accent\": true")) {
+        accents++;
+    }
+    assert(accents == 2 && strstr(text, "\"accent\": false") == NULL);
 
     Work *read = NULL;
     assert(realization_work_from_json(test_knowledge(), text, &read, &error) == REALIZATION_OK);
@@ -296,6 +304,9 @@ static void test_round_trip(void) {
     assert(movement_part_named(first, "piano") && performer_part_note_at(movement_part_named(first, "piano"), 1)->edited);
     assert(performer_part_note_at(movement_part_named(first, "piano"), 2)->detached && performer_part_note_at(movement_part_named(first, "piano"), 2)->review);
     assert(movement_tempo_map(first) != NULL && tempo_map_region_count(movement_tempo_map(first)) == 2);
+    const Line *soprano_read = movement_line_named(first, "soprano");
+    assert(soprano_read != NULL && !line_note_at(soprano_read, 0)->accent && line_note_at(soprano_read, 1)->accent);
+    assert(performer_part_note_at(movement_part_named(first, "piano"), 0)->accent && !performer_part_note_at(movement_part_named(first, "piano"), 1)->accent);
     assert(movement_tempo_map(work_movement_at(read, 1)) == NULL);
     free(again);
     work_destroy(read);

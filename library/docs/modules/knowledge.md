@@ -8,6 +8,10 @@ Path `library/theory/knowledge/`. The knowledge snapshot: every entry of `knowle
 
 `KnowledgeSnapshot`, `KnowledgeEntry`, `Relation` (K6), `Instrument`, `EnsembleTemplate` and `EnsembleSlot` (K12), `VocabularyEntry` (K4), `FormalFunction` (K7), `ThemeType` (K8), `VoicingEntry` (K3, `voicing_entry.h`), `PatternEntry` (K11, `pattern_entry.h`), `SchemaEntry` (K5, `schema_entry.h`; see [schemas.md](schemas.md)) and `RuleEntry` (K13). The loaders of the kinds that have a file of their own (`knowledge_vocabulary.c`, `knowledge_rule.c`) read into the snapshot's slot through `knowledge_internal.h`, which only this folder includes. `PitchMaterial` and `ChordType` are `model/pitch`.
 
+## The moves of a tonal relation (K6, R-795)
+
+A tonal relation entry may list `reached_by`: 1 to 5 distinct words from `pivot`, `direct`, `chromatic`, `common-tone` and `enharmonic`, in the order the entry prefers them. `read_tonal` reads them as `Relation.tonal.moves` (`RelationMove`, at most `RELATION_MOVES_MAX`) with `move_count`, 0 when the entry gives none. `relation_move_name` and `relation_move_from_name` convert between the enum and the words. Anything else in `reached_by` is refused with `content.reached_by`. `omt.relation.tritone` (six semitones, same material) lists `chromatic`, `common-tone` and `direct`.
+
 ## The instrument kind (K12, R-603)
 
 `theory/knowledge/instrument.h` holds what a performer part needs from an instrument entry. The entry's `content` becomes an `Instrument`:
@@ -128,3 +132,5 @@ const PatternEntry *cell = knowledge_snapshot_pattern(snapshot, "michelle.patter
 `knowledge_snapshot_pattern`, `_pattern_count` and `_pattern_at` (id order) are defined in `knowledge_pattern.c`; the lookup returns NULL for an id that is absent or of another kind. `knowledge/pattern/` holds the four Schoenberg accompaniment patterns, the five reference ones, `michelle.pattern.planed-chords` (the one figure with `planing`: each later chord keeps the first chord's voicing shape, R-763) and 23 rhythm cells.
 
 `ChordMemberRole` gains `CHORD_MEMBER_SUSPENDED_SECOND` (`"suspended-second"` in an entry), and `omt.json` the chord types `omt.chord-type.sus2` (root, second, fifth) and `sus4` (root, fourth, fifth). `knowledge_snapshot_chord_type_of` finds them by their masks, so the chord reading names a bare second-and-fifth or fourth-and-fifth sonority `sus2` or `sus4`. The chord reading's `members_by_role` keeps its ten roles: a suspended-second member is not in it.
+
+The `form` kind (K9, subtype `loop`) has no loader of its own: the snapshot keeps it by its common fields (id, kind, subtype, name, status, version, hash) and `knowledge_snapshot_entry_json` gives its content. `knowledge/json-schema/form.loop.schema.json` is the shape of that content (a meter and 1 to 32 sections without fills); the workshop checks the sections with the plan codec and offers the forms (`workshop/docs/knowledge.md`).

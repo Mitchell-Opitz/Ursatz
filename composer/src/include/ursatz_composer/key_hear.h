@@ -29,6 +29,6 @@ typedef struct {
  * is in out.
  */
 
-bool piece_check_keys_in(ComposerHearing *hearing, const Plan *plan, PieceKeyCheck *out);
+bool piece_check_keys_in(ComposerHearing *hearing, const Plan *plan, bool loop, PieceKeyCheck *out);
 
 #endif

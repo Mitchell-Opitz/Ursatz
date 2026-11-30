@@ -211,6 +211,24 @@ typedef struct {
 const char *section_function_kind_name(SectionFunctionKind kind);
 bool section_function_kind_find(const char *name, SectionFunctionKind *out);
 
+/* A connecting phrase (R-797): the move that takes its section from the key before it to its own key and how smooth it is. Each is optional:
+   the Composer picks the relation's first move and the smooth one. A plan records both. */
+typedef enum { SECTION_MOVE_PIVOT, SECTION_MOVE_COMMON_TONE, SECTION_MOVE_CHROMATIC, SECTION_MOVE_DIRECT } SectionMove;
+
+typedef enum { SECTION_SMOOTH, SECTION_ABRUPT } SectionSmoothness;
+
+typedef struct {
+    bool has_move;
+    SectionMove move;
+    bool has_smoothness;
+    SectionSmoothness smoothness;
+} SectionConnect;
+
+const char *section_move_name(SectionMove move);
+bool section_move_find(const char *name, SectionMove *out);
+const char *section_smoothness_name(SectionSmoothness smoothness);
+bool section_smoothness_find(const char *name, SectionSmoothness *out);
+
 /* The lanes of a plan, in the order of the Composer's PlanLaneKind. */
 typedef enum {
     SECTION_LANE_METER,
@@ -265,6 +283,9 @@ typedef struct {
     size_t chord_count;
 } SectionHarmony;
 
+/* The most accents a section holds: the onsets within a bar its notes are accented on (R-798). */
+#define SECTION_ACCENTS_MAX 8
+
 /* ------------------------------------------------------------- the description */
 
 typedef struct {
@@ -304,6 +325,10 @@ typedef struct {
     SectionFunction function;
     bool free_phrase;
     SectionHarmony harmony;
+    bool has_connect;
+    SectionConnect connect;
+    size_t accent_count; /* the onsets within a bar the section's notes are accented on (R-798), 0 for none */
+    Rational accents[SECTION_ACCENTS_MAX];
 } SectionDescription;
 
 /* What a description is used for; it decides which members it needs and which it may hold. */

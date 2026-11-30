@@ -109,7 +109,7 @@ form.material = "style";
 form.sections[4].fill.numerals = "I $ V";
 form.sections[4].fill.cells = "9";
 check(P.pieceOfBody(P.bodyFromState({ ...form, seed: "5", tempo: "10" })).tempo === 10, "a tempo out of range is sent for the Composer to refuse");
-check(P.fieldForPath("/key") === "key" && P.fieldForPath("/sections/2/pickup") === "sections" && P.fieldForPath("/x") === null, "request paths name the form fields");
+check(P.fieldForPath("/key") === "key" && P.fieldForPath("/sections/2/pickup") === "section.pickup" && P.fieldForPath("/sections/2") === "sections" && P.fieldForPath("/sections") === "sections" && P.fieldForPath("/x") === null, "request paths name the form fields");
 check(P.pickups("2/4").join() === "0,1/4,1/2,1,3/2" && P.pickups("4/4").includes("3"), "the pickups are the Composer's for each meter");
 check(P.barBeats("6/8") === 6 && P.barBeats("3/4") === 3, "the beats in a bar come from the meters");
 
@@ -537,6 +537,72 @@ for (const name of ["ternary", "rounded-binary", "minuet", "scherzo", "variation
   check(rows[0].start === "bar 1", `${name}: the first section starts at bar 1`);
   const forms = P.formOf(name);
   check(forms.sizes.every((size) => typeof size.label === "string" && size.label !== "") && forms.sizes.every((size) => size.sections.every((section) => section.labels && typeof section.labels.role === "string")), `${name}: the form's sizes and sections carry the Composer's labels`);
+}
+
+/* R-805: sections inserted next to another, connecting phrases, connect and accents in the body, a harmony from the Harmony Lab, a refused section field */
+{
+  const loop = P.emptyState("pce-5");
+  loop.meter = "4/4";
+  const plain = (id, part, region) => section(id, part, id.toUpperCase(), 32, null, { region: region || P.emptyRegion(), harmony: P.emptyHarmony() });
+  loop.sections = [plain("i", "intro"), plain("a", "body", { kind: "relation", tonic: "", material: "", relation: "dominant", anchor: "home" }), plain("b", "body"), plain("t", "turnaround")];
+  const ids = (state) => state.sections.map((entry) => entry.id).join(",");
+  check(ids(P.addSection(loop, "body", { before: "a" })).split(",").length === 5 && ids(P.addSection(loop, "body", { before: "a" })).startsWith("i,"), "a section is inserted before another of its part");
+  check(P.addSection(loop, "body", { after: "a" }).sections[2].id !== "b" && P.addSection(loop, "body", { after: "a" }).sections[3].id === "b", "or after it");
+  check(ids(P.addSection(loop, "body", { before: "i" })).startsWith("i,") && ids(P.addSection(loop, "body", { after: "t" })).endsWith(",t"), "a body section stays between the intro and the turnaround");
+  check(P.addSection(loop, "body").sections.length === 5 && P.insertIndex(loop.sections, "body", P.formOf("game-loop")) === 3, "with no position it goes after the last of its part");
+  const joined = P.connectAfter(loop, "i");
+  const phrase = joined.sections[1];
+  check(phrase.part === "body" && phrase.beats === 16 && phrase.connect && phrase.connect.smoothness === "smooth" && phrase.connect.move === "" && phrase.region.relation === "dominant",
+    "connectAfter inserts a 4-bar body section with a smooth connect and the region of the section after it");
+  check(P.connectAfter(loop, "t").sections[3].connect.smoothness === "smooth" && P.connectAfter(loop, "t").sections[3].region.kind === "none", "after the last section the region is home (none)");
+  const body = P.bodyFromState(joined);
+  const written = body.request.sections[1];
+  check(JSON.stringify(written.connect) === "{\"smoothness\":\"smooth\"}" && !("accents" in written), "the body keeps the connect without an empty move, and no accents when there are none");
+  const accented = JSON.parse(JSON.stringify(joined));
+  accented.sections[1].connect = { move: "chromatic", smoothness: "" };
+  accented.sections[1].accents = ["3", "0", "3/2", "3"];
+  const back = P.stateFromBody(P.bodyFromState(accented));
+  check(JSON.stringify(back.sections[1].connect) === "{\"move\":\"chromatic\",\"smoothness\":\"\"}" && JSON.stringify(back.sections[1].accents) === "[\"0\",\"3/2\",\"3\"]",
+    "connect and accents round-trip through the body, the accents in the order of the bar");
+  check(back.sections[0].connect === null && back.sections[0].accents.length === 0, "a section without them has none");
+  check(P.sectionTimeline(accented)[1].connecting === true && P.sectionTimeline(accented)[0].connecting === undefined, "the timeline marks a connecting phrase");
+  const item = { $item: { item_id: "hrm-1", version: 2 } };
+  const harmonic = P.stateFromBody({ uses: [], request: { form: "game-loop", key: "D", material: "omt.material.natural-minor", meter: "4/4", sections: [{ id: "a", part: "body", beats: 32, harmony: item, fill: { kind: "empty" } }] } });
+  check(harmonic.sections[0].harmony.kind === "item", "a harmony from the Harmony Lab is a kind of its own");
+  check(JSON.stringify(P.bodyFromState(harmonic).request.sections[0].harmony) === JSON.stringify(item), "and a saved piece keeps it as it was");
+  check(P.fieldForPath("/sections/1/connect") === "section.connect" && P.fieldForPath("/request/sections/0/accents") === "section.accents" && P.fieldForPath("/sections/2/bars") === "section.beats" &&
+    P.sectionIndexOfPath("/sections/3/region/relation") === 3 && P.sectionIndexOfPath("/key") === -1 && P.fieldForPath("/sections/3/region/relation") === "section.region", "a section path names its field and its section");
+  const hers = P.withHerForm(loop, { id: "user.form.chase", name: "Chase", meter: "3/4", sections: [{ id: "x", role: "intro", letter: "I", bars: 2 }, { id: "y", role: "body", letter: "A", bars: 8, accents: ["0", "3/2"], connect: { move: "pivot" } }] });
+  check(hers.meter === "3/4" && hers.sections.length === 2 && hers.sections[1].beats === 24 && hers.sections[0].fill.kind === "empty" && hers.sections[1].connect.move === "pivot" && hers.key === loop.key,
+    "her form gives a piece its meter and sections, each empty");
+  const kept = P.keepFormRequest("pce-5", 2, " Chase ", "chase-loop");
+  check(isCommand(kept, "knowledge.keep-form") && params(kept).item === "pce-5" && params(kept).version === 2 && params(kept).name === "Chase" && params(kept).slug === "chase-loop",
+    "Save as my form sends knowledge.keep-form");
+  check(P.slugOk("chase-loop") && !P.slugOk("Chase") && !P.slugOk("a--b") && !P.slugOk("") && !P.slugOk("x".repeat(41)), "a slug is lower-case words joined by hyphens");
+}
+
+/* R-806: the rows of a composed section's blueprint, and back */
+{
+  const knightT = { id: "t", letter: "T", blueprint: { bars: [{ chords: "I" }, { chords: "II", anchors: [{ at: "3", pitch: "G4" }] }, { chords: "IV", rhythm: "x:q. x:q. x:q", anchors: [{ at: "0", pitch: "F#4" }] }, { chords: "V7", rhythm: "x:q. x:q. x:q", events: [{ at: "3/2", type: "turn" }] }] } };
+  const rows = P.blueprintRows(knightT);
+  check(rows.length === 4 && rows.map((row) => row.chords).join(" ") === "I II IV V7" && rows[2].rhythm === "x:q. x:q. x:q" && rows[0].rhythm === "" && rows[0].bar === 1 && rows[3].bar === 4,
+    "a blueprint row for each bar: its chords and rhythm, an empty cell for a member the bar has not");
+  check(rows[1].anchors === "3 G4" && rows[2].anchors === "0 F#4" && rows[3].events === "3/2 turn" && rows[0].anchors === "", "anchors and events are \"<at> <pitch>\" and \"<at> <type>\" pairs");
+  check(same(P.blueprintFromRows(rows), knightT.blueprint), "the rows give the blueprint back, an empty cell left out");
+  rows[0].chords = "";
+  rows[1].anchors = "3 G4, 3/2 A4";
+  rows[2].rhythm = "";
+  const edited = P.blueprintFromRows(rows);
+  check(!("chords" in edited.bars[0]) && same(edited.bars[1].anchors, [{ at: "3", pitch: "G4" }, { at: "3/2", pitch: "A4" }]) && !("rhythm" in edited.bars[2]), "an emptied cell leaves the member out, and a list of pairs is read");
+  const extra = P.blueprintRows({ blueprint: { bars: [{ chords: "I", melody: "C4:q D4:q" }] } });
+  check(same(P.blueprintFromRows(extra).bars[0], { chords: "I", melody: "C4:q D4:q" }), "a member the table does not edit is kept as it was");
+  check(P.blueprintRows({}).length === 0 && P.blueprintRows({ blueprint: null }).length === 0, "a row with no blueprint has no rows");
+  const kept = P.keepBlueprintCommand("pce-5", 3, "t", edited);
+  const command = JSON.parse(kept.body);
+  check(command.command === "section.set" && command.target === "pce-5" && command.base_version === 3 && command.params.id === "t" && same(command.params.blueprint, edited), "keep sends section.set with the blueprint over the version read");
+  check(same(P.blueprintCellOfPath("/params/blueprint/bars/2/rhythm"), { bar: 3, member: "rhythm" }) && P.blueprintCellOfPath("/params/key") === null && same(P.blueprintCellOfPath("/params/blueprint/bars/0"), { bar: 1, member: "" }), "a refusal path names its cell");
+  const row = P.resultView({ summary: { versions: { loop: { sections: [{ id: "a", blueprint: knightT.blueprint }, { id: "b" }] } } } }).versions[0].view.rows;
+  check(row[0].blueprint && row[0].blueprint.bars.length === 4 && row[1].blueprint === null, "a result row carries the blueprint it was composed from");
 }
 
 finish();

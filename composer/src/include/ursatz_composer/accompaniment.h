@@ -68,4 +68,10 @@ bool accompaniment_checker(const Plan *plan, FillTarget target, const FillOperat
  */
 FillResult accompaniment_register(FillOperatorRegistry *registry, const AccompanimentParams *params, const ComposerChords *chords);
 
+/*
+ * After the bass is written, an accented section's bass note that sounds across an accent onset is split there into two notes of the same pitch (R-798): the
+ * second a new note (id 0 until the plan writes it) made from the first by PLAN_NOTE_FROM_COPY. A Given bass span is left as it is. PLAN_OK, or the plan's error.
+ */
+PlanResult accent_hits_split_bass(Plan *plan);
+
 #endif

@@ -315,6 +315,7 @@ typedef struct {
     Rational length;
     int midi;
     size_t part;
+    int velocity; /* the note-on velocity, 64 for a score that has none (MusicXML) */
 } AnalyzerPlaybackNote;
 
 typedef struct {

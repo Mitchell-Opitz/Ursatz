@@ -9,6 +9,9 @@
 #include <ursatz_composer/harmony_phrase.h>
 #include <plan/plan_json.h>
 
+#include "grow/grow_internal.h"
+#include "piece/connect_build.h"
+#include "piece/section_blueprint.h"
 #include "api_construction.h"
 #include "api_internal.h"
 #include "api_vocabulary.h"
@@ -30,7 +33,10 @@
 void api_piece_request_destroy(PieceSpec *request) {
     for (size_t i = 0; i <= PIECE_STRUCTURE_MAX_SECTIONS; i++) {
         free(request->section_motive[i]);
+        free(request->section_preferences[i]);
         plan_destroy(request->theme_plan[i]);
+        free(request->sections[i].blueprint);
+        free(request->connect_blueprint[i]);
     }
     free(request->piece_motive);
     free(request->pool);
@@ -40,7 +46,77 @@ void api_piece_request_destroy(PieceSpec *request) {
     request->form = NULL;
 }
 
-static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fill, const char *base, UrsatzError *error) {
+/*
+ * Reads a blueprint fill (R-799): the section's blueprint, read bar by bar for the section's bars and the request's meter, and checked against the
+ * ideas of its pairing. The section is 3 to 16 whole bars from a barline with no pickup, 4 or 8 bars or one with a construction; the blueprint has
+ * no climax (a section's own highest note is the piece's to choose).
+ */
+static UrsatzStatus read_blueprint_fill(PieceSpec *request, PieceSection *section, bool own_motive, const cJSON *fill, const char *base,
+                                         const PlanMeter *meter, UrsatzError *error) {
+    const char *id = section->description.id;
+    const cJSON *json = cJSON_GetObjectItemCaseSensitive(fill, "blueprint");
+    char path[128];
+    snprintf(path, sizeof path, "%s/blueprint", base);
+    if (!cJSON_IsObject(json)) {
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': a blueprint fill needs \"blueprint\": {\"bars\": [...]}", id);
+    }
+    const size_t per_bar = meter->beats_per_bar > 0 ? (size_t)meter->beats_per_bar : 1;
+    const size_t bars = section->description.beats / per_bar;
+    if (section->description.pickup.num != 0 || section->description.beats % per_bar != 0 || bars < 3 || bars > 16) {
+        return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': a blueprint fills a section of 3 to 16 whole bars", id);
+    }
+    SectionPairing pairing;
+    if (!piece_section_pairing(section, &pairing)) {
+        return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': the blueprint's pairing is not a sentence, a period or a hybrid", id);
+    }
+    section->blueprint = calloc(1, sizeof(*section->blueprint));
+    if (!section->blueprint) {
+        return api_fail_alloc(error);
+    }
+    UrsatzStatus status = grow_blueprint_read(json, request->knowledge, meter, bars, section->blueprint, error);
+    if (status != URSATZ_OK) {
+        /* the reader's paths start at the blueprint's own members: put the section's fill before them */
+        char at[sizeof(error->path)];
+        snprintf(at, sizeof at, "%s%s", base, error->path);
+        snprintf(error->path, sizeof error->path, "%s", at);
+        return status;
+    }
+    if (section->blueprint->has_climax) {
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': a section's blueprint has no climax", id);
+    }
+    SectionConstruction chosen;
+    const SectionConstruction *construction = NULL;
+    if (bars != 4 && bars != 8) {
+        if (!section->has_construction) {
+            return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': a blueprint fills a section of 4 or 8 bars, or one of 3 to 16 with a construction", id);
+        }
+        if (section->construction_auto) {
+            const CadenceType cadence = section->description.has_cadence ? section->description.cadence : CADENCE_TYPE_PERFECT_AUTHENTIC;
+            if (!grow_construction_choose(NULL, meter, bars, &pairing, cadence, &chosen)) {
+                return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': no construction makes a %zu-bar theme of this pairing", id, bars);
+            }
+            section->construction = chosen;
+            section->construction_auto = false;
+        }
+        construction = &section->construction;
+    }
+    /* an accented section's open bars give the accents' rhythm (R-798), so they count as giving one */
+    GrowBlueprint *checked = malloc(sizeof(*checked));
+    if (!checked) {
+        return api_fail_alloc(error);
+    }
+    piece_blueprint_accented(section, meter, own_motive, checked);
+    status = grow_blueprint_check_ideas(checked, &pairing, meter, bars, construction, own_motive, error);
+    free(checked);
+    if (status != URSATZ_OK) {
+        char at[sizeof(error->path)];
+        snprintf(at, sizeof at, "%s%s", base, error->path);
+        snprintf(error->path, sizeof error->path, "%s", at);
+    }
+    return status;
+}
+
+static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fill, const char *base, const PlanMeter *meter, UrsatzError *error) {
     PieceSection *section = &request->sections[index];
     const char *id = section->description.id;
     const char *kind = "empty";
@@ -61,10 +137,13 @@ static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fil
         section->fill = PIECE_FILL_EMPTY;
     } else if (!piece_fill_from_name(kind, &section->fill)) {
         return api_fail(error, URSATZ_ERR_REQUEST, base,
-                        "section '%s': the fill kind must be empty, motif, theme or progression, not '%s'", id, kind);
+                        "section '%s': the fill kind must be empty, motif, theme, blueprint or progression, not '%s'", id, kind);
+    }
+    if (section->fill == PIECE_FILL_BLUEPRINT && !meter) {
+        return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': a blueprint fills a section of a game loop; an overlay of a sized form takes none", id);
     }
     snprintf(request->source[index], sizeof(request->source[index]), "basic motive");
-    if (section->fill == PIECE_FILL_MOTIF) {
+    if (section->fill == PIECE_FILL_MOTIF || section->fill == PIECE_FILL_BLUEPRINT) {
         const char *into = NULL;
         const char *hybrid = NULL;
         if (!api_request_string(fill, base, "into", false, &into, error) ||
@@ -141,6 +220,12 @@ static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fil
             }
             section->has_construction = true;
         }
+        if (section->fill == PIECE_FILL_BLUEPRINT) {
+            UrsatzStatus read = read_blueprint_fill(request, section, request->motive_json[index] != NULL, fill, base, meter, error);
+            if (read != URSATZ_OK) {
+                return read;
+            }
+        }
     } else if (section->fill == PIECE_FILL_THEME) {
         /* The caller reads the plan file; the request carries the plan. */
         const char *label = NULL;
@@ -200,6 +285,47 @@ static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fil
     return URSATZ_OK;
 }
 
+/*
+ * A section's own `preferences` (R-801): the melody and development groups, applied over the piece's settings for the notes and ideas of that section alone. The
+ * other groups belong to the piece and are refused at /request/sections/<i>/preferences/<group>.
+ */
+static UrsatzStatus read_section_preferences(PieceSpec *request, size_t index, const cJSON *item, const char *base, UrsatzError *error) {
+    const cJSON *given = cJSON_GetObjectItemCaseSensitive(item, "preferences");
+    char path[160];
+    if (!given || cJSON_IsNull(given)) {
+        return URSATZ_OK;
+    }
+    snprintf(path, sizeof path, "%s/preferences", base);
+    if (!cJSON_IsObject(given)) {
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "preferences must be an object");
+    }
+    for (const cJSON *group = given->child; group; group = group->next) {
+        if (strcmp(group->string, "melody") == 0 || strcmp(group->string, "development") == 0) {
+            continue;
+        }
+        snprintf(path, sizeof path, "%s/preferences/%.40s", base, group->string);
+        if (strcmp(group->string, "candidates") == 0 || strcmp(group->string, "critic") == 0 || strcmp(group->string, "blueprint") == 0) {
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "a piece composes one candidate: %s is a theme setting", group->string);
+        }
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "a section takes melody and development settings; give %.40s to the piece", group->string);
+    }
+    ComposerPreferences *own = malloc(sizeof(*own));
+    if (!own) {
+        return api_fail(error, URSATZ_ERR_ALLOC, base, "out of memory");
+    }
+    *own = request->preferences;
+    char where[COMPOSER_PREFERENCES_PATH_MAX / 2];
+    char message[COMPOSER_PREFERENCES_MESSAGE_MAX];
+    if (!composer_preferences_apply(given, own, where, sizeof where, message, sizeof message)) {
+        free(own);
+        snprintf(path, sizeof path, "%s/preferences%.100s", base, where);
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "%s", message);
+    }
+    free(request->section_preferences[index]);
+    request->section_preferences[index] = own;
+    return URSATZ_OK;
+}
+
 static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *item, const char *base,
                                    const PlanMeter *meter, UrsatzError *error) {
     PieceSection *section = &request->sections[index];
@@ -232,10 +358,10 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
             return api_fail(error, URSATZ_ERR_ALLOC, base, "out of memory");
         }
     }
-    static const char *const SKIPPED[] = {"fill"};
+    static const char *const SKIPPED[] = {"fill", "preferences"};
     SectionDescription description;
     SectionError refused;
-    bool read = section_from_json(named, SECTION_USE_REQUEST, SKIPPED, 1, &description, &refused);
+    bool read = section_from_json(named, SECTION_USE_REQUEST, SKIPPED, 2, &description, &refused);
     cJSON_Delete(named);
     if (!read) {
         const char *member = part && strcmp(refused.path, "/role") == 0 ? "/part" : refused.path;
@@ -266,11 +392,40 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
         snprintf(path, sizeof path, "%s/pickup", base);
         return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': the pickup is not a number of beats; write 0, 1 or 1/2", id);
     }
+    /* The accents are onsets within a bar, on the eighth grid (R-798). */
+    for (size_t k = 0; k < section->description.accent_count; k++) {
+        const Rational accent = section->description.accents[k];
+        char text[48];
+        if (accent.den == 1) {
+            snprintf(text, sizeof text, "%lld", accent.num);
+        } else {
+            snprintf(text, sizeof text, "%lld/%lld", accent.num, accent.den);
+        }
+        snprintf(path, sizeof path, "%s/accents", base);
+        if (meter->beat_unit <= 0 || meter->beats_per_bar <= 0 || 8 % meter->beat_unit != 0) {
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "accents: the meter has no eighth grid");
+        }
+        Rational on_grid;
+        if (rational_cmp(accent, (Rational){meter->beats_per_bar, 1}) >= 0) {
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "accents: %s is past the bar of %d/%d", text, meter->beats_per_bar, meter->beat_unit);
+        }
+        if (rational_mul_int(accent, 8 / meter->beat_unit, &on_grid) != RATIONAL_OK || on_grid.den != 1) {
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "accents: %s is not on an eighth", text);
+        }
+    }
+    UrsatzStatus preferred = read_section_preferences(request, index, item, base, error);
+    if (preferred != URSATZ_OK) {
+        return preferred;
+    }
     snprintf(path, sizeof path, "%s/fill", base);
-    UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, error);
+    UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, meter, error);
     if (filled == URSATZ_OK && section->fill == PIECE_FILL_THEME && section->description.harmony.kind != SECTION_HARMONY_NONE) {
         snprintf(path, sizeof path, "%s/harmony", base);
         return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': a theme brings its harmony", id);
+    }
+    if (filled == URSATZ_OK && section->fill == PIECE_FILL_BLUEPRINT && section->description.harmony.kind != SECTION_HARMONY_NONE) {
+        snprintf(path, sizeof path, "%s/harmony", base);
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': a blueprint gives its chords per bar", id);
     }
     if (filled == URSATZ_OK && section->has_construction) {
         size_t per_bar = (size_t)meter->beats_per_bar;
@@ -282,6 +437,36 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
         }
     }
     return filled;
+}
+
+/*
+ * The request's `preferences` (R-801): the melody, development, harmony and texture groups a theme takes, for the whole piece. A piece composes one candidate and
+ * has no critic or blueprint generator: those groups are refused at /request/preferences/<group>.
+ */
+static UrsatzStatus read_piece_preferences(PieceSpec *request, const cJSON *root, const char *base, UrsatzError *error) {
+    static const char *const THEME_ONLY[] = {"candidates", "critic", "blueprint"};
+    const cJSON *given = cJSON_GetObjectItemCaseSensitive(root, "preferences");
+    char path[128];
+    if (!given || cJSON_IsNull(given)) {
+        composer_preferences_default(&request->preferences);
+        request->has_preferences = false;
+        return URSATZ_OK;
+    }
+    for (size_t i = 0; cJSON_IsObject(given) && i < sizeof(THEME_ONLY) / sizeof(THEME_ONLY[0]); i++) {
+        if (cJSON_GetObjectItemCaseSensitive(given, THEME_ONLY[i])) {
+            snprintf(path, sizeof path, "%s/preferences/%s", base, THEME_ONLY[i]);
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "a piece composes one candidate: %s is a theme setting", THEME_ONLY[i]);
+        }
+    }
+    bool present = false;
+    if (!api_read_preferences(root, &request->preferences, &present, error)) {
+        char full[sizeof error->path];
+        snprintf(full, sizeof full, "%s%.*s", base, (int)(sizeof full - strlen(base) - 1), error->path);
+        snprintf(error->path, sizeof error->path, "%s", full);
+        return URSATZ_ERR_REQUEST;
+    }
+    request->has_preferences = present;
+    return URSATZ_OK;
 }
 
 /* The brief: key, mode, meter, the style and its weight, the tempo, the accompaniment or voicing. */
@@ -715,7 +900,7 @@ static UrsatzStatus read_overlays(PieceSpec *request, const cJSON *root, const c
             }
         }
         snprintf(path, sizeof path, "%s/fill", at);
-        UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, error);
+        UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, NULL, error);
         if (filled != URSATZ_OK) {
             return filled;
         }
@@ -980,6 +1165,9 @@ UrsatzStatus api_piece_read_request(PieceSpec *request, const KnowledgeSnapshot 
     if (status == URSATZ_OK) {
         status = read_brief(request, root, base, error);
     }
+    if (status == URSATZ_OK) {
+        status = read_piece_preferences(request, root, base, error);
+    }
     if (status != URSATZ_OK) {
         return status;
     }
@@ -1037,8 +1225,9 @@ UrsatzStatus api_piece_read_request(PieceSpec *request, const KnowledgeSnapshot 
     }
     bool asks_for_regions = false;
     for (size_t i = 0; i < piece->section_count; i++) {
-        asks_for_regions = asks_for_regions || (piece->sections[i].description.key_end.kind != SECTION_REGION_NONE &&
-                                                piece->sections[i].description.key_end.kind != SECTION_REGION_HOME);
+        asks_for_regions = asks_for_regions || piece->sections[i].description.has_connect ||
+                           (piece->sections[i].description.key_end.kind != SECTION_REGION_NONE &&
+                            piece->sections[i].description.key_end.kind != SECTION_REGION_HOME);
     }
     if (asks_for_regions) {
         PieceRegion regions[PIECE_STRUCTURE_MAX_SECTIONS];
@@ -1048,6 +1237,24 @@ UrsatzStatus api_piece_read_request(PieceSpec *request, const KnowledgeSnapshot 
             char at[160];
             snprintf(at, sizeof(at), "%s/sections/%zu/region", base, refused);
             return api_fail(error, URSATZ_ERR_REQUEST, at, "%s", why);
+        }
+        /* A connecting phrase is planned here too (R-797): a refused move is a request error, not a stuck run. */
+        for (size_t i = 0; i < piece->section_count; i++) {
+            ConnectPlan plan;
+            if (piece->sections[i].description.has_connect &&
+                piece_connect_chords(piece, regions, i, knowledge, &plan, why, sizeof(why)) != PIECE_OK) {
+                char at[160];
+                snprintf(at, sizeof(at), "%s/sections/%zu/connect", base, i);
+                return api_fail(error, URSATZ_ERR_REQUEST, at, "%s", why);
+            }
+            if (piece->sections[i].description.has_connect) {
+                /* the blueprint the phrase is composed from: its marks are placed when the section grows (R-800) */
+                request->connect_blueprint[i] = malloc(sizeof(*request->connect_blueprint[i]));
+                if (!request->connect_blueprint[i] ||
+                    piece_connect_blueprint(&piece->sections[i], &plan, &piece->meter, request->connect_blueprint[i]) != PIECE_OK) {
+                    return api_fail(error, URSATZ_ERR_REQUEST, "/request/sections", "the connecting phrase cannot be written as a blueprint");
+                }
+            }
         }
     }
     status = check_theme_fills(request, base, error);

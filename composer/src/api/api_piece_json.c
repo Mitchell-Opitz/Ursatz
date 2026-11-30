@@ -19,6 +19,9 @@
 #include <ursatz_composer/regenerate.h>
 #include <ursatz_composer/render.h>
 
+#include "grow/grow_internal.h"
+#include "piece/connect_build.h"
+#include "piece/section_blueprint.h"
 #include "api_style.h"
 #include "api_construction.h"
 #include "api_internal.h"
@@ -157,6 +160,11 @@ static cJSON *function_json(const ApiPieceRow *row) {
         api_piece_planned_key_at(row->plan, plan_node_span(row->plan, row->node), start, sizeof start, &flats);
         planned_key_near_end(row->plan, plan_node_span(row->plan, row->node), end, sizeof end);
         const bool modulates = start[0] && end[0] && strcmp(start, end) != 0;
+        if (row->has_connect) {
+            snprintf(text, sizeof text, "a connecting phrase from %s to %s by a %s move, liquidating to the upbeat chord", row->connect_from,
+                     row->connect_to, row->connect_move);
+            break;
+        }
         snprintf(text, sizeof text, "%s%s%s, liquidating to the upbeat chord",
                  function.independent ? "an independent transition with its own motif" : "a transition grown from the main theme",
                  modulates ? ", modulating to " : "", modulates ? end : "");
@@ -248,6 +256,81 @@ static bool add_time_texts(cJSON *entry, const PieceSpec *request, const ApiPiec
     return cJSON_AddStringToObject(entry, "start_text", start) && cJSON_AddStringToObject(entry, "length_text", length);
 }
 
+/* The connecting phrase of a row (R-797): {move, smoothness, from, to, chords}, the move and smoothness the plan used. */
+static bool add_connect_json(cJSON *entry, const ApiPieceRow *row) {
+    cJSON *connect = cJSON_AddObjectToObject(entry, "connect");
+    return connect && cJSON_AddStringToObject(connect, "move", row->connect_move) &&
+           cJSON_AddStringToObject(connect, "smoothness", row->connect_smoothness) && cJSON_AddStringToObject(connect, "from", row->connect_from) &&
+           cJSON_AddStringToObject(connect, "to", row->connect_to) && cJSON_AddStringToObject(connect, "chords", row->connect_chords);
+}
+
+/* The accents of a row (R-798): the onsets as the request gave them, a whole number or a fraction string. */
+static bool add_accents_json(cJSON *entry, const ApiPieceRow *row) {
+    cJSON *list = cJSON_AddArrayToObject(entry, "accents");
+    for (size_t k = 0; list && k < row->section->description.accent_count; k++) {
+        const Rational onset = row->section->description.accents[k];
+        char text[48];
+        cJSON *item;
+        if (onset.den == 1) {
+            item = cJSON_CreateNumber((double)onset.num);
+        } else {
+            snprintf(text, sizeof text, "%lld/%lld", onset.num, onset.den);
+            item = cJSON_CreateString(text);
+        }
+        if (!item || !cJSON_AddItemToArray(list, item)) {
+            cJSON_Delete(item);
+            return false;
+        }
+    }
+    return list != NULL;
+}
+
+/*
+ * The blueprint of a blueprint section as it was realized (R-799): the given bars and the rhythms of the drawn jobs, in the request's form
+ * (grow_blueprint_write), and where each bar's rhythm came from (`blueprint_sources`). The draw is the one the build made: the same key and seed.
+ */
+static bool add_blueprint_json(cJSON *entry, const PieceSpec *request, const ApiPieceRow *row) {
+    PieceSection section = *row->section;
+    GrowBlueprintDraw *drawn = calloc(1, sizeof(*drawn));
+    GrowBlueprint *built = NULL;
+    GrowRefusal refusal;
+    SectionPairing pairing;
+    bool ok = drawn != NULL;
+    if (ok && row->has_connect) {
+        /* a connecting phrase's blueprint is built from the planner's chords as the plan build builds it (R-800) */
+        built = malloc(sizeof(*built));
+        ok = built != NULL && piece_connect_blueprint(&section, &row->connect_plan, &request->request.meter, built) == PIECE_OK;
+        section.fill = PIECE_FILL_BLUEPRINT;
+        section.blueprint = built;
+        section.motive = section.motive ? section.motive : request->basic;
+    }
+    ok = ok && piece_section_pairing(&section, &pairing) &&
+         piece_blueprint_draw(&request->request, &section, &row->section_key, row->section_index, drawn, &refusal) == PIECE_OK;
+    cJSON *written = ok ? grow_blueprint_write(section.blueprint, drawn->rhythm, drawn->known, &pairing, &request->request.meter, &row->section_key) : NULL;
+    cJSON *sources = written ? grow_blueprint_write_sources((const char(*)[GROW_BLUEPRINT_SOURCE])drawn->source, section.blueprint->bar_count) : NULL;
+    free(drawn);
+    free(built);
+    if (!written || !sources) {
+        cJSON_Delete(written);
+        cJSON_Delete(sources);
+        return false;
+    }
+    return api_add(entry, "blueprint", written) && api_add(entry, "blueprint_sources", sources);
+}
+
+/* The melody and development groups of a section that gave its own settings (R-801), as they apply to it. */
+static cJSON *section_preferences_json(const ComposerPreferences *preferences) {
+    cJSON *document = composer_preferences_write(preferences);
+    for (cJSON *group = document ? document->child : NULL; group;) {
+        cJSON *next = group->next;
+        if (strcmp(group->string, "melody") != 0 && strcmp(group->string, "development") != 0) {
+            cJSON_Delete(cJSON_DetachItemViaPointer(document, group));
+        }
+        group = next;
+    }
+    return document;
+}
+
 /* A row of a form whose sections the request gives: {id, part, function, letter, start, beats, cadence, heard, [in_scope], fill, source, [construction_text]}. */
 static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
     cJSON *entry = cJSON_CreateObject();
@@ -262,7 +345,13 @@ static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
               cJSON_AddStringToObject(entry, "fill", piece_fill_name(row->section->fill)) &&
               cJSON_AddStringToObject(entry, "source", row->source) &&
               api_add(entry, "region", string_or_null(row->region[0] ? row->region : NULL)) &&
-              api_add(entry, "harmony", string_or_null(row->harmony[0] ? row->harmony : NULL)) && add_construction_text(entry, row) &&
+              api_add(entry, "harmony", string_or_null(row->harmony[0] ? row->harmony : NULL)) &&
+              (!request->section_preferences[row->section_index] ||
+               api_add(entry, "preferences", section_preferences_json(request->section_preferences[row->section_index]))) &&
+              (!row->has_connect || add_connect_json(entry, row)) &&
+              (row->section->description.accent_count == 0 || add_accents_json(entry, row)) &&
+              ((!(row->section->fill == PIECE_FILL_BLUEPRINT && row->section->blueprint) && !row->has_connect) || add_blueprint_json(entry, request, row)) &&
+              add_construction_text(entry, row) &&
               add_time_texts(entry, request, row, (double)row->section->description.beats);
     if (!ok) {
         cJSON_Delete(entry);
