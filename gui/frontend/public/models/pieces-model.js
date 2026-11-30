@@ -480,6 +480,15 @@ function fillFromState(fill, free) {
     }
     case "theme":
       return text(f.item_id) ? { kind: "theme", item_id: f.item_id, version: Number(f.version) } : emptyFill();
+    case "blueprint": {
+      /* A blueprint fill keeps its blueprint as it is, and the motif its section starts from when it has one (R-811). */
+      const out = { kind: "blueprint", blueprint: f.blueprint === undefined ? null : f.blueprint };
+      if (text(f.item_id)) {
+        out.item_id = f.item_id;
+        out.version = Number(f.version);
+      }
+      return out;
+    }
     default:
       return emptyFill();
   }
@@ -501,6 +510,14 @@ function fillFromBody(fill) {
       };
     case "theme":
       return { kind: "theme", item_id: fill.item_id, version: Number(fill.version) };
+    case "blueprint": {
+      const out = { kind: "blueprint", blueprint: fill.blueprint === undefined ? null : fill.blueprint };
+      if (typeof fill.item_id === "string" && fill.item_id !== "") {
+        out.item_id = fill.item_id;
+        out.version = Number(fill.version);
+      }
+      return out;
+    }
     default:
       return emptyFill();
   }
@@ -700,6 +717,9 @@ function fillToRequest(fill, pool) {
     out.motive = isReference(fill) ? { $item: { item_id: fill.item_id, version: fill.version } } : null;
     out.forms = { $pool: { item_id: typeof fill.item_id === "string" ? fill.item_id : "", pool } };
     copyMembers(fill, out, ["into", "hybrid", "construction"]);
+  } else if (kind === "blueprint") {
+    out.blueprint = fill.blueprint === undefined ? null : fill.blueprint;
+    out.motive = isReference(fill) ? { $item: { item_id: fill.item_id, version: fill.version } } : null;
   } else if (kind === "theme") {
     out.plan = {
       $item: {
@@ -726,6 +746,15 @@ function fillFromRequest(fill) {
   if (fill.kind === "theme") {
     const reference = fill.plan && fill.plan.$item ? fill.plan.$item : {};
     return { kind: "theme", item_id: reference.item_id, version: reference.version };
+  }
+  if (fill.kind === "blueprint") {
+    const reference = fill.motive && fill.motive.$item ? fill.motive.$item : {};
+    const out = { kind: "blueprint", blueprint: fill.blueprint === undefined ? null : fill.blueprint };
+    if (typeof reference.item_id === "string" && reference.item_id !== "") {
+      out.item_id = reference.item_id;
+      out.version = reference.version;
+    }
+    return out;
   }
   return { kind: typeof fill.kind === "string" ? fill.kind : "empty" };
 }

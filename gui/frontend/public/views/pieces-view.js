@@ -223,13 +223,18 @@ function buildPieceThemePicker(options) {
   return { el, setValue };
 }
 
-/* The fill a new kind starts with. */
-function pieceNewFill(kind) {
+/* The fill a new kind starts with. `current` is the section's fill: a blueprint fill starts from its blueprint (null when it has none, which the Composer
+ * refuses at the section's field), and a motif or blueprint fill passes its motif on to the other (the workshop's section.set does the same, R-811). */
+function pieceNewFill(kind, current) {
+  const was = current && typeof current === "object" ? current : {};
+  const motive = (fill) => (typeof was.item_id === "string" && was.item_id !== "" && (was.kind === "motif" || was.kind === "blueprint") ? { ...fill, item_id: was.item_id, version: was.version } : fill);
   switch (kind) {
     case "motif":
-      return { kind, item_id: "", version: 0, into: Vocabulary.defaults().theme.into, hybrid: "presentation+continuation" };
+      return motive({ kind, item_id: "", version: 0, into: Vocabulary.defaults().theme.into, hybrid: "presentation+continuation" });
     case "theme":
       return { kind, item_id: "", version: 0 };
+    case "blueprint":
+      return motive({ kind, blueprint: was.kind === "blueprint" && was.blueprint !== undefined ? was.blueprint : null });
     default:
       return PiecesModel.emptyFill();
   }
@@ -237,6 +242,10 @@ function pieceNewFill(kind) {
 
 /* A fill of a sized form's section (an overlay, R-610): empty, a motif with a motive of its own, or a theme. */
 function pieceOverlayFill(kind) {
+  /* A blueprint fills a section of a game loop; an overlay of a sized form takes none (the Composer refuses it), so it stays empty here. */
+  if (kind === "blueprint") {
+    return PiecesModel.emptyFill();
+  }
   return kind === "motif" ? { kind, item_id: "", version: 0 } : pieceNewFill(kind);
 }
 
@@ -1184,7 +1193,20 @@ export function buildPieceEditor(ctx) {
       fillBody.innerHTML = "";
       drawInto = () => {};
       const fill = section.fill;
-      if (fill.kind === "motif") {
+      if (fill.kind === "blueprint") {
+        /* A blueprint fill: the section is composed from its blueprint (kept as it is, shown in the section's table once composed), and may start from a motif. */
+        const picker = buildThemeMotifPicker({
+          role: "melodic",
+          items: () => ctx.items,
+          onChange: (value) => {
+            fill.item_id = value ? value.item_id : "";
+            fill.version = value ? value.version : 0;
+          },
+        });
+        picker.setValue(fill);
+        const note = fill.blueprint ? "This section is composed from its blueprint, kept as it is." : "This section has no blueprint yet: set one (section.set) or compose and keep the one the Composer wrote.";
+        fillBody.append(picker.el, element("div", "piece-list-status", note));
+      } else if (fill.kind === "motif") {
         const picker = buildThemeMotifPicker({
           role: "melodic",
           items: () => ctx.items,
@@ -1296,7 +1318,7 @@ export function buildPieceEditor(ctx) {
       }
     }
     kind.addEventListener("input", () => {
-      section.fill = pieceNewFill(kind.value);
+      section.fill = pieceNewFill(kind.value, section.fill);
       drawFill();
     });
     drawFill();
