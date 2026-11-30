@@ -119,7 +119,12 @@
             "material": {
               "enum": [
                 "omt.material.major",
-                "omt.material.natural-minor"
+                "omt.material.natural-minor",
+                "omt.material.dorian",
+                "omt.material.lydian",
+                "omt.material.mixolydian",
+                "omt.material.phrygian",
+                "omt.material.locrian"
               ]
             },
             "from": {
