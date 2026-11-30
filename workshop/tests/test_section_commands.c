@@ -68,6 +68,42 @@ static void expect_refusal(const char *command, const cJSON *request, const char
     cJSON_Delete(edited);
 }
 
+/* The structure members (R-803): move and smoothness write connect, accents the list, blueprint a blueprint fill; each refusal is at its param. */
+static void test_structure(void) {
+    char *text = test_must_read_file(TEXT_LOOP_REQUEST, NULL);
+    cJSON *loop = cJSON_Parse(text);
+    free(text);
+    cJSON *edited = NULL;
+    UrsatzError error;
+    char note[200];
+    check(edit("section.insert", loop,
+               "{\"id\":\"C1\",\"after\":\"a\",\"bars\":4,\"move\":\"chromatic\",\"smoothness\":\"abrupt\",\"accents\":[0,\"3/2\",3],\"region\":{\"relation\":\"omt.relation.tritone\",\"anchor\":\"home\"}}",
+               &edited, note, &error) == URSATZ_OK,
+          "section.insert with a move and accents");
+    const cJSON *section = section_of(edited, "C1");
+    check(section && strcmp(str(member(section, "connect"), "move"), "chromatic") == 0 && strcmp(str(member(section, "connect"), "smoothness"), "abrupt") == 0 &&
+              strcmp(str(section, "function"), "transition") == 0 && cJSON_GetArraySize(member(section, "accents")) == 3,
+          "it writes connect, the function transition and the accents");
+    cJSON *set = NULL;
+    check(edit("section.set", edited, "{\"id\":\"C1\",\"move\":\"none\",\"accents\":[]}", &set, note, &error) == URSATZ_OK && !member(section_of(set, "C1"), "connect") &&
+              !member(section_of(set, "C1"), "accents") && strcmp(note, "set move, accents of section C1") == 0,
+          "section.set with move none and an empty list takes them away");
+    cJSON_Delete(set);
+    check(edit("section.set", edited, "{\"id\":\"C1\",\"smoothness\":\"smooth\"}", &set, note, &error) == URSATZ_OK &&
+              strcmp(str(member(section_of(set, "C1"), "connect"), "smoothness"), "smooth") == 0 && strcmp(str(member(section_of(set, "C1"), "connect"), "move"), "chromatic") == 0,
+          "smoothness alone changes the connect's smoothness and keeps its move");
+    cJSON_Delete(set);
+    check(edit("section.set", loop, "{\"id\":\"a\",\"blueprint\":{\"bars\":[]}}", &set, note, &error) == URSATZ_OK &&
+              strcmp(str(member(section_of(set, "a"), "fill"), "kind"), "blueprint") == 0 && cJSON_IsObject(member(member(section_of(set, "a"), "fill"), "blueprint")),
+          "section.set with a blueprint makes the fill a blueprint fill");
+    cJSON_Delete(set);
+    expect_refusal("section.set", loop, "{\"id\":\"a\",\"fill\":\"blueprint\"}", URSATZ_ERR_REQUEST, "/params/blueprint", "a blueprint fill needs its blueprint: give blueprint");
+    expect_refusal("section.set", loop, "{\"id\":\"a\",\"accents\":[0,1,2,3,4,5,6,7,8]}", URSATZ_ERR_REQUEST, "/params/accents", "a section has at most 8 accents");
+    expect_refusal("section.set", loop, "{\"id\":\"a\",\"accents\":[true]}", URSATZ_ERR_REQUEST, "/params/accents/0", "an accent is a whole number or a fraction such as 3/2");
+    cJSON_Delete(edited);
+    cJSON_Delete(loop);
+}
+
 static void test_pure(void) {
     char *text = test_must_read_file(TEXT_LOOP_REQUEST, NULL);
     cJSON *loop = cJSON_Parse(text);
@@ -343,12 +379,63 @@ static void test_commands(void) {
     workshop_reply_destroy(&reply);
 }
 
+/* The knight shape (a connecting phrase to F# major and back, with accents) built with the section commands composes through item.compose (R-797, R-798, R-803). */
+static void test_knight(void) {
+    WorkshopReply reply;
+    UrsatzError error;
+    const char *body =
+        "{\"uses\":[],\"request\":{\"schema\":\"ursatz-piece-request\",\"schema_version\":2,\"form\":\"game-loop\",\"key\":\"C\",\"material\":\"major\","
+        "\"meter\":\"4/4\",\"motive\":null,\"seed\":1,\"sections\":["
+        "{\"id\":\"a\",\"role\":\"body\",\"letter\":\"A\",\"bars\":8,\"fill\":{\"kind\":\"motif\",\"motive\":{\"form\":\"full\",\"degrees\":\"1:e 3:e 5:e 3:e 1:q 5:q\","
+        "\"pickup\":\"0\",\"harmony\":null,\"features\":[],\"role\":\"melodic\"},\"into\":\"sentence\"}},"
+        "{\"id\":\"b\",\"role\":\"body\",\"letter\":\"B\",\"bars\":8,\"region\":{\"relation\":\"subdominant\",\"anchor\":\"home\"},"
+        "\"fill\":{\"kind\":\"motif\",\"into\":\"period\"}}]}}";
+    char params[2000];
+    check(command("project.create", NULL, "{\"name\":\"Knight\"}", -1, &reply, &error) == URSATZ_OK, "a project is made");
+    char project[96];
+    snprintf(project, sizeof project, "%s", str(member(reply.json, "project"), "id"));
+    workshop_reply_destroy(&reply);
+    snprintf(params, sizeof params, "{\"type\":\"piece\",\"name\":\"Knight\",\"project_id\":\"%s\",\"body\":%s}", project, body);
+    check(command("item.create", NULL, params, -1, &reply, &error) == URSATZ_OK, "the two body sections are a piece");
+    char item[96];
+    snprintf(item, sizeof item, "%s", str(member(reply.json, "item"), "id"));
+    workshop_reply_destroy(&reply);
+    const char *steps[] = {
+        "{\"id\":\"t\",\"after\":\"b\",\"bars\":4,\"role\":\"body\",\"letter\":\"T\",\"move\":\"chromatic\",\"smoothness\":\"smooth\",\"accents\":[0,\"3/2\",3],"
+        "\"region\":{\"relation\":\"tritone\",\"anchor\":\"home\"}}",
+        "{\"id\":\"c\",\"after\":\"t\",\"bars\":8,\"role\":\"body\",\"letter\":\"C\",\"fill\":\"motif\",\"region\":{\"relation\":\"tritone\",\"anchor\":\"home\"}}",
+        "{\"id\":\"r\",\"after\":\"c\",\"bars\":4,\"role\":\"body\",\"letter\":\"R\",\"move\":\"chromatic\",\"smoothness\":\"smooth\"}"};
+    int version = 1;
+    for (size_t i = 0; i < 3; i++) {
+        bool ok = command("section.insert", item, steps[i], version, &reply, &error) == URSATZ_OK;
+        check(ok, "section.insert builds the knight shape");
+        if (!ok) {
+            fprintf(stderr, "%s %s\n", error.path, error.message);
+        }
+        version = ok ? (int)num(reply.json, "version") : version;
+        workshop_reply_destroy(&reply);
+    }
+    check(command("item.compose", item, "{\"seed\":1}", version, &reply, &error) == URSATZ_OK, "item.compose takes the knight piece");
+    cJSON *job = finish_job(&reply);
+    bool done = job && strcmp(str(job, "state"), "done") == 0;
+    check(done, "and composes it");
+    if (!done) {
+        char *dump = job ? cJSON_PrintUnformatted(job) : NULL;
+        fprintf(stderr, "%s\n", dump ? dump : "");
+        free(dump);
+    }
+    cJSON_Delete(job);
+    workshop_reply_destroy(&reply);
+}
+
 int main(void) {
     test_pure();
+    test_structure();
     if (!open_copy()) {
         return 1;
     }
     test_commands();
+    test_knight();
     harness_close();
     return test_finish("workshop_section_commands");
 }
