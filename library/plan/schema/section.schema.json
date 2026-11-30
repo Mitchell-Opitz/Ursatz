@@ -196,6 +196,9 @@
         },
         "harmony": {
           "$ref": "#/$defs/harmony"
+        },
+        "connect": {
+          "$ref": "#/$defs/connect"
         }
       },
       "allOf": [
@@ -600,6 +603,29 @@
         }
       ]
     },
+    "connect": {
+      "type": "object",
+      "description": "A connecting phrase (R-797): the move that takes the section from the key before it to its own key, and how smooth it is; each optional.",
+      "properties": {
+        "move": {
+          "type": "string",
+          "enum": [
+            "pivot",
+            "common-tone",
+            "chromatic",
+            "direct"
+          ]
+        },
+        "smoothness": {
+          "type": "string",
+          "enum": [
+            "smooth",
+            "abrupt"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "harmony": {
       "oneOf": [
         {
@@ -858,6 +884,7 @@
         "connective_written": false,
         "free_phrase": false,
         "harmony": false,
+        "connect": false,
         "region": false,
         "function": false,
         "role": {
@@ -1003,7 +1030,10 @@
       ],
       "required": [
         "name"
-      ]
+      ],
+      "properties": {
+        "connect": false
+      }
     }
   }
 }
