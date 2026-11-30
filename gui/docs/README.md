@@ -18,6 +18,7 @@ Every doc of the Ursatz GUI, one line each. Back to the [README](../README.md). 
 - [views/piece-sections.md](views/piece-sections.md): a section's region, harmony and the overlays of a sized form.
 - [views/analysis-and-score.md](views/analysis-and-score.md): Subjects, Motive links, the Analysis view, the Score, its layers and the Inspector.
 - [views/patterns.md](views/patterns.md): the Patterns page: the accompaniment patterns with their layer and character, Hear one under a progression, extract one from a library piece and keep it.
+- [views/presets.md](views/presets.md): the Presets page: her transformation presets listed, made, tuned, kept, deleted and applied to a motif or a theme.
 - [views/harmony-lab.md](views/harmony-lab.md): the Harmony Lab: the palette, the bars, spans and shapes, Hear, keep as my schema, apply to a theme or a section; the theme editor's chord hint.
 - [views/playback.md](views/playback.md): playback of pieces and motifs.
 
