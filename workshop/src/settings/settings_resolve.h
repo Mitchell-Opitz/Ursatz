@@ -18,6 +18,7 @@ typedef struct {
     const char *project_id;
     const char *item_id;
     const char *style_id;
+    const char *section_id; /* a section of the item's piece (R-802): its scope applies after the item's, as "section:<item>/<id>"; NULL or "" for none, needs item_id */
     const char *taste;      /* the request's taste profile, NULL to read the item's, the project's, the style's, else "none" */
     const cJSON *values;    /* the request scope: a nested preferences document, which may hold the explore group; NULL for none */
     const cJSON *overrides; /* the request scope's overrides: [{rule, action, weight}]; NULL for none */

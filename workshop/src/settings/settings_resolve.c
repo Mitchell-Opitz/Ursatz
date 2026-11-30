@@ -484,6 +484,7 @@ UrsatzStatus workshop_settings_resolve_request(const WorkshopSettingsRequest *re
     cJSON *style_file = NULL;
     cJSON *project_file = NULL;
     cJSON *item_file = NULL;
+    cJSON *section_file = NULL;
     cJSON *taste_all = NULL;
     cJSON *taste_file = NULL;
     State state;
@@ -508,6 +509,10 @@ UrsatzStatus workshop_settings_resolve_request(const WorkshopSettingsRequest *re
         snprintf(scope, sizeof scope, "item:%s", request->item_id);
         SCOPE_FILE(item_file, scope);
         add_switches(&off, cJSON_GetObjectItemCaseSensitive(item_file, "off"));
+        if (request->section_id && request->section_id[0]) {
+            snprintf(scope, sizeof scope, "section:%s/%.15s", request->item_id, request->section_id);
+            SCOPE_FILE(section_file, scope);
+        }
     }
     if (project_id[0]) {
         snprintf(scope, sizeof scope, "project:%s", project_id);
@@ -567,6 +572,10 @@ UrsatzStatus workshop_settings_resolve_request(const WorkshopSettingsRequest *re
         snprintf(scope, sizeof scope, "item:%s", request->item_id);
         status = apply_scope(&state, item_file, scope, error);
     }
+    if (status == URSATZ_OK && section_file) {
+        snprintf(scope, sizeof scope, "section:%s/%.15s", request->item_id, request->section_id);
+        status = apply_scope(&state, section_file, scope, error);
+    }
     if (status == URSATZ_OK && cJSON_IsObject(request->values)) {
         status = put_document(&state, request->values, "", "request", "/params/settings", error);
     }
@@ -612,6 +621,7 @@ done:
     cJSON_Delete(style_file);
     cJSON_Delete(project_file);
     cJSON_Delete(item_file);
+    cJSON_Delete(section_file);
     cJSON_Delete(taste_all);
     cJSON_Delete(taste_file);
     return status;

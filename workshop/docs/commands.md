@@ -63,7 +63,7 @@ Names are `<family>.<what>`; params go in one JSON object. `id` names the thing 
 | Projects and items | `project.list`, `project.get`, `item.list`, `item.get`, `item.version`, `item.view`, `item.export`, `item.score`, `item.playback`, `item.file`, `item.variation-file`, `item.variation-playback`, `item.op-checks`, `item.variant-tree`, `item.validate`, `item.variants`, `item.each-op` |
 | Subjects | `subject.list`, `subject.groups`, `subject.get` |
 | Ratings | `ratings.session` (`session`), `ratings.sessions`, `ratings.item` (`item_id`) ([ratings](ratings.md)) |
-| Settings | `settings.resolve` (`project_id`, `item_id`, `style_id`, `taste`, `settings`, `overrides`, `off`, `all`), `settings.scope` (`scope`), `settings.list`, `settings.keys` ([settings](settings.md)) |
+| Settings | `settings.resolve` (`project_id`, `item_id`, `section_id`, `style_id`, `taste`, `settings`, `overrides`, `off`, `all`), `settings.scope` (`scope`), `settings.list`, `settings.keys` ([settings](settings.md)) |
 
 `item.validate` resolves the references of a body and calls `composer_api_validate`; it answers the Composer's refusal with its path (`/request/...`). `item.variants` and `item.each-op` run the Composer's variant engine on a motif body and answer the candidates without storing them (the page stores one with `item.save-variant`). `library.piece` also publishes `analysis-stale` when the piece's analysis is stale.
 
