@@ -17,7 +17,7 @@ have body editors ([Themes view](themes-and-pieces.md#themes-view) and [Pieces v
 ## Motif editor
 
 A motif's detail (`motif-detail-view.js`) has the name, the project and
-Delete, then four tabs: Motif, Variants, Used by and Other. The chosen tab is
+Delete, then five tabs: Motif, Variants, Family, Used by and Other. The chosen tab is
 remembered in the browser (`ursatz.motif.tab`). The Motif tab holds the score
 with its play controls, the editor, the motif's Subjects, the Analysis panel
 and the one Save. Save takes a version note (`What changed? (required)`): a
@@ -27,7 +27,12 @@ goes through the item update and needs no note; with no change it says
 `Nothing to save.` The backend refuses a new motif version without a note
 (400 `give a version note`); a new motif's first version is noted `Created`.
 Variants holds the chain builder with Generate, the candidates, then the saved
-variant tree, each with its notation, and Try every operation. Used by is a table of the items that use the
+variant tree, each with its notation, and Try every operation. Family (`family-view.js`, mounted the first time it is shown) is the
+motif's family from the `item.family` query: a table indented by depth with Name (opens the item as Used by does), Type, How and
+Version, where How reads `<operations> (variant)` or `(promoted)` for a derived motif, `joined: <segment> of <name> + ...` for a
+combined one, `preset <name>` for a theme made by a preset and `uses v<n> in <places>` (`(older version)` when the motif has moved
+past it) for a theme or piece that uses it. The toggle This project / All projects reloads it with `scope`; in the project
+scope `N more in other projects` says how many were left out. Used by is a table of the items that use the
 motif (name, type, the version used, project, and `update available` when the
 use is behind the motif's current version). Other holds Versions (open one to
 read it), Derived from (the motif's old Uses section: the motifs it was
