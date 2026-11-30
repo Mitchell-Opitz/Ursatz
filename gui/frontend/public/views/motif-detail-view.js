@@ -6,6 +6,7 @@
 
 import Vocabulary from "../core/vocabulary.js";
 import { el as element } from "../core/dom.js";
+import { commandResult, queryResult } from "../core/api.js";
 import MaterialsModel from "../models/materials-model.js";
 import FamilyView from "./family-view.js";
 import MotifCombineView from "./motif-combine-view.js";
@@ -233,6 +234,80 @@ function buildOtherPane(pane, ctx) {
       shell().openItem("motif", motifId);
     },
   });
+  pane.appendChild(buildUseInPieceSection(ctx));
+}
+
+/* The sections of a piece body that a motif can be set on: a game loop piece's by id, a form piece's overlays by name. */
+function pieceSectionNames(body) {
+  const request = body && body.request && typeof body.request === "object" ? body.request : {};
+  const sections = Array.isArray(request.sections) ? request.sections : [];
+  return sections.map((section) => (typeof section.id === "string" && section.id !== "" ? section.id : section.name)).filter((name) => typeof name === "string" && name !== "");
+}
+
+/* Use in a piece section (R-811, R-813): a piece, one of its sections, and section.set with the motif's current version as the section's motive on the
+ * piece's current version (the command carries the base version the page holds, as every section command does). */
+function buildUseInPieceSection(ctx) {
+  const { id, item } = ctx;
+  const box = element("div", "materials-use-in-piece");
+  box.appendChild(element("h2", "section-title", "Use in a piece section"));
+  const row = element("div", "upload-controls");
+  const pieceSelect = element("select", "materials-use-choice");
+  const sectionSelect = element("select");
+  const use = element("button", "", "Use in section");
+  use.type = "button";
+  const status = element("div", "upload-status");
+  status.setAttribute("role", "status");
+  const say = (text, isError) => {
+    status.textContent = text;
+    status.classList.toggle("error", Boolean(isError));
+  };
+  const option = (label, value) => {
+    const node = element("option", "", label);
+    node.value = value;
+    return node;
+  };
+  pieceSelect.appendChild(option("Choose a piece", ""));
+  sectionSelect.appendChild(option("Choose a section", ""));
+  queryResult("item.list", { type: "piece" }).then((answer) => {
+    const pieces = answer.ok && Array.isArray(answer.data.items) ? answer.data.items : [];
+    for (const piece of pieces) {
+      pieceSelect.appendChild(option(piece.name || piece.id, piece.id));
+    }
+    if (pieces.length === 0) {
+      say("There is no piece yet.");
+    }
+  });
+  pieceSelect.addEventListener("change", async () => {
+    sectionSelect.innerHTML = "";
+    sectionSelect.appendChild(option("Choose a section", ""));
+    if (pieceSelect.value === "") {
+      return;
+    }
+    const answer = await queryResult("item.get", { id: pieceSelect.value });
+    if (!answer.ok) {
+      say(MaterialsModel.errorText(answer.data, "The piece could not be read"), true);
+      return;
+    }
+    const names = pieceSectionNames(answer.data.body);
+    for (const name of names) {
+      sectionSelect.appendChild(option(name, name));
+    }
+    say(names.length === 0 ? "This piece has no sections to choose." : "");
+  });
+  use.addEventListener("click", async () => {
+    if (pieceSelect.value === "" || sectionSelect.value === "") {
+      say("Choose a piece and one of its sections first.", true);
+      return;
+    }
+    const answer = await commandResult("section.set", {
+      target: pieceSelect.value,
+      params: { id: sectionSelect.value, motive: { item_id: id, version: item.current_version } },
+    });
+    say(answer.ok ? `Section ${sectionSelect.value} takes this motif (v${item.current_version}).` : MaterialsModel.errorText(answer.data, "The section could not be set"), !answer.ok);
+  });
+  row.append(pieceSelect, sectionSelect, use);
+  box.append(row, status);
+  return box;
 }
 
 /* The motif form. Returns {el, values(), fill, showError(text, field)}.
