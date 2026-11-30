@@ -154,6 +154,14 @@ form of this motif" makes the picked motif a form of this one; the variant tree 
   is `linked: <derivation>`. Answers `{"item"}`. `400` when the recognition found no chain, `404` for a source
   version that is not there, `409` when the item is the source or one of its ancestors.
 
+## Combined motifs
+
+`composer.combine` and `item.combine` (R-808, `composition/combine.c`) join the segments of 2 to 4 motifs into a motif of its own, through the Composer's [combine entry](../../composer/docs/combine.md). `params.parts` is 2 to 4 of `{item_id, version, segment, transpose}`: `version` defaults to the item's current, `segment` is a label, `{first, last}` or absent for the whole motif, `transpose` is -7 to 7 steps. Every part must be an analyzed full melodic motif in the first part's meter and key (else `/params/parts/<i>`: `every part needs a full melodic motif in <meter>`); a Composer refusal comes back under `/params` (`/params/parts/1/segment` for an unknown label).
+
+- `composer.combine` answers `{body, derivation}`: the version body of the joined motif (its `analysis` is the Composer's, its `features` one run a part, labelled `a` to `d`) and the derivation text, nothing saved.
+- `item.combine` (`name` required, 1 to 200 characters; `project_id` the first part's by default; `note` the derivation by default) saves it as a motif, not a variant: its `derived` is `{source_item, source_version` (the first part), `operations` (`[{op: "join", params: {parts}}]`), `seed: null`, `kind: "variant"`, `kept: []`, `changed`, `functions: ["beginning"]`, `flag: "unflagged"`, `standalone: true`, `sources}`. `sources` are the 2 to 4 `{item_id, version, segment, transpose}`, the first equal to the source; a record with `sources` must be standalone.
+- The version's envelope lineage is `derived_from` the first part and `combined_with` the others (`[{item_id, version}]`).
+
 ## Motive-forms: harmony, functions and remoteness
 
 Every Composer call for a motif (`motive` on save, `variants`, render and

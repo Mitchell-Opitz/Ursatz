@@ -26,7 +26,7 @@ A command that runs long answers with its job (`{"job": {"id", "kind", "state"}}
 
 ## Commands
 
-64 commands; `job.cancel` is a runtime control and writes no record, the others are journaled under their name. Each is defined once, as a schema in `workshop/commands/<family>.json` (target, base version, params with their types and limits, reply, job, example); `workshop_command` checks a command's target and params from it before the handler runs, and the generated [command reference](command-reference.md) lists every command with its params. The tool `commands` prints the reference (`sheet`, `markdown`), the grammar of the text form, every schema as JSON and the help of one command ([tools](tools.md#commands)); a command written as text is read by `ursatz apply` ([data folder](../../cli/docs/data-folder.md)).
+71 commands; `job.cancel` is a runtime control and writes no record, the others are journaled under their name. Each is defined once, as a schema in `workshop/commands/<family>.json` (target, base version, params with their types and limits, reply, job, example); `workshop_command` checks a command's target and params from it before the handler runs, and the generated [command reference](command-reference.md) lists every command with its params. The tool `commands` prints the reference (`sheet`, `markdown`), the grammar of the text form, every schema as JSON and the help of one command ([tools](tools.md#commands)); a command written as text is read by `ursatz apply` ([data folder](../../cli/docs/data-folder.md)).
 
 A check that fails is `URSATZ_ERR_REQUEST` at its path: `/target` (`<command> needs a target`, `<command> takes no target`), `/params/<name>` (`<name> is required`, `<name> must be a string`, `a whole number`, `true or false`, `one of a, b, c`, `a rational like 3/4`, `an object`, `a list`; `<name> must be from <min> to <max>`; `<name> is longer than <n> characters`; `/params/<name>/<i>` for the item of a list) and `give exactly one of <a>, <b>`. A member no schema declares passes until the GUI sends exactly the declared params; the handlers keep the checks of meaning (a note a motif needs, a thing that is not found, a conflict).
 
@@ -58,7 +58,7 @@ Names are `<family>.<what>`; params go in one JSON object. `id` names the thing 
 |---|---|
 | Library | `library.list` (filters `composer`, `source`, `tag`, `unassigned`, `untagged`, and `collection`: its members only), `library.groups` (composers, sources, tags and their counts, `collection` as above), `library.piece` (`id`, `document=summary` for the summary only), `library.document` (`id`, `sections`), `library.view`, `library.musicxml`, `library.meter-defaulted`, `library.playback` |
 | Collections | `collection.list`, `collection.get`, `collection.pieces` |
-| Composer | `composer.status`, `composer.vocabulary`, `composer.forms`, `composer.variant-operations`, `composer.render`, `composer.random-motifs`, `composer.import-motif` (a MIDI file in `bytes`), `composer.recognize` |
+| Composer | `composer.status`, `composer.vocabulary`, `composer.forms`, `composer.variant-operations`, `composer.render`, `composer.random-motifs`, `composer.import-motif` (a MIDI file in `bytes`), `composer.recognize`, `composer.combine` (`parts`) |
 | Styles and links | `style.list`, `style.get`, `links.list`, `links.get`, `links.piece` |
 | Jobs | `job.get`, `job.list` (queued and running jobs, newest first) |
 | Journal | `journal.list` (`target`: a record's target, `limit`: 1 to 1000, default 20; the records newest first, each `{seq, id, command, actor, at, target, base_version, writes, removes}` with the final paths it wrote and removed) |
@@ -68,6 +68,8 @@ Names are `<family>.<what>`; params go in one JSON object. `id` names the thing 
 | Settings | `settings.resolve` (`project_id`, `item_id`, `section_id`, `style_id`, `taste`, `settings`, `overrides`, `off`, `all`), `settings.scope` (`scope`), `settings.list`, `settings.keys` ([settings](settings.md)) |
 
 `item.validate` resolves the references of a body and calls `composer_api_validate`; it answers the Composer's refusal with its path (`/request/...`). `item.variants` and `item.each-op` run the Composer's variant engine on a motif body and answer the candidates without storing them (the page stores one with `item.save-variant`). `library.piece` also publishes `analysis-stale` when the piece's analysis is stale.
+
+`item.combine` (R-808) makes a motif of its own from the segments of 2 to 4 motifs (`parts`, `name`, `project_id`, `note`); `composer.combine` answers the same motif as `{body, derivation}` without saving it ([variants](variants.md#combined-motifs)).
 
 ## Failures
 
