@@ -355,6 +355,7 @@ function buildAddVersionRequest(id, body, note) {
 const MOTIF_TABS = [
   { id: "motif", label: "Motif" },
   { id: "variants", label: "Variants" },
+  { id: "family", label: "Family" },
   { id: "used-by", label: "Used by" },
   { id: "other", label: "Other" },
 ];

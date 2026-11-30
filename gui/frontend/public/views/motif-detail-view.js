@@ -1,4 +1,4 @@
-/* The motif detail page (P18 B3): a header, a tab bar (Motif, Variants, Used by, Other) and one pane per tab. The
+/* The motif detail page (P18 B3): a header, a tab bar (Motif, Variants, Family, Used by, Other) and one pane per tab. The
  * panes are built once and shown or hidden, so the editor keeps what was typed when another tab is open. The
  * Variants pane mounts the first time it is shown. The pieces (buildMotifEditor, buildMotifScore, buildAnalysisPanel,
  * buildUsedByTable, buildUsesSection, buildVersionsList, buildSubjectsField, VariantTreeView, MotifCompareView)
@@ -7,6 +7,7 @@
 import Vocabulary from "../core/vocabulary.js";
 import { el as element } from "../core/dom.js";
 import MaterialsModel from "../models/materials-model.js";
+import FamilyView from "./family-view.js";
 import MotifCompareView from "./motif-compare-view.js";
 import VariantTreeView from "./variant-tree-view.js";
 import ScoreWorkspace from "../score/score-workspace.js";
@@ -26,6 +27,7 @@ function render(content, ctx) {
   const builders = {
     motif: (pane) => buildMotifPane(pane, ctx),
     variants: (pane) => buildVariantsPane(pane, ctx),
+    family: (pane) => FamilyView.mount(pane, ctx),
     "used-by": (pane) => pane.appendChild(buildUsedByTable(data.used_by, item.current_version)),
     other: (pane) => buildOtherPane(pane, ctx),
   };
