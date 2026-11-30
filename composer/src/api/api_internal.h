@@ -13,6 +13,7 @@
 #include <ursatz_composer/preferences.h>
 #include <ursatz_composer/motive.h>
 #include <ursatz_composer/regenerate.h>
+#include <ursatz_composer/variant_registry.h>
 #include <ursatz_composer/style.h>
 #include "util/job.h"
 
@@ -157,6 +158,11 @@ UrsatzStatus api_read_motive_extras(const cJSON *object, const char *base, const
  */
 UrsatzStatus api_read_degrees_motive(const KnowledgeSnapshot *knowledge, const char *what, const char *base, const cJSON *object, const char *role,
                                        const PlanMeter *meter, const SpelledKey *key, Motive *out, UrsatzError *error);
+/*
+ * Reads {"steps": [{"op", "params"}]} (1 to VARIANT_CHAIN_MAX steps) into *chain: the variants entry's "chain" and a transformation preset's
+ * "operations" (R-809). Refusals are URSATZ_ERR_REQUEST at base_path ("/chain": the object), base_path/steps and base_path/steps/<i>[/params/<name>].
+ */
+UrsatzStatus api_read_variant_chain(const cJSON *root, const char *base_path, VariantChain *chain, UrsatzError *error);
 /* The motive and its analysis as the motive entry's document, parsed. NULL on failure; caller deletes. */
 cJSON *api_motive_document(const Motive *motive);
 /* The GROW_FUNCTION_* bits a form's "functions" list names. */

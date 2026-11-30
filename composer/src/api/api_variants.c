@@ -107,21 +107,22 @@ static UrsatzStatus set_param(VariantStep *step, size_t number, const char *base
     return URSATZ_OK;
 }
 
-/* Reads {"steps": [{"op", "params"}]} into *chain. */
-static UrsatzStatus read_chain(const cJSON *root, VariantChain *chain, UrsatzError *error) {
+UrsatzStatus api_read_variant_chain(const cJSON *root, const char *base_path, VariantChain *chain, UrsatzError *error) {
     memset(chain, 0, sizeof *chain);
     const cJSON *steps = cJSON_GetObjectItemCaseSensitive(root, "steps");
+    char path[96];
     if (!cJSON_IsArray(steps)) {
-        return api_fail(error, URSATZ_ERR_REQUEST, "/chain", "expected {\"steps\": [...]}");
+        return api_fail(error, URSATZ_ERR_REQUEST, base_path, "expected {\"steps\": [...]}");
     }
     if (cJSON_GetArraySize(steps) < 1 || cJSON_GetArraySize(steps) > VARIANT_CHAIN_MAX) {
-        return api_fail(error, URSATZ_ERR_REQUEST, "/chain/steps", "a chain has 1 to %d steps", VARIANT_CHAIN_MAX);
+        snprintf(path, sizeof path, "%s/steps", base_path);
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "a chain has 1 to %d steps", VARIANT_CHAIN_MAX);
     }
     const cJSON *item = NULL;
     cJSON_ArrayForEach(item, steps) {
         size_t number = chain->step_count + 1;
         char base[96];
-        snprintf(base, sizeof base, "/chain/steps/%zu", chain->step_count);
+        snprintf(base, sizeof base, "%s/steps/%zu", base_path, chain->step_count);
         const cJSON *op = cJSON_GetObjectItemCaseSensitive(item, "op");
         const cJSON *params = cJSON_GetObjectItemCaseSensitive(item, "params");
         VariantStep *step = &chain->steps[chain->step_count];
@@ -529,7 +530,7 @@ static UrsatzStatus read_variants_request(const cJSON *request, VariantsRequest 
         if (!cJSON_IsObject(chain)) {
             return api_fail(error, URSATZ_ERR_REQUEST, "/chain", "expected {\"steps\": [...]}");
         }
-        return read_chain(chain, &read->chain, error);
+        return api_read_variant_chain(chain, "/chain", &read->chain, error);
     }
     return URSATZ_OK;
 }
