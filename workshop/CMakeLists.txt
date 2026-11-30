@@ -77,6 +77,7 @@ add_library(ursatz_workshop_engine STATIC
     src/composition/themes.c
     src/composition/harmonies.c
     src/composition/variants.c
+    src/composition/combine.c
     src/rendering/export.c
     src/rendering/playback.c
     src/rendering/render_cache.c
