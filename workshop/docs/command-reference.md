@@ -124,11 +124,11 @@ Sections: add, remove, move, resize and set the sections of a piece version's re
 
 | Command | Target | Params | Does |
 |---|---|---|---|
-| `section.insert` | `item:<id>@v<n>` | `id string [after string] [before string] [bars int] [beats int] [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda] [cadence PAC\|IAC\|HC\|DC\|PC] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct] [smoothness smooth\|abrupt] [accents list] [blueprint object] [note string]` | Add a section to a piece's request after or before another |
+| `section.insert` | `item:<id>@v<n>` | `id string [after string] [before string] [bars int] [beats int] [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda] [cadence PAC\|IAC\|HC\|DC\|PC] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct] [smoothness smooth\|abrupt] [accents list] [blueprint object] [motive object] [note string]` | Add a section to a piece's request after or before another |
 | `section.delete` | `item:<id>@v<n>` | `id string [note string]` | Remove a section from a piece's request |
 | `section.move` | `item:<id>@v<n>` | `id string [after string] [before string] [note string]` | Move a section after or before another |
 | `section.resize` | `item:<id>@v<n>` | `id string [bars int] [beats int] [note string]` | Change the length of a section |
-| `section.set` | `item:<id>@v<n>` | `id string [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda\|none] [cadence PAC\|IAC\|HC\|DC\|PC\|none] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct\|none] [smoothness smooth\|abrupt] [accents list] [blueprint object] [note string]` | Change the role, letter, function, cadence, pickup, fill, region or harmony |
+| `section.set` | `item:<id>@v<n>` | `id string [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda\|none] [cadence PAC\|IAC\|HC\|DC\|PC\|none] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct\|none] [smoothness smooth\|abrupt] [accents list] [blueprint object] [motive object] [note string]` | Change the role, letter, function, cadence, pickup, fill, region or harmony |
 
 ## Settings
 
