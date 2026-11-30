@@ -97,6 +97,7 @@ typedef struct {
     PlanNoteId *note_ids;             /* owned; parallel to events: the plan note each event is (0 for notes in no plan) */
     PlanNoteId *note_sources;         /* owned; parallel to events: that note's source, 0 for none */
     PlanNoteOperation *note_operations; /* owned; parallel to events: how it was made from its source */
+    bool *accents;                    /* owned; parallel to events: the note is inside an accented section and starts on one of its accents (R-798); NULL when no section is accented */
     RenderedPart *parts;              /* owned; only parts that have notes */
     size_t part_count;
     MeterMap *meter_map;              /* owned; NULL when no meter span was rendered */

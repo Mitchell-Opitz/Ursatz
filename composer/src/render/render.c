@@ -58,6 +58,7 @@ void rendered_plan_destroy(RenderedPlan *rendered) {
     free(rendered->note_ids);
     free(rendered->note_sources);
     free(rendered->note_operations);
+    free(rendered->accents);
     free(rendered->parts);
     meter_map_destroy(rendered->meter_map);
     free(rendered->keys);
@@ -392,6 +393,61 @@ typedef struct {
     PlanNoteId source;
     PlanNoteOperation operation;
 } NoteSource;
+
+/*
+ * The notes that start on an accent of their section (R-798): a note inside an accented section whose onset, measured from the barline of the bar
+ * it is in (the meter's), equals one of the section's accents (beats of the meter). `out->accents` is made only when a section is accented.
+ */
+static PlanRenderResult mark_accents(const Plan *plan, const NoteSource *notes, size_t note_count, const LaneSpanId *meter_spans, size_t meter_count,
+                                     RenderedPlan *out) {
+    for (NodeId node = 1; node <= plan_node_count(plan); node++) {
+        if (!plan_has_node(plan, node) || plan_node_kind(plan, node) != PLAN_NODE_SECTION) {
+            continue;
+        }
+        const SectionDescription *section = plan_node_section(plan, node);
+        PlanSpan span = plan_node_span(plan, node);
+        Rational end;
+        if (!section || section->accent_count == 0 || meter_count == 0 || plan_span_end(span, &end) != PLAN_OK) {
+            continue;
+        }
+        if (!out->accents) {
+            out->accents = calloc(note_count, sizeof(bool));
+            if (!out->accents) {
+                return PLAN_RENDER_ERR_ALLOC;
+            }
+        }
+        for (size_t i = 0; i < note_count; i++) {
+            Rational onset = notes[i].onset;
+            if (rational_cmp(onset, span.start) < 0 || rational_cmp(onset, end) >= 0) {
+                continue;
+            }
+            /* the meter span the note is in (the last that starts at or before it) */
+            size_t m = 0;
+            for (size_t k = 0; k < meter_count; k++) {
+                if (rational_cmp(plan_lane_span_span(plan, meter_spans[k]).start, onset) <= 0) {
+                    m = k;
+                }
+            }
+            const PlanMeter *meter = &plan_lane_span_payload(plan, meter_spans[m])->meter;
+            Rational meter_start = plan_lane_span_span(plan, meter_spans[m]).start;
+            Rational beat = {1, meter->beat_unit > 0 ? meter->beat_unit : 4};
+            Rational bar, from_start, bars, in_bar;
+            long long whole_bars;
+            if (rational_mul_int(beat, meter->beats_per_bar, &bar) != RATIONAL_OK || rational_sub(onset, meter_start, &from_start) != RATIONAL_OK ||
+                rational_div(from_start, bar, &bars) != RATIONAL_OK || rational_floor(bars, &whole_bars) != RATIONAL_OK ||
+                rational_mul_int(bar, whole_bars, &bars) != RATIONAL_OK || rational_sub(from_start, bars, &in_bar) != RATIONAL_OK) {
+                continue;
+            }
+            for (size_t a = 0; a < section->accent_count; a++) {
+                Rational at;
+                if (rational_mul(section->accents[a], beat, &at) == RATIONAL_OK && rational_equals(at, in_bar)) {
+                    out->accents[i] = true;
+                }
+            }
+        }
+    }
+    return PLAN_RENDER_OK;
+}
 
 static int compare_notes(const void *left, const void *right) {
     const NoteSource *a = left;
@@ -766,6 +822,9 @@ static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, Ren
         }
     }
 
+    if (result == PLAN_RENDER_OK && note_count > 0) {
+        result = mark_accents(plan, notes, note_count, meter_spans, meter_count, out);
+    }
     tuning_system_destroy(tuning);
     free(notes);
     free(keys);
