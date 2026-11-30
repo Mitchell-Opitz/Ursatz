@@ -299,6 +299,7 @@ static MusicXmlExportResult gather_notes(Prep *prep) {
         note->index = i;
         note->part = score->part_index != NULL ? score->part_index[i] : 0;
         note->staff = score->staff != NULL ? score->staff[i] : 1;
+        note->accent = score->accents != NULL && score->accents[i];
         if (note->part >= prep->part_count) {
             return MUSICXML_EXPORT_ERR_UNKNOWN_PART;
         }

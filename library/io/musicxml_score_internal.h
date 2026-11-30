@@ -65,6 +65,7 @@ typedef struct {
     unsigned long dur_d;
     unsigned actual; /* the notated tuplet of the event: actual notes in the time of normal, 0 and 0 for none */
     unsigned normal;
+    bool accent;     /* the note is written with an accent articulation on its first piece */
 } NoteRec;
 
 /* Something written between notes at a position: a key signature now, markings next. Sorted by part, tick, kind. */

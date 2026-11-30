@@ -446,6 +446,7 @@ MovementExportResult movement_export_musicxml(const Work *work, const Movement *
     score.count = built.count;
     score.part_index = built.part_index;
     score.staff = built.staff;
+    score.accents = built.any_accent ? built.accent : NULL;
     score.parts = parts;
     score.part_count = part_count;
     score.meter_map = movement_meter_map(movement);
