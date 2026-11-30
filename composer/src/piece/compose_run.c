@@ -1049,12 +1049,18 @@ static bool has_key_changes(const Plan *plan) {
     return plan_lane_find(plan, PLAN_LANE_REGION, 0, everything, NULL, 0) > 1;
 }
 
+/* Whether the plan's form record is the game loop, the form whose sections the request gives. */
+static bool is_game_loop(const Plan *plan) {
+    const PlanFormRecord *record = plan_form_record(plan);
+    return record != NULL && strcmp(record->name, "game-loop") == 0;
+}
+
 /* The checks of a plan with several keys; PIECE_ERR_STUCK, marked in the outcome, when it fails them. */
 static PieceResult check_keys(ComposerHearing *hearing, const Plan *plan, unsigned checks, ComposeOutcome *outcome) {
     /* A check the form does not name is not run: its result stays as the outcome was cleared, ok. */
     outcome->key_check.ok = true;
     outcome->cadence_check.ok = true;
-    bool read = (!(checks & FORM_CHECK_KEYS) || piece_check_keys_in(hearing, plan, &outcome->key_check)) &&
+    bool read = (!(checks & FORM_CHECK_KEYS) || piece_check_keys_in(hearing, plan, is_game_loop(plan), &outcome->key_check)) &&
                 (!(checks & FORM_CHECK_CADENCES) || piece_check_cadences(plan, &outcome->cadence_check));
     if (read && outcome->key_check.ok && outcome->cadence_check.ok) {
         return PIECE_OK;
