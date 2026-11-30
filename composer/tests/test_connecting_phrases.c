@@ -58,10 +58,15 @@ typedef struct {
     Plan *plan;
 } Run;
 
+static bool WITH_LAYERS = false; /* the next compose also asks for the realization's layers */
+
 static Run compose(cJSON *piece) {
     Run run;
     memset(&run, 0, sizeof(run));
     cJSON *request = wrap(piece);
+    if (WITH_LAYERS) {
+        assert(cJSON_AddBoolToObject(request, "layers", true));
+    }
     char *text = cJSON_PrintUnformatted(request);
     cJSON_Delete(request);
     ComposerResponse response;
@@ -203,10 +208,186 @@ static void test_default_move(void) {
     release(&run);
 }
 
+/* --- the connecting phrase drawn as a blueprint (R-800) --- */
+
+#define KNIGHT                                                                                                                                      \
+    "{\"schema\":\"ursatz-piece-request\",\"schema_version\":1,\"key\":\"C\",\"material\":\"major\",\"meter\":\"4/4\",\"motive\":null,\"sections\":[" \
+    "{\"id\":\"a\",\"role\":\"body\",\"letter\":\"A\",\"bars\":8,\"fill\":{\"kind\":\"motif\",\"motive\":" MOTIVE ",\"into\":\"sentence\"}}," \
+    "{\"id\":\"b\",\"role\":\"body\",\"letter\":\"B\",\"bars\":8,\"region\":{\"relation\":\"subdominant\",\"anchor\":\"home\"},"             \
+    "\"fill\":{\"kind\":\"motif\",\"into\":\"period\"}},"                                                                                          \
+    "{\"id\":\"t\",\"role\":\"body\",\"letter\":\"T\",\"bars\":4,\"region\":{\"relation\":\"tritone\",\"anchor\":\"home\"},"                  \
+    "\"connect\":{\"move\":\"chromatic\",\"smoothness\":\"smooth\"}%s},"                                                                              \
+    "{\"id\":\"c\",\"role\":\"body\",\"letter\":\"C\",\"bars\":8,\"region\":{\"relation\":\"tritone\",\"anchor\":\"home\"},"                  \
+    "\"fill\":{\"kind\":\"motif\",\"into\":\"sentence\"}},"                                                                                        \
+    "{\"id\":\"r\",\"role\":\"body\",\"letter\":\"R\",\"bars\":4,\"region\":\"home\",\"connect\":{\"move\":\"chromatic\",\"smoothness\":\"smooth\"}}]}"
+
+#define T_ACCENTS ",\"accents\":[\"0\",\"3/2\",\"3\"]"
+
+static cJSON *knight(const char *t_extra) {
+    char text[4096];
+    snprintf(text, sizeof(text), KNIGHT, t_extra);
+    cJSON *piece = cJSON_Parse(text);
+    assert(piece);
+    return piece;
+}
+
+/* The notes of every line of the realization that start in the span, with the line's id, onset in whole notes and accent mark. */
+static size_t line_notes_in(const Run *run, double from, double to, const char *line_id, double onsets[256], bool accents[256]) {
+    const cJSON *realization = cJSON_GetObjectItemCaseSensitive(run->document, "realization");
+    const cJSON *movement = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(realization, "work"), "movements"), 0);
+    const cJSON *line = NULL;
+    size_t count = 0;
+    cJSON_ArrayForEach(line, cJSON_GetObjectItemCaseSensitive(movement, "lines")) {
+        if (strcmp(cJSON_GetObjectItemCaseSensitive(line, "id")->valuestring, line_id) != 0) {
+            continue;
+        }
+        const cJSON *note = NULL;
+        cJSON_ArrayForEach(note, cJSON_GetObjectItemCaseSensitive(line, "notes")) {
+            const cJSON *onset = cJSON_GetObjectItemCaseSensitive(note, "onset");
+            double at = cJSON_GetObjectItemCaseSensitive(onset, "num")->valuedouble / cJSON_GetObjectItemCaseSensitive(onset, "den")->valuedouble;
+            if (at >= from - 1e-9 && at < to - 1e-9 && count < 256) {
+                onsets[count] = at;
+                accents[count++] = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(note, "accent"));
+            }
+        }
+    }
+    return count;
+}
+
+static bool near_accent(double within_bar) {
+    return within_bar < 0.01 || (within_bar > 0.37 && within_bar < 0.38) || (within_bar > 0.74 && within_bar < 0.76);
+}
+
+/* T of the knight shape (chords I II IV V7) with accents 0, 3/2 and 3: its blueprint, and the notes of its lines on the accents. */
+static void test_knight_accents(void) {
+    WITH_LAYERS = true;
+    Run run = compose(knight(T_ACCENTS));
+    WITH_LAYERS = false;
+    if (run.status != URSATZ_OK) {
+        fprintf(stderr, "refused at '%s': %s\n", run.path, run.message);
+    }
+    assert(run.status == URSATZ_OK);
+    const cJSON *row = row_of(&run, "t");
+    const cJSON *bars = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(row, "blueprint"), "bars");
+    assert(cJSON_GetArraySize(bars) == 4);
+    static const char *const CHORDS[4] = {"I", "II", "IV", "V7"};
+    for (int bar = 0; bar < 4; bar++) {
+        assert(strcmp(text_of(cJSON_GetArrayItem(bars, bar), "chords"), CHORDS[bar]) == 0);
+    }
+    /* the bars after the presentation give the accents' rhythm; the presentation's restate the motif, which an echo gives no rhythm */
+    for (int bar = 2; bar < 4; bar++) {
+        assert(strcmp(text_of(cJSON_GetArrayItem(bars, bar), "rhythm"), "x:q. x:q. x:q") == 0);
+    }
+    /* T's span: bars 17 to 20 (A and B are 8 bars each) */
+    const double from = 16.0;
+    const double to = 20.0;
+    static const char *const LINES[3] = {"melody", "bass", "inner-1"};
+    for (int l = 0; l < 3; l++) {
+        double onsets[256];
+        bool accents[256];
+        size_t count = line_notes_in(&run, from, to, LINES[l], onsets, accents);
+        assert(count > 0);
+        size_t on_accent[4] = {0, 0, 0, 0};
+        for (size_t i = 0; i < count; i++) {
+            double within = onsets[i] - (double)(long)onsets[i];
+            assert(accents[i] == near_accent(within)); /* a note starts on an accent exactly when it is accented */
+            if (near_accent(within)) {
+                on_accent[(size_t)(onsets[i] - from)]++;
+            }
+        }
+        /* bass and accompaniment strike every accent of every bar; the melody the bars its ideas give the accents' rhythm (the liquidated fragments' bar does not) */
+        for (int bar = 0; bar < 4; bar++) {
+            assert(on_accent[bar] >= (l == 0 && bar == 2 ? 1u : 3u) || (l == 0 && bar == 2));
+        }
+    }
+    release(&run);
+}
+
+/* A common-tone move with accents on T anchors the last onset before the half and onset 0 after it on the common pitch class (B). */
+static void test_common_tone_anchors(void) {
+    Run run = compose(loop_request(",\"connect\":{\"move\":\"common-tone\",\"smoothness\":\"smooth\"}" T_ACCENTS, TRITONE_KEY, FIXED_T));
+    if (run.status != URSATZ_OK) {
+        fprintf(stderr, "refused at '%s': %s\n", run.path, run.message);
+    }
+    assert(run.status == URSATZ_OK);
+    const cJSON *bars = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(row_of(&run, "t"), "blueprint"), "bars");
+    assert(cJSON_GetArraySize(bars) == 4 && strcmp(text_of(cJSON_GetArrayItem(bars, 1), "chords"), "III") == 0 &&
+           strcmp(text_of(cJSON_GetArrayItem(bars, 2), "chords"), "IV") == 0);
+    /*
+     * Both anchors are on the melody spans, a B on the last accent before the half (plan time 39/4) and a B at the half (10/1): the B of III held into IV. A bar
+     * that restates the motif exactly (the presentation's second bar) keeps the motif's pitch, so only the note at the half is a B in this 4-bar sentence.
+     */
+    LaneSpanId ids[512];
+    PlanSpan span = {{8, 1}, {4, 1}};
+    size_t spans = plan_lane_find(run.plan, PLAN_LANE_MELODY, 0, span, ids, 512);
+    bool anchored_before = false;
+    bool anchored_at_half = false;
+    int at_half = -1;
+    for (size_t i = 0; i < spans && i < 512; i++) {
+        PlanSpan lane_span = plan_lane_span_span(run.plan, ids[i]);
+        for (size_t c = 0; c < plan_lane_span_constraint_count(run.plan, ids[i]); c++) {
+            const PlanConstraint *constraint = plan_lane_span_constraint_at(run.plan, ids[i], c);
+            if (constraint->kind != PLAN_CONSTRAINT_ANCHOR || constraint->params.anchor.midi % 12 != 11) {
+                continue;
+            }
+            double at = (double)lane_span.start.num / (double)lane_span.start.den +
+                        (double)constraint->params.anchor.offset.num / (double)constraint->params.anchor.offset.den;
+            anchored_before = anchored_before || (at > 9.74 && at < 9.76);
+            anchored_at_half = anchored_at_half || (at > 9.99 && at < 10.01);
+        }
+        const PlanLanePayload *payload = plan_lane_span_payload(run.plan, ids[i]);
+        for (size_t n = 0; n < payload->notes.note_count; n++) {
+            double at = (double)lane_span.start.num / (double)lane_span.start.den + (double)payload->notes.notes[n].offset.num / (double)payload->notes.notes[n].offset.den;
+            if (at > 9.99 && at < 10.01) {
+                at_half = payload->notes.notes[n].midi;
+            }
+        }
+    }
+    assert(anchored_before && anchored_at_half && at_half >= 0 && at_half % 12 == 11);
+    release(&run);
+}
+
+/* A blueprint fill on a connecting section keeps its own rhythm for a bar it gives one. */
+static void test_blueprint_fill_on_connect(void) {
+    cJSON *piece = knight("");
+    cJSON *section = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(piece, "sections"), 2);
+    cJSON *fill = cJSON_AddObjectToObject(section, "fill");
+    cJSON_AddStringToObject(fill, "kind", "blueprint");
+    cJSON *blueprint = cJSON_AddObjectToObject(fill, "blueprint");
+    cJSON *bars = cJSON_AddArrayToObject(blueprint, "bars");
+    const char *rhythms[4] = {"x:q x:q x:q x:q", "x:h x:h", NULL, NULL};
+    for (int bar = 0; bar < 4; bar++) {
+        cJSON *spec = cJSON_CreateObject();
+        if (rhythms[bar]) {
+            cJSON_AddStringToObject(spec, "rhythm", rhythms[bar]);
+        }
+        cJSON_AddItemToArray(bars, spec);
+    }
+    cJSON_AddStringToObject(fill, "into", "sentence");
+    WITH_LAYERS = true;
+    Run run = compose(piece);
+    WITH_LAYERS = false;
+    if (run.status != URSATZ_OK) {
+        fprintf(stderr, "refused at '%s': %s\n", run.path, run.message);
+    }
+    assert(run.status == URSATZ_OK);
+    /* the second bar of T is two half notes */
+    double onsets[256];
+    bool accents[256];
+    size_t count = line_notes_in(&run, 17.0, 18.0, "melody", onsets, accents);
+    assert(count == 2 && onsets[0] > 16.99 && onsets[0] < 17.01 && onsets[1] > 17.49 && onsets[1] < 17.51);
+    const cJSON *bars_back = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(row_of(&run, "t"), "blueprint"), "bars");
+    assert(strcmp(text_of(cJSON_GetArrayItem(bars_back, 0), "chords"), "I") == 0);
+    release(&run);
+}
+
 int main(void) {
     test_refusals();
     test_tritone_chromatic();
     test_default_move();
+    test_knight_accents();
+    test_common_tone_anchors();
+    test_blueprint_fill_on_connect();
     printf("test_connecting_phrases: ok\n");
     return 0;
 }
