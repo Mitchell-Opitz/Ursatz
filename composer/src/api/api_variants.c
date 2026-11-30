@@ -279,7 +279,7 @@ static void measure_variant(const Filter *filter, const Motive *basic, Variant *
 }
 
 /* The motive and its analysis as the motive entry's document, parsed. NULL on failure. */
-static cJSON *motive_document(const Motive *motive) {
+cJSON *api_motive_document(const Motive *motive) {
     MotiveAnalysis analysis;
     if (!motive_analyze(motive, &analysis)) {
         return NULL;
@@ -295,7 +295,7 @@ static cJSON *variant_object(const Variant *variant, bool detail) {
     char *text = variant_record_to_json(&variant->record);
     cJSON *object = text ? cJSON_Parse(text) : NULL;
     free(text);
-    cJSON *motive = object ? motive_document(&variant->motive) : NULL;
+    cJSON *motive = object ? api_motive_document(&variant->motive) : NULL;
     if (!motive) {
         cJSON_Delete(object);
         return NULL;
@@ -328,7 +328,7 @@ static cJSON *variant_object(const Variant *variant, bool detail) {
 static cJSON *variants_document(unsigned long seed, const Motive *source, const Variant *variants, size_t count,
                                 const Skipped *skipped, size_t skipped_count, bool each_op, bool detail, cJSON *notices) {
     cJSON *document = cJSON_CreateObject();
-    cJSON *source_document = document ? motive_document(source) : NULL;
+    cJSON *source_document = document ? api_motive_document(source) : NULL;
     cJSON *array = source_document ? cJSON_CreateArray() : NULL;
     if (!array) {
         cJSON_Delete(source_document);

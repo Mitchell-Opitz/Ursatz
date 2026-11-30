@@ -157,6 +157,8 @@ UrsatzStatus api_read_motive_extras(const cJSON *object, const char *base, const
  */
 UrsatzStatus api_read_degrees_motive(const KnowledgeSnapshot *knowledge, const char *what, const char *base, const cJSON *object, const char *role,
                                        const PlanMeter *meter, const SpelledKey *key, Motive *out, UrsatzError *error);
+/* The motive and its analysis as the motive entry's document, parsed. NULL on failure; caller deletes. */
+cJSON *api_motive_document(const Motive *motive);
 /* The GROW_FUNCTION_* bits a form's "functions" list names. */
 UrsatzStatus api_read_functions(const char *what, const char *base, const cJSON *functions, unsigned *out,
                                   UrsatzError *error);
