@@ -38,6 +38,20 @@ typedef enum {
 
 #define RELATION_MOVE_MAX 8
 
+/* How a tonal relation is reached (the entry's reached_by, R-795), in the entry's order. */
+typedef enum {
+    RELATION_MOVE_PIVOT,
+    RELATION_MOVE_DIRECT,
+    RELATION_MOVE_CHROMATIC,
+    RELATION_MOVE_COMMON_TONE,
+    RELATION_MOVE_ENHARMONIC
+} RelationMove;
+
+#define RELATION_MOVES_MAX 5
+
+const char *relation_move_name(RelationMove move);
+bool relation_move_from_name(const char *name, RelationMove *out);
+
 typedef struct {
     const char *id;
     const char *name;
@@ -49,6 +63,8 @@ typedef struct {
             int degree;         /* 1 to 7, set when by_degree is true */
             RelationMaterial material;
             const PitchMaterial *material_entry; /* set when material is ENTRY */
+            size_t move_count;                   /* reached_by; 0 when the entry gives none */
+            RelationMove moves[RELATION_MOVES_MAX];
         } tonal;
         struct {
             bool same_center;

@@ -564,6 +564,48 @@ KnowledgeStatus knowledge_read_word(Slot *slot, const cJSON *content, const char
     return KNOWLEDGE_OK;
 }
 
+static const char *const RELATION_MOVE_NAMES[RELATION_MOVES_MAX] = {"pivot", "direct", "chromatic", "common-tone", "enharmonic"};
+
+const char *relation_move_name(RelationMove move) {
+    return (int)move >= 0 && (int)move < RELATION_MOVES_MAX ? RELATION_MOVE_NAMES[move] : "";
+}
+
+bool relation_move_from_name(const char *name, RelationMove *out) {
+    int index = knowledge_word_index(name, RELATION_MOVE_NAMES, RELATION_MOVES_MAX);
+    if (index < 0) {
+        return false;
+    }
+    *out = (RelationMove)index;
+    return true;
+}
+
+static KnowledgeStatus read_moves(Slot *slot, const cJSON *content, const char *path, char *message, size_t message_size) {
+    const cJSON *moves = knowledge_member(content, "reached_by");
+    slot->relation.tonal.move_count = 0;
+    if (moves == NULL) {
+        return KNOWLEDGE_OK;
+    }
+    int count = cJSON_IsArray(moves) ? cJSON_GetArraySize(moves) : 0;
+    bool good = count >= 1 && count <= RELATION_MOVES_MAX;
+    for (int i = 0; good && i < count; i++) {
+        RelationMove move;
+        good = relation_move_from_name(knowledge_string_of(cJSON_GetArrayItem(moves, i)), &move);
+        for (int j = 0; good && j < i; j++) {
+            good = (int)slot->relation.tonal.moves[j] != (int)move;
+        }
+        if (good) {
+            slot->relation.tonal.moves[i] = move;
+        }
+    }
+    if (!good) {
+        knowledge_fail(message, message_size, path, slot->entry.id, "content.reached_by",
+                       "not a list of distinct moves: pivot, direct, chromatic, common-tone, enharmonic");
+        return KNOWLEDGE_ERR_FIELD;
+    }
+    slot->relation.tonal.move_count = (size_t)count;
+    return KNOWLEDGE_OK;
+}
+
 static KnowledgeStatus read_tonal(Slot *slot, const cJSON *content, const char *path, char *message, size_t message_size) {
     const char *id = slot->entry.id;
     const cJSON *semitones = knowledge_member(content, "root_semitones");
@@ -604,6 +646,10 @@ static KnowledgeStatus read_tonal(Slot *slot, const cJSON *content, const char *
         if (slot->material_target == NULL) {
             return KNOWLEDGE_ERR_ALLOC;
         }
+    }
+    KnowledgeStatus moves = read_moves(slot, content, path, message, message_size);
+    if (moves != KNOWLEDGE_OK) {
+        return moves;
     }
     return read_anchor(slot, content, path, message, message_size);
 }
