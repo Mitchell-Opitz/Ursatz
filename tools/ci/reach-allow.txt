@@ -42,7 +42,7 @@ composer/src/material/given.c plan_give_chords  # the plain form of plan_give_ch
 composer/src/piece/section_harmony.c piece_give_harmony  # the plain form of piece_give_harmony_in (P69 B6); its tests call it
 composer/src/piece/section_harmony.c piece_check_harmony  # the plain form of piece_check_harmony_in (P69 B6); its tests call it
 composer/src/motive/motive_text.c motive_harmony_parse  # the generator reads chord texts with motive_harmony_parse_in since P69d B9 (a colored chord needs the knowledge snapshot, R-784); the plain form has no caller but its tests
-composer/src/harmony/connect_move.c connect_move_name  # the plan's rows name the move from B3 of P71; its tests call it (B3 removes this line)
-composer/src/harmony/connect_move.c connect_move_from_name  # the piece request reads the move from B3 of P71; its tests call it (B3 removes this line)
-composer/src/harmony/connect_move.c connect_smoothness_name  # the plan's rows name the smoothness from B3 of P71; its tests call it (B3 removes this line)
-composer/src/harmony/connect_move.c connect_smoothness_from_name  # the piece request reads the smoothness from B3 of P71; its tests call it (B3 removes this line)
+composer/src/harmony/connect_move.c connect_move_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
+composer/src/harmony/connect_move.c connect_move_from_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
+composer/src/harmony/connect_move.c connect_smoothness_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
+composer/src/harmony/connect_move.c connect_smoothness_from_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
