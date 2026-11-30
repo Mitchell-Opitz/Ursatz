@@ -24,6 +24,7 @@ static const EntryRow kEntries[] = {
     {"variant_operations", NULL, false},
     {"variants", composer_api_variants, true},
     {"recognize", composer_api_recognize, true},
+    {"combine", composer_api_combine, true},
     {"random_motive", composer_api_random_motive, true},
     {"theme", composer_api_theme, true},
     {"critique", composer_api_critique, true},

@@ -46,18 +46,4 @@ composer/src/harmony/connect_move.c connect_move_name  # the rows and the sectio
 composer/src/harmony/connect_move.c connect_move_from_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
 composer/src/harmony/connect_move.c connect_smoothness_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
 composer/src/harmony/connect_move.c connect_smoothness_from_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
-composer/src/api/api_combine.c beats_text  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/api/api_combine.c combine_document  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/api/api_combine.c combine_request  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/api/api_combine.c composer_api_combine  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/api/api_combine.c labels_text  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/api/api_combine.c part_motive_request  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/api/api_combine.c read_part  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/api/api_combine.c read_segment  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/api/api_combine.c refuse_join  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/api/api_combine.c whole_member  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/motive/motive_join.c check_part  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/motive/motive_join.c motive_join  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/motive/motive_join.c motive_join_result_name  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/motive/motive_join.c note_end  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
-composer/src/motive/motive_join.c read_part  # B1 of P72: the workshop calls composer_api_combine from B2 (its kEntries row); its tests call it until then
+composer/src/motive/motive_join.c motive_join_result_name  # no app names a join result (the API words each refusal itself, P72 R-808); its tests call it
