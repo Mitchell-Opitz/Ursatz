@@ -5,6 +5,7 @@
 
 #include <common/json.h>
 
+#include "composition/combine.h"
 #include "composition/restore.h"
 #include "composition/forms.h"
 #include "coordinator/dispatch.h"
@@ -599,6 +600,13 @@ WORKSHOP_HANDLER(workshop_c_item_promote) {
 
 WORKSHOP_HANDLER(workshop_c_item_link_form) {
     return variant_command(call, reply, error, workshop_variants_link_form);
+}
+
+/* A motif joined from the segments of 2 to 4 motifs (R-808): params parts, name, project_id?, note?. The reply is the item. */
+WORKSHOP_HANDLER(workshop_c_item_combine) {
+    cJSON *item = NULL;
+    UrsatzStatus result = workshop_combine_save(call->params, &item, error);
+    return result == URSATZ_OK ? workshop_reply_member(reply, "item", item, error) : result;
 }
 
 /* Makes the next version a copy of an older one (R-667): params version and note?. The reply is {version, restored_from}. */

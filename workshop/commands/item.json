@@ -626,6 +626,46 @@
       "reply": "The new version.",
       "job": null,
       "example": "item.apply-harmony item:thm-1@v3 harmony hrm-2 version 1"
+    },
+    {
+      "name": "item.combine",
+      "summary": "Make a motif from the segments of two to four motifs",
+      "target": null,
+      "base": false,
+      "journaled": true,
+      "bytes": false,
+      "params": [
+        {
+          "name": "parts",
+          "type": "array",
+          "required": true,
+          "help": "2 to 4 parts: each {item_id, version, segment, transpose}; version defaults to the item's current, segment is a label, {first, last} or absent for the whole motif, transpose steps -7 to 7.",
+          "items": "object"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "help": "The new motif's name, 1 to 200 characters."
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": false,
+          "help": "The project that holds it; the first part's when absent."
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false,
+          "help": "The version note; the join's derivation when absent.",
+          "max_length": 500
+        }
+      ],
+      "one_of": [],
+      "reply": "The item.",
+      "job": null,
+      "example": "item.combine name \"Knight vs Hornet\"\n  parts\n    - item_id mot-1 version 1\n    - item_id mot-2 version 1 segment b"
     }
   ]
 }

@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "composition/combine.h"
 #include "coordinator/dispatch.h"
 
 /* The Composer queries (R-646): what the Composer knows and renders without saving anything. */
@@ -119,5 +120,13 @@ WORKSHOP_HANDLER(workshop_q_composer_recognize) {
     cJSON *document = NULL;
     int status = 200;
     UrsatzStatus result = workshop_variants_recognize(call->params, &document, &status, error);
+    return composer_answer(reply, document, result, status, error);
+}
+
+/* The motif joined from 2 to 4 motifs' segments, as {body, derivation}: params parts, each {item_id, version?, segment?, transpose?}. Nothing is saved. */
+WORKSHOP_HANDLER(workshop_q_composer_combine) {
+    cJSON *document = NULL;
+    int status = 200;
+    UrsatzStatus result = workshop_combine_preview(call->params, &document, &status, error);
     return composer_answer(reply, document, result, status, error);
 }

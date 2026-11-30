@@ -108,6 +108,7 @@ WORKSHOP_HANDLER(workshop_q_composer_render);
 WORKSHOP_HANDLER(workshop_q_composer_random_motifs);
 WORKSHOP_HANDLER(workshop_q_composer_import_motif);
 WORKSHOP_HANDLER(workshop_q_composer_recognize);
+WORKSHOP_HANDLER(workshop_q_composer_combine);
 WORKSHOP_HANDLER(workshop_q_composer_progression);
 
 /* knowledge (api_knowledge.c) */
@@ -247,6 +248,7 @@ WORKSHOP_HANDLER(workshop_c_item_reroll);
 WORKSHOP_HANDLER(workshop_c_item_restore);
 WORKSHOP_HANDLER(workshop_c_item_update_use);
 WORKSHOP_HANDLER(workshop_c_item_apply_harmony);
+WORKSHOP_HANDLER(workshop_c_item_combine);
 WORKSHOP_HANDLER(workshop_c_subject_create);
 WORKSHOP_HANDLER(workshop_c_subject_update);
 WORKSHOP_HANDLER(workshop_c_subject_delete);
