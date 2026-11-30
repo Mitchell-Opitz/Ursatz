@@ -9,6 +9,7 @@ add_library(ursatz_composer_engine STATIC
     api/api_motive.c
     api/api_variants.c
     api/api_combine.c
+    api/api_transform.c
     api/api_random.c
     api/api_construction.c
     api/api_grow.c
