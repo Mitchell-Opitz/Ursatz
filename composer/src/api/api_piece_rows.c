@@ -19,6 +19,7 @@
 #include <ursatz_composer/regenerate.h>
 #include <ursatz_composer/render.h>
 
+#include "piece/connect_build.h"
 #include "api_internal.h"
 #include "api_piece.h"
 #include "api_workflow.h"
@@ -485,6 +486,20 @@ size_t api_piece_collect_rows(const PieceSpec *request, const PieceVersion *vers
                 harmony_text(&request->sections[s].description.harmony, row->harmony, sizeof row->harmony);
                 if (loop_regional && loop_regions[s].has_region) {
                     snprintf(row->region, sizeof row->region, "%s", loop_regions[s].text);
+                }
+                ConnectPlan connect;
+                if (loop_regional && request->sections[s].description.has_connect &&
+                    piece_connect_chords(&request->request, loop_regions, s, request->knowledge, &connect, loop_why, sizeof loop_why) == PIECE_OK) {
+                    row->has_connect = true;
+                    snprintf(row->connect_move, sizeof row->connect_move, "%s", section_move_name((SectionMove)connect.move));
+                    snprintf(row->connect_smoothness, sizeof row->connect_smoothness, "%s", section_smoothness_name((SectionSmoothness)connect.smoothness));
+                    api_key_name(&loop_regions[s - 1].key, row->connect_from, sizeof row->connect_from);
+                    api_key_name(&loop_regions[s].key, row->connect_to, sizeof row->connect_to);
+                    size_t used = 0;
+                    for (size_t bar = 0; bar < connect.bars && used + 1 < sizeof row->connect_chords; bar++) {
+                        used += (size_t)snprintf(row->connect_chords + used, sizeof row->connect_chords - used, "%sbar %zu: %s", bar ? ", " : "",
+                                                 bar + 1, connect.chords[bar]);
+                    }
                 }
             }
         }

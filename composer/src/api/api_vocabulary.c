@@ -330,6 +330,35 @@ static const FunctionChoice FUNCTION_CHOICES[] = {
     {PIECE_FUNCTION_CODA, "Coda", CODA_PARTS, 1},
 };
 
+/* The moves of a connecting phrase and how smooth it is (R-797): {name, label}. */
+static bool add_named(cJSON *list, const char *name, const char *label) {
+    cJSON *entry = cJSON_CreateObject();
+    if (!entry || !cJSON_AddStringToObject(entry, "name", name) || !cJSON_AddStringToObject(entry, "label", label) ||
+        !cJSON_AddItemToArray(list, entry)) {
+        cJSON_Delete(entry);
+        return false;
+    }
+    return true;
+}
+
+static bool add_connect_lists(cJSON *root) {
+    static const char *const MOVE_LABELS[] = {"Pivot chord", "Common tone", "Chromatic", "Direct"};
+    static const char *const SMOOTHNESS_LABELS[] = {"Smooth", "Abrupt"};
+    cJSON *moves = add_list(root, "connect_moves");
+    cJSON *smoothness = add_list(root, "connect_smoothness");
+    for (int move = SECTION_MOVE_PIVOT; moves && move <= SECTION_MOVE_DIRECT; move++) {
+        if (!add_named(moves, section_move_name((SectionMove)move), MOVE_LABELS[move])) {
+            return false;
+        }
+    }
+    for (int level = SECTION_SMOOTH; smoothness && level <= SECTION_ABRUPT; level++) {
+        if (!add_named(smoothness, section_smoothness_name((SectionSmoothness)level), SMOOTHNESS_LABELS[level])) {
+            return false;
+        }
+    }
+    return moves && smoothness;
+}
+
 static bool add_piece_functions(cJSON *root) {
     cJSON *list = add_list(root, "piece_functions");
     for (size_t i = 0; list && i < sizeof FUNCTION_CHOICES / sizeof *FUNCTION_CHOICES; i++) {
@@ -364,7 +393,7 @@ static bool add_library_lists(cJSON *root) {
     cJSON *strategies = add_list(root, "random_motive_strategies");
     cJSON *roles = add_list(root, "roles");
     cJSON *parts = add_list(root, "piece_parts");
-    if (!forms || !strategies || !roles || !parts || !add_piece_functions(root)) {
+    if (!forms || !strategies || !roles || !parts || !add_piece_functions(root) || !add_connect_lists(root)) {
         return false;
     }
     cJSON *fills = add_list(root, "fill_kinds");
@@ -878,6 +907,18 @@ static bool add_relations(cJSON *root, const KnowledgeSnapshot *knowledge) {
         if (!item || !cJSON_AddStringToObject(item, "id", relation->id) || !cJSON_AddStringToObject(item, "name", relation->name) ||
             !cJSON_AddStringToObject(item, "family", FAMILIES[relation->family]) || !cJSON_AddItemToArray(list, item)) {
             cJSON_Delete(item);
+            return false;
+        }
+        /* a tonal relation lists the moves it is reached by (R-795) */
+        cJSON *moves = relation->family == RELATION_FAMILY_TONAL ? cJSON_AddArrayToObject(item, "moves") : NULL;
+        for (size_t m = 0; moves && m < relation->tonal.move_count; m++) {
+            cJSON *name = cJSON_CreateString(relation_move_name(relation->tonal.moves[m]));
+            if (!name || !cJSON_AddItemToArray(moves, name)) {
+                cJSON_Delete(name);
+                return false;
+            }
+        }
+        if (relation->family == RELATION_FAMILY_TONAL && !moves) {
             return false;
         }
     }

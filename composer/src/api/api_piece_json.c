@@ -157,6 +157,11 @@ static cJSON *function_json(const ApiPieceRow *row) {
         api_piece_planned_key_at(row->plan, plan_node_span(row->plan, row->node), start, sizeof start, &flats);
         planned_key_near_end(row->plan, plan_node_span(row->plan, row->node), end, sizeof end);
         const bool modulates = start[0] && end[0] && strcmp(start, end) != 0;
+        if (row->has_connect) {
+            snprintf(text, sizeof text, "a connecting phrase from %s to %s by a %s move, liquidating to the upbeat chord", row->connect_from,
+                     row->connect_to, row->connect_move);
+            break;
+        }
         snprintf(text, sizeof text, "%s%s%s, liquidating to the upbeat chord",
                  function.independent ? "an independent transition with its own motif" : "a transition grown from the main theme",
                  modulates ? ", modulating to " : "", modulates ? end : "");
@@ -248,6 +253,14 @@ static bool add_time_texts(cJSON *entry, const PieceSpec *request, const ApiPiec
     return cJSON_AddStringToObject(entry, "start_text", start) && cJSON_AddStringToObject(entry, "length_text", length);
 }
 
+/* The connecting phrase of a row (R-797): {move, smoothness, from, to, chords}, the move and smoothness the plan used. */
+static bool add_connect_json(cJSON *entry, const ApiPieceRow *row) {
+    cJSON *connect = cJSON_AddObjectToObject(entry, "connect");
+    return connect && cJSON_AddStringToObject(connect, "move", row->connect_move) &&
+           cJSON_AddStringToObject(connect, "smoothness", row->connect_smoothness) && cJSON_AddStringToObject(connect, "from", row->connect_from) &&
+           cJSON_AddStringToObject(connect, "to", row->connect_to) && cJSON_AddStringToObject(connect, "chords", row->connect_chords);
+}
+
 /* A row of a form whose sections the request gives: {id, part, function, letter, start, beats, cadence, heard, [in_scope], fill, source, [construction_text]}. */
 static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
     cJSON *entry = cJSON_CreateObject();
@@ -262,7 +275,8 @@ static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
               cJSON_AddStringToObject(entry, "fill", piece_fill_name(row->section->fill)) &&
               cJSON_AddStringToObject(entry, "source", row->source) &&
               api_add(entry, "region", string_or_null(row->region[0] ? row->region : NULL)) &&
-              api_add(entry, "harmony", string_or_null(row->harmony[0] ? row->harmony : NULL)) && add_construction_text(entry, row) &&
+              api_add(entry, "harmony", string_or_null(row->harmony[0] ? row->harmony : NULL)) &&
+              (!row->has_connect || add_connect_json(entry, row)) && add_construction_text(entry, row) &&
               add_time_texts(entry, request, row, (double)row->section->description.beats);
     if (!ok) {
         cJSON_Delete(entry);

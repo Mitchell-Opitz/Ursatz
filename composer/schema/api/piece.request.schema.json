@@ -394,6 +394,10 @@
         "harmony": {
           "$ref": "https://github.com/Mitchell-Opitz/Ursatz/library/plan/schema/section.schema.json#/$defs/harmony",
           "description": "The section's harmony, given before it is composed (R-610): a progression, a galant schema or chords at bars."
+        },
+        "connect": {
+          "$ref": "https://github.com/Mitchell-Opitz/Ursatz/library/plan/schema/section.schema.json#/$defs/connect",
+          "description": "A connecting phrase (R-797): an intro or body section of 4 or 8 bars that changes key at its half, on the chords of its move; its region is the key it reaches."
         }
       },
       "anyOf": [

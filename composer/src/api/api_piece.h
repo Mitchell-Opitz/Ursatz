@@ -222,6 +222,12 @@ typedef struct {
     char upbeat_chord[PLAN_ROMAN_NUMERAL_MAX];
     char upbeat_next[PLAN_ROMAN_NUMERAL_MAX];
     int connective;        /* -1 the section has no CONNECTIVE constraint, else whether it was written */
+    bool has_connect;      /* a connecting phrase (R-797), planned: the move and smoothness it used, the keys it joins and its chords */
+    char connect_move[16];
+    char connect_smoothness[16];
+    char connect_from[16];
+    char connect_to[16];
+    char connect_chords[192]; /* "bar 1: I, bar 2: I, bar 3: IV, bar 4: V7" */
 } ApiPieceRow;
 
 typedef struct {
