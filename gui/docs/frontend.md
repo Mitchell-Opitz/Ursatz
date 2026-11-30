@@ -75,6 +75,16 @@ Tags and Actions.
   density (attacks per beat)". A style built from a brief reads "Brief" as its source (briefs are made in the Themes
   view; the Collections view builds none).
 
+## The Work page's structure editor
+
+The Pieces tool is named Work (R-805). For a game loop piece its strip and section editor (`views/pieces-view.js` over `models/pieces-model.js`) edit the structure the Composer reads (R-797, R-798, R-803); the page holds no music, the moves, smoothness words and forms are the Composer's and the workshop's.
+
+- **Adding sections.** The selected section has Add before, Add after and Add connecting phrase after under the strip. A section is inserted next to the selected one and kept inside its part's order (`addSection` with `{before: id}` or `{after: id}`); a connecting phrase (`connectAfter`) is a 4-bar body section with `connect` `{"smoothness": "smooth"}` and the region of the section after it (home when there is none). The strip draws a connecting phrase dashed and tinted.
+- **Connection and accents.** An intro or body section has a Connecting move select (the vocabulary's `connect_moves` and "No connecting move"), a Smoothness select (`connect_smoothness`) and one accent toggle for each eighth of the bar (eight in 4/4, six in 3/4 and 6/8), written as the onset in beats (`"0"`, `"3/2"`). The body keeps `connect` and `accents` only when set, so a piece saved before is unchanged.
+- **A harmony from the Harmony Lab** (`{"$item": ...}`) is kept as it is when the piece is saved and shown read-only ("from the Harmony Lab").
+- **Refused fields.** A refusal at `/sections/<i>/<member>` (or under `/request`) selects that section and marks the field of the member (`fieldForPath` names `section.<member>`, `sectionIndexOfPath` the section).
+- **My forms.** Save as my form beside Save as new version takes a name and a slug and sends `knowledge.keep-form` for the shown version (only a saved game loop makes a form). The Form select lists `knowledge.forms` under "My forms"; choosing one gives the piece the form's meter and sections, each empty (`withHerForm`). A new piece in the Pieces list can start from one: `item.create` with `form`.
+
 ## The Settings section
 
 The theme page's Advanced part ends with a closed `details` Settings (`views/settings-panel.js`, [settings](../../workshop/docs/settings.md)). Opened, it sends `settings.resolve {item_id}` through `queryResult(name, params)` (a JSON POST to `/api/workshop/query/<name>` that resolves `{ok, status, data}` like `fetchJsonResult`) and shows the taste profile in use, one row for each setting that is not at its default with where it comes from (default, style, taste profile, project, this theme, this request, explore), and the overrides. The box "Ignore my taste profile for this theme" reads the item's off list (`settings.scope`), sends `settings.switch {scope: "item:<id>", off}` with `taste` added or removed and its other words kept, and resolves again; the section also resolves again on `settings-changed`. `models/settings-panel.js` (pure) words the sources, the values and the taste line and holds no setting's name. Editing values and a Settings or Listening page come later.
