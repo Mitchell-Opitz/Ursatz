@@ -960,6 +960,9 @@ ursatz_test(test_grow_compose_rates_fast TARGET test_grow_compose_rates ARGS fas
 ursatz_test(test_motive_fidelity LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
+# The join of motive segments (R-808).
+ursatz_test(test_motive_join LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src VALGRIND)
+
 ursatz_test_executable(test_grow_fidelity LIBS ursatz_composer_engine composer_test_support
     INCLUDES ${PROJECT_SOURCE_DIR}/src DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 ursatz_test(test_grow_fidelity_sentence TARGET test_grow_fidelity ARGS sentence)
