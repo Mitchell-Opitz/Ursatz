@@ -790,15 +790,16 @@ export function buildPieceEditor(ctx) {
     if (forms.length === 0) {
       return;
     }
-    const group = element("optgroup");
-    group.label = "My forms";
+    const heading = element("option", "", "My forms");
+    heading.disabled = true;
+    heading.value = "";
+    formSelect.appendChild(heading);
     for (const form of forms) {
       herForms.set(`form:${form.id}`, form);
       const option = element("option", "", form.name);
       option.value = `form:${form.id}`;
-      group.appendChild(option);
+      formSelect.appendChild(option);
     }
-    formSelect.appendChild(group);
   }).catch(() => {});
   const key = themeField(header, "Key", themeInput("D or Bb", state.key));
   const mode = themeField(header, "Mode", themeSelect(PiecesModel.MATERIALS, state.material));

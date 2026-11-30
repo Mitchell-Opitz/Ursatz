@@ -9,9 +9,14 @@ import { byText } from "./support/dom.js";
 import { byCommand, openPage } from "./support/page.js";
 
 const page = await openPage({
+  "POST /api/workshop/query/knowledge.forms": () => ({
+    ok: true,
+    forms: [{ id: "user.form.chase", name: "Chase loop", meter: "3/4", sections: [{ id: "x", role: "intro", letter: "I", bars: 2 }, { id: "y", role: "body", letter: "A", bars: 8 }] }],
+  }),
   "POST /api/workshop/command": byCommand({
     "item.save": { ok: true, item: { id: "mat-3", current_version: 2 }, version: 2 },
     "item.compose": { ok: true, version: 3 },
+    "knowledge.keep-form": { ok: true, entry: { id: "user.form.chase" } },
   }),
 });
 const statusEl = page.document.createElement("div");
@@ -38,6 +43,53 @@ const add = byText(editor.el, "button", "Add section");
 check(add.length === 4, "each lane has an Add section button");
 add[1].click();
 check(editor.state.sections.length === before + 1, "Add section of the body adds a section to the form state");
+
+/* R-805: the section editor's connecting move, smoothness and accents; the strip's Add before, Add after and Add connecting phrase after. */
+const selectWith = (root, label) => Array.from(root.querySelectorAll("select")).find((el) => Array.from(el.options).some((option) => option.textContent === label));
+const moveSelect = selectWith(editor.el, "No connecting move");
+check(moveSelect !== undefined && Array.from(moveSelect.options).map((option) => option.value).join(",") === ",pivot,common-tone,chromatic,direct", "the move select lists the Composer's moves and none");
+const smoothSelect = selectWith(editor.el, "Default") && Array.from(editor.el.querySelectorAll("select")).find((el) => Array.from(el.options).map((option) => option.value).join(",") === ",smooth,abrupt");
+check(smoothSelect !== undefined, "and the smoothness select lists smooth and abrupt");
+check(editor.el.querySelectorAll(".accent-toggle").length === 8, "a 4/4 bar has eight accent toggles, one for each eighth");
+const toggles = editor.el.querySelectorAll(".accent-toggle");
+toggles[0].click();
+toggles[3].click();
+const shown = editor.state.sections.find((entry) => entry.accents.length > 0);
+check(shown !== undefined && JSON.stringify(shown.accents) === '["0","3/2"]', "the toggles write the accents as beats of the bar");
+moveSelect.value = "chromatic";
+moveSelect.dispatchEvent({ type: "input" });
+check(shown.connect && shown.connect.move === "chromatic" && editor.el.querySelectorAll(".piece-block.connecting").length === 1, "the move makes the section a connecting phrase in the strip");
+const count = editor.state.sections.length;
+byText(editor.el, "button", "Add after")[0].click();
+check(editor.state.sections.length === count + 1, "Add after adds a section next to the selected one");
+byText(editor.el, "button", "Add before")[0].click();
+check(editor.state.sections.length === count + 2, "Add before another");
+byText(editor.el, "button", "Add connecting phrase after")[0].click();
+check(editor.state.sections.length === count + 3 && editor.state.sections.some((entry) => entry.connect && entry.connect.smoothness === "smooth" && entry.beats === 16), "Add connecting phrase after adds a 4-bar smooth phrase");
+
+/* her forms: the select lists them under My forms, and choosing one gives the piece its sections */
+await page.settle();
+const formSelect = selectWith(editor.el, "Chase loop");
+check(formSelect !== undefined, "the form select lists her forms from knowledge.forms");
+formSelect.value = "form:user.form.chase";
+formSelect.dispatchEvent({ type: "input" });
+check(editor.state.meter === "3/4" && editor.state.sections.length === 2 && editor.state.sections[1].beats === 24, "choosing one gives the piece its meter and sections");
+check(editor.el.querySelectorAll(".accent-toggle").length === 6, "a 3/4 bar has six accent toggles");
+
+/* Save as my form sends knowledge.keep-form for the shown version */
+const inputs = editor.el.querySelectorAll("input");
+const nameBox = inputs.find((el) => el.placeholder === "Form name");
+const slugBox = inputs.find((el) => el.placeholder === "form-slug");
+nameBox.value = "Chase loop";
+slugBox.value = "chase-loop";
+byText(editor.el, "button", "Save as my form")[0].click();
+await page.settle();
+const kept = page.commands("knowledge.keep-form")[0];
+check(kept !== undefined && kept.params.item === "mat-3" && kept.params.version === 1 && kept.params.slug === "chase-loop" && kept.params.name === "Chase loop", "Save as my form sends knowledge.keep-form for the shown version");
+slugBox.value = "Not A Slug";
+byText(editor.el, "button", "Save as my form")[0].click();
+await page.settle();
+check(page.commands("knowledge.keep-form").length === 1 && statusEl.textContent.includes("slug"), "a slug that is no slug is refused on the page");
 
 /* A sized form (the ternary at 24 bars) has the Composer's sections of its size: one lane holding a block for each. */
 const sized = buildPieceEditor({
