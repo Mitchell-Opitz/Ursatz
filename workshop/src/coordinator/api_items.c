@@ -350,6 +350,22 @@ WORKSHOP_HANDLER(workshop_q_item_variant_tree) {
     return result == URSATZ_OK ? workshop_reply_member(reply, "tree", tree, error) : result;
 }
 
+/* The family of a motif across its project, or every project with scope `all` (R-812): {root, project_id, members, elsewhere}. */
+WORKSHOP_HANDLER(workshop_q_item_family) {
+    const char *id = NULL;
+    if (!workshop_param_require_string(call->params, "item_id", &id, error)) {
+        return URSATZ_ERR_REQUEST;
+    }
+    bool bad = false;
+    const char *scope = workshop_param_string(call->params, "scope", &bad);
+    if (bad || (scope && strcmp(scope, "project") != 0 && strcmp(scope, "all") != 0)) {
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/scope", "scope is project or all");
+    }
+    cJSON *family = NULL;
+    UrsatzStatus result = workshop_material_family(id, scope && strcmp(scope, "all") == 0, &family);
+    return result == URSATZ_OK ? workshop_reply_tree(reply, family, error) : material_failure(error, result);
+}
+
 /* Candidates from the item's current degrees; nothing is saved. params id and the request members (chain, count, seed, functions,
  * distance); the reply is the job. */
 static UrsatzStatus variants_job(const WorkshopCall *call, WorkshopReply *reply, UrsatzError *error, WorkshopVariantsOp op) {

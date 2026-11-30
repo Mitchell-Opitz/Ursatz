@@ -68,6 +68,7 @@ static const QueryEntry kQueries[] = {
     {"item.variation-playback", workshop_q_item_variation_playback},
     {"item.op-checks", workshop_q_item_op_checks},
     {"item.variant-tree", workshop_q_item_variant_tree},
+    {"item.family", workshop_q_item_family},
     {"item.validate", workshop_q_item_validate},
     {"item.variants", workshop_q_item_variants},
     {"item.each-op", workshop_q_item_each_op},
