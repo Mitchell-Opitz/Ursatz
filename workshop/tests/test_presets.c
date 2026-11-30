@@ -149,7 +149,7 @@ static void test_refusals(void) {
 }
 
 int main(void) {
-    if (!harness_open(18997)) {
+    if (!harness_open(18990)) {
         return 1;
     }
     test_entries();
