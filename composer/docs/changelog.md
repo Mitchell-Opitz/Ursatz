@@ -4,7 +4,7 @@ The Composer versions and what each changed. Back to the [docs index](README.md)
 
 ## Unreleased (phase P71)
 
-API 4.13 (R-795 to R-797, P71 B1 to B3): a game loop section may have `connect` (`move`, `smoothness`): a connecting phrase that changes key at its half on the chords of its move ([connecting-phrases.md](connecting-phrases.md)); its row gains `connect` and a function text naming the keys. The K6 entry `omt.relation.tritone` and every tonal relation's `reached_by` (read as `moves`); the vocabulary lists `connect_moves`, `connect_smoothness` and the relations' `moves`. The game loop's key check no longer asks the keys to be closely related to home and counts the change into the seam's key as a modulation. `ursatz show --view summary` names a connecting phrase's move. Every other output is as it was.
+API 4.13 (R-795 to R-797, P71 B1 to B3): a game loop section may have `connect` (`move`, `smoothness`): a connecting phrase that changes key at its half on the chords of its move ([connecting-phrases.md](connecting-phrases.md)); its row gains `connect` and a function text naming the keys. The K6 entry `omt.relation.tritone` and every tonal relation's `reached_by` (read as `moves`); the vocabulary lists `connect_moves`, `connect_smoothness` and the relations' `moves`. A section's `accents` (R-798, P71 B4 and B5) make its chords and bass strike on them and its notes there louder (MIDI velocity 100) and accented in MusicXML ([accents.md](accents.md)); a playback note carries its `velocity`. The game loop's key check no longer asks the keys to be closely related to home and counts the change into the seam's key as a modulation. `ursatz show --view summary` names a connecting phrase's move. Every other output is as it was.
 
 ## Unreleased (phase P73)
 

@@ -54,6 +54,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [preferences-motif.md](preferences-motif.md): the motif group of the settings document: every setting of the segments motive generator.
 - [accompaniment.md](accompaniment.md): the accompaniment operator.
 - [connecting-phrases.md](connecting-phrases.md): connecting moves.
+- [accents.md](accents.md): section accents.
 - [voicing.md](voicing.md): the four-part voicing operator.
 - [counterpoint.md](counterpoint.md): the counter-melody operator.
 - [grow.md](grow.md): growing a theme from a motive: request, slots, stages and structure.
