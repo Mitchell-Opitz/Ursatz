@@ -107,6 +107,16 @@
       "version": 1
     },
     {
+      "id": "omt.relation.tritone", "kind": "relation", "subtype": "tonal", "name": "tritone",
+      "aliases": ["tritone key", "augmented fourth", "diminished fifth"],
+      "content": {"root_semitones": 6, "material": "same", "anchor_default": "home", "reached_by": ["chromatic", "common-tone", "direct"]},
+      "citations": [{"source": "omt", "part": "V", "chapter": 6, "note": "a key a tritone from the home key, which shares no chord with it: reached by a chromatic or common-tone move or directly"}],
+      "status": "active",
+      "examples": [{"anchor": "C major", "target": "F# major"},
+                   {"anchor": "A minor", "target": "Eb minor"}],
+      "version": 1
+    },
+    {
       "id": "omt.relation.one-step-brighter", "kind": "relation", "subtype": "modal", "name": "one step brighter",
       "content": {"center": "same", "brightness_steps": 1, "anchor_default": "home"},
       "citations": [{"source": "omt", "part": "I", "chapter": 14, "example": 1, "note": "the same tonic with the mode moved along the brightness ranking of the seven modes"}],
