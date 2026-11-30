@@ -769,6 +769,13 @@ ursatz_test_executable(test_connecting_phrase_sweep LIBS ursatz_composer_engine 
 ursatz_test(test_connecting_phrase_sweep TARGET test_connecting_phrase_sweep LABELS slow)
 ursatz_test(test_connecting_phrase_sweep_smoke TARGET test_connecting_phrase_sweep ARGS fast)
 
+# Gate 2 of P72 (R-814): the four purpose presets (fixtures/presets) on the Knight, the Hornet and the two joined, eight cases on seeds 1 to 10. Slow: see
+# test_purpose_presets_sweep.c; the smoke test runs the first case at seed 1.
+ursatz_test_executable(test_purpose_presets_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+ursatz_test(test_purpose_presets_sweep TARGET test_purpose_presets_sweep LABELS slow)
+ursatz_test(test_purpose_presets_sweep_smoke TARGET test_purpose_presets_sweep ARGS smoke)
+
 ursatz_test(test_piece_preferences LIBS ursatz_composer_engine composer_test_support cjson
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
