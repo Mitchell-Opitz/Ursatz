@@ -35,6 +35,7 @@ void api_piece_request_destroy(PieceSpec *request) {
         free(request->section_motive[i]);
         plan_destroy(request->theme_plan[i]);
         free(request->sections[i].blueprint);
+        free(request->connect_blueprint[i]);
     }
     free(request->piece_motive);
     free(request->pool);
@@ -1166,6 +1167,14 @@ UrsatzStatus api_piece_read_request(PieceSpec *request, const KnowledgeSnapshot 
                 char at[160];
                 snprintf(at, sizeof(at), "%s/sections/%zu/connect", base, i);
                 return api_fail(error, URSATZ_ERR_REQUEST, at, "%s", why);
+            }
+            if (piece->sections[i].description.has_connect) {
+                /* the blueprint the phrase is composed from: its marks are placed when the section grows (R-800) */
+                request->connect_blueprint[i] = malloc(sizeof(*request->connect_blueprint[i]));
+                if (!request->connect_blueprint[i] ||
+                    piece_connect_blueprint(&piece->sections[i], &plan, &piece->meter, request->connect_blueprint[i]) != PIECE_OK) {
+                    return api_fail(error, URSATZ_ERR_REQUEST, "/request/sections", "the connecting phrase cannot be written as a blueprint");
+                }
             }
         }
     }

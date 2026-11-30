@@ -122,14 +122,15 @@ void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, Gro
     size_t count = 0;
     for (size_t i = 0; plan && i < request->request.section_count && i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
         const PieceSection *section = &request->sections[i];
-        if (section->fill != PIECE_FILL_BLUEPRINT || !section->blueprint) {
+        const struct GrowBlueprint *blueprint = request->connect_blueprint[i] ? request->connect_blueprint[i] : section->blueprint;
+        if (!blueprint || (section->fill != PIECE_FILL_BLUEPRINT && !request->connect_blueprint[i])) {
             continue;
         }
         for (NodeId node = 1; node <= plan_node_count(plan); node++) {
             if (plan_has_node(plan, node) && plan_node_kind(plan, node) == PLAN_NODE_SECTION &&
                 strcmp(plan_node_name(plan, node), section->description.id) == 0) {
                 storage[count].section = node;
-                storage[count].blueprint = section->blueprint;
+                storage[count].blueprint = blueprint;
                 count++;
                 break;
             }

@@ -73,6 +73,7 @@ typedef struct {
     Rational weight;
     const char *without[PIECE_WITHOUT_MAX];
     size_t without_count;
+    struct GrowBlueprint *connect_blueprint[PIECE_STRUCTURE_MAX_SECTIONS + 1]; /* owned: the blueprint a connecting phrase is composed from (R-800), by section */
     ComposerStyle *style; /* owned */
     Rational tempo;  /* a denominator of 0 for none */
     const char *tempo_from;

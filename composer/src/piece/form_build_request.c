@@ -825,6 +825,10 @@ static PieceResult build_request_plan(const FormSpec *form, const PieceRequest *
             copy.sections[i].motive = &blueprint_basic[i];
         }
         for (int k = 0; k < GROW_IDEA_COUNT; k++) {
+            /* a connecting phrase is a transition: it liquidates its fragments (R-504), which then take no motive of their own */
+            if (scratch->connect_blueprint[i] && (k == GROW_IDEA_FRAGMENT_1 || k == GROW_IDEA_FRAGMENT_2)) {
+                drawn[i]->has_idea[k] = false;
+            }
             blueprint_bars += drawn[i]->has_idea[k] ? grow_motive_layout_bars(&drawn[i]->idea[k], bar) : 0;
         }
     }
