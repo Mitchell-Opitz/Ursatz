@@ -102,6 +102,11 @@ bool workshop_layout_item_settings_file(const char *project, const char *item, c
     return workshop_layout_item_file(project, item, WORKSHOP_FILE_SETTINGS, out, size);
 }
 
+bool workshop_layout_section_settings_file(const char *project, const char *item, const char *section, char *out, size_t size) {
+    return workshop_layout_id_ok(project) && workshop_layout_id_ok(item) && workshop_layout_id_ok(section) && strlen(section) <= 15 &&
+           fits(snprintf(out, size, WORKSHOP_DIR_PROJECTS "/%s/items/%s/sections/%s.json", project, item, section), size);
+}
+
 bool workshop_layout_render_dir(const char *item, int version, char *out, size_t size) {
     return workshop_layout_id_ok(item) && version >= 1 && fits(snprintf(out, size, WORKSHOP_DIR_RENDERS "/%s/v%d", item, version), size);
 }

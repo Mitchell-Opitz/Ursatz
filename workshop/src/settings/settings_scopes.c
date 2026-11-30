@@ -28,7 +28,47 @@ static UrsatzStatus refuse(UrsatzError *error, UrsatzStatus status, const char *
     return status;
 }
 
+bool workshop_scope_section_parse(const char *scope, char *item, size_t item_size, char *section, size_t section_size) {
+    static const char prefix[] = "section:";
+    if (!scope || strncmp(scope, prefix, sizeof prefix - 1) != 0) {
+        return false;
+    }
+    const char *rest = scope + sizeof prefix - 1;
+    const char *slash = strchr(rest, '/');
+    if (!slash) {
+        return false;
+    }
+    size_t item_length = (size_t)(slash - rest);
+    char item_id[96];
+    if (item_length == 0 || item_length >= sizeof item_id || item_length >= item_size) {
+        return false;
+    }
+    memcpy(item_id, rest, item_length);
+    item_id[item_length] = '\0';
+    const char *section_id = slash + 1;
+    if (!workshop_layout_id_ok(item_id) || !workshop_layout_id_ok(section_id) || strlen(section_id) > WORKSHOP_SECTION_ID_MAX ||
+        strlen(section_id) >= section_size) {
+        return false;
+    }
+    snprintf(item, item_size, "%s", item_id);
+    snprintf(section, section_size, "%s", section_id);
+    return true;
+}
+
+bool workshop_scope_key_ok(WorkshopScopeKind kind, const char *key) {
+    return kind != WORKSHOP_SCOPE_SECTION || (key && (strncmp(key, "melody.", 7) == 0 || strncmp(key, "development.", 12) == 0));
+}
+
 bool workshop_scope_parse(const char *scope, WorkshopScopeKind *kind, char *id, size_t size) {
+    char item[96];
+    char section[WORKSHOP_SECTION_ID_MAX + 1];
+    if (workshop_scope_section_parse(scope, item, sizeof item, section, sizeof section)) {
+        if (snprintf(id, size, "%s/%.15s", item, section) >= (int)size) {
+            return false;
+        }
+        *kind = WORKSHOP_SCOPE_SECTION;
+        return true;
+    }
     static const struct {
         const char *prefix;
         WorkshopScopeKind kind;
@@ -51,7 +91,7 @@ UrsatzStatus workshop_scope_path(const char *scope, char *path, size_t size, Urs
     WorkshopScopeKind kind;
     char id[80];
     if (!workshop_scope_parse(scope, &kind, id, sizeof(id))) {
-        return refuse(error, URSATZ_ERR_REQUEST, "/params/scope", "a scope is taste:<name>, style:<id>, project:<id> or item:<id>");
+        return refuse(error, URSATZ_ERR_REQUEST, "/params/scope", "a scope is taste:<name>, style:<id>, project:<id>, item:<id> or section:<item id>/<section id>");
     }
     bool ok = false;
     if (kind == WORKSHOP_SCOPE_TASTE) {
@@ -62,6 +102,16 @@ UrsatzStatus workshop_scope_path(const char *scope, char *path, size_t size, Urs
             return refuse(error, URSATZ_ERR_NOT_FOUND, "/params/scope", "there is no style '%s'", id);
         }
         ok = workshop_layout_style_settings_file(id, path, size);
+    } else if (kind == WORKSHOP_SCOPE_SECTION) {
+        char item_id[96];
+        char section_id[WORKSHOP_SECTION_ID_MAX + 1];
+        cJSON *meta = NULL;
+        workshop_scope_section_parse(scope, item_id, sizeof item_id, section_id, sizeof section_id);
+        if (workshop_material_item_get(item_id, &meta, NULL) != URSATZ_OK) {
+            return refuse(error, URSATZ_ERR_NOT_FOUND, "/params/scope", "there is no item '%s'", item_id);
+        }
+        ok = workshop_layout_section_settings_file(common_json_string(meta, "project_id"), item_id, section_id, path, size);
+        cJSON_Delete(meta);
     } else if (kind == WORKSHOP_SCOPE_PROJECT) {
         cJSON *project = NULL;
         if (workshop_material_project_get(id, &project) != URSATZ_OK) {
@@ -104,6 +154,22 @@ UrsatzStatus workshop_scope_check(const cJSON *file, WorkshopScopeKind kind, con
     char path[160];
     bool profile = kind == WORKSHOP_SCOPE_TASTE;
     bool shared = profile || kind == WORKSHOP_SCOPE_STYLE;
+    if (kind == WORKSHOP_SCOPE_SECTION) {
+        static const char *const NOT_IN_A_SECTION[] = {"off", "taste", "kept"};
+        for (size_t i = 0; i < sizeof(NOT_IN_A_SECTION) / sizeof(NOT_IN_A_SECTION[0]); i++) {
+            if (cJSON_GetObjectItemCaseSensitive(file, NOT_IN_A_SECTION[i])) {
+                snprintf(path, sizeof path, "%s/%.12s", where, NOT_IN_A_SECTION[i]);
+                return refuse(error, URSATZ_ERR_REQUEST, path, "a section scope takes melody and development settings, not %s", NOT_IN_A_SECTION[i]);
+            }
+        }
+        const cJSON *entry;
+        cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(file, "values")) {
+            if (!workshop_scope_key_ok(kind, entry->string)) {
+                snprintf(path, sizeof path, "%s/values/%.60s", where, entry->string);
+                return refuse(error, URSATZ_ERR_REQUEST, path, "a section scope takes melody and development settings; give %.60s to the item", entry->string);
+            }
+        }
+    }
     if (shared && cJSON_GetObjectItemCaseSensitive(file, "overrides")) {
         snprintf(path, sizeof path, "%s/overrides", where);
         return refuse(error, URSATZ_ERR_REQUEST, path, "overrides go on a project, an item or a request, never in a profile");
@@ -124,7 +190,7 @@ UrsatzStatus workshop_scope_check(const cJSON *file, WorkshopScopeKind kind, con
         snprintf(path, sizeof path, "%s/taste", where);
         return refuse(error, URSATZ_ERR_REQUEST, path, "a taste profile does not name a taste profile");
     }
-    if (!profile && cJSON_GetObjectItemCaseSensitive(file, "kept")) {
+    if (kind != WORKSHOP_SCOPE_SECTION && !profile && cJSON_GetObjectItemCaseSensitive(file, "kept")) {
         snprintf(path, sizeof path, "%s/kept", where);
         return refuse(error, URSATZ_ERR_REQUEST, path, "only a taste profile keeps what a listening round chose");
     }
@@ -136,7 +202,7 @@ UrsatzStatus workshop_scope_stage(WorkshopTxn *txn, const char *scope, cJSON *fi
     char id[80];
     char path[320];
     if (!workshop_scope_parse(scope, &kind, id, sizeof(id))) {
-        return refuse(error, URSATZ_ERR_REQUEST, "/params/scope", "a scope is taste:<name>, style:<id>, project:<id> or item:<id>");
+        return refuse(error, URSATZ_ERR_REQUEST, "/params/scope", "a scope is taste:<name>, style:<id>, project:<id>, item:<id> or section:<item id>/<section id>");
     }
     UrsatzStatus status = workshop_scope_path(scope, path, sizeof(path), error);
     if (status == URSATZ_OK) {
@@ -201,6 +267,44 @@ static bool add_names(cJSON *list, const char *folder, bool files, const char *n
     return ok;
 }
 
+/* "<item>/<section>" of every section settings file of the items in a project's items folder. */
+static bool add_section_scopes(cJSON *list, const char *items_folder) {
+    CommonNames items;
+    memset(&items, 0, sizeof(items));
+    if (common_dir_list(items_folder, &items, NULL) != URSATZ_OK) {
+        common_names_free(&items);
+        return true;
+    }
+    bool ok = true;
+    for (size_t i = 0; ok && i < items.count; i++) {
+        char folder[384];
+        char sections[512];
+        CommonNames names;
+        memset(&names, 0, sizeof(names));
+        if (items.items[i][0] == '.' || !common_path_join(folder, sizeof folder, items_folder, items.items[i]) ||
+            !common_path_join(sections, sizeof sections, folder, "sections") || common_dir_list(sections, &names, NULL) != URSATZ_OK) {
+            common_names_free(&names);
+            continue;
+        }
+        for (size_t n = 0; ok && n < names.count; n++) {
+            size_t length = strlen(names.items[n]);
+            char text[160];
+            if (length <= 5 || strcmp(names.items[n] + length - 5, ".json") != 0 || names.items[n][0] == '.') {
+                continue;
+            }
+            snprintf(text, sizeof text, "%s/%.*s", items.items[i], (int)(length - 5), names.items[n]);
+            cJSON *item = cJSON_CreateString(text);
+            ok = item && cJSON_AddItemToArray(list, item);
+            if (!ok) {
+                cJSON_Delete(item);
+            }
+        }
+        common_names_free(&names);
+    }
+    common_names_free(&items);
+    return ok;
+}
+
 UrsatzStatus workshop_scope_list(cJSON **out, UrsatzError *error) {
     *out = NULL;
     cJSON *root = cJSON_CreateObject();
@@ -208,7 +312,8 @@ UrsatzStatus workshop_scope_list(cJSON **out, UrsatzError *error) {
     cJSON *styles = tastes ? cJSON_AddArrayToObject(root, "styles") : NULL;
     cJSON *projects = styles ? cJSON_AddArrayToObject(root, "projects") : NULL;
     cJSON *items = projects ? cJSON_AddArrayToObject(root, "items") : NULL;
-    bool ok = items && add_names(tastes, WORKSHOP_DIR_TASTE, true, NULL) && add_names(styles, WORKSHOP_DIR_STYLES, false, WORKSHOP_FILE_SETTINGS) &&
+    cJSON *sections = items ? cJSON_AddArrayToObject(root, "sections") : NULL;
+    bool ok = sections && add_names(tastes, WORKSHOP_DIR_TASTE, true, NULL) && add_names(styles, WORKSHOP_DIR_STYLES, false, WORKSHOP_FILE_SETTINGS) &&
               add_names(projects, WORKSHOP_DIR_PROJECTS, false, WORKSHOP_FILE_SETTINGS);
     CommonNames project_names;
     memset(&project_names, 0, sizeof(project_names));
@@ -216,7 +321,7 @@ UrsatzStatus workshop_scope_list(cJSON **out, UrsatzError *error) {
         for (size_t i = 0; ok && i < project_names.count; i++) {
             char folder[256];
             if (workshop_layout_items_dir(project_names.items[i], folder, sizeof(folder))) {
-                ok = add_names(items, folder, false, WORKSHOP_FILE_SETTINGS);
+                ok = add_names(items, folder, false, WORKSHOP_FILE_SETTINGS) && add_section_scopes(sections, folder);
             }
         }
     }
