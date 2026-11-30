@@ -96,6 +96,16 @@ static bool put_fill(cJSON *object, const char *kind) {
         cJSON_Delete(fill);
         return false;
     }
+    /* a motif fill's motive goes with the section to a blueprint fill, and back */
+    const cJSON *motive = cJSON_GetObjectItemCaseSensitive(current, "motive");
+    if (motive && (strcmp(kind, "blueprint") == 0 || strcmp(kind, "motif") == 0)) {
+        cJSON *copy = cJSON_Duplicate(motive, true);
+        if (!copy || !cJSON_AddItemToObject(fill, "motive", copy)) {
+            cJSON_Delete(copy);
+            cJSON_Delete(fill);
+            return false;
+        }
+    }
     if (cJSON_GetObjectItemCaseSensitive(object, "fill")) {
         cJSON_ReplaceItemInObjectCaseSensitive(object, "fill", fill);
         return true;
@@ -112,8 +122,99 @@ static bool put_object_or_word(cJSON *object, const char *name, const cJSON *val
     return put(object, name, value);
 }
 
+/* The connect member of a section: made when it has none. */
+static cJSON *connect_of(cJSON *section) {
+    cJSON *connect = cJSON_GetObjectItemCaseSensitive(section, "connect");
+    if (cJSON_IsObject(connect)) {
+        return connect;
+    }
+    cJSON_DeleteItemFromObjectCaseSensitive(section, "connect");
+    return cJSON_AddObjectToObject(section, "connect");
+}
+
+/* `move` and `smoothness` write the section's connect (a connecting phrase is a transition: its function is set when it has none); `move none` takes the connect away. */
+static UrsatzStatus put_connect(cJSON *section, const char *name, const char *word, UrsatzError *error) {
+    if (strcmp(name, "move") == 0 && strcmp(word, "none") == 0) {
+        cJSON_DeleteItemFromObjectCaseSensitive(section, "connect");
+        return URSATZ_OK;
+    }
+    cJSON *connect = connect_of(section);
+    if (!connect || !put_string(connect, name, word)) {
+        return fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    if (!cJSON_GetObjectItemCaseSensitive(section, "function") && !put_string(section, "function", "transition")) {
+        return fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    return URSATZ_OK;
+}
+
+/* `accents` writes the list as given (a whole number or a fraction string each), `[]` takes it away. */
+static UrsatzStatus put_accents(cJSON *section, const cJSON *list, UrsatzError *error) {
+    if (!cJSON_IsArray(list)) {
+        return fail(error, URSATZ_ERR_REQUEST, "/params/accents", "accents is a list of onsets in beats");
+    }
+    if (cJSON_GetArraySize(list) > 8) {
+        return fail(error, URSATZ_ERR_REQUEST, "/params/accents", "a section has at most 8 accents");
+    }
+    int index = 0;
+    const cJSON *item;
+    cJSON_ArrayForEach(item, list) {
+        if (!cJSON_IsNumber(item) && !cJSON_IsString(item)) {
+            char path[64];
+            snprintf(path, sizeof path, "/params/accents/%d", index);
+            return fail(error, URSATZ_ERR_REQUEST, path, "an accent is a whole number or a fraction such as 3/2");
+        }
+        index++;
+    }
+    if (cJSON_GetArraySize(list) == 0) {
+        cJSON_DeleteItemFromObjectCaseSensitive(section, "accents");
+        return URSATZ_OK;
+    }
+    return put(section, "accents", list) ? URSATZ_OK : fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+}
+
+/* `blueprint` makes the fill a blueprint fill holding the object (a motif fill's motive stays). */
+static UrsatzStatus put_blueprint(cJSON *section, const cJSON *blueprint, UrsatzError *error) {
+    if (!cJSON_IsObject(blueprint)) {
+        return fail(error, URSATZ_ERR_REQUEST, "/params/blueprint", "blueprint is an object, as a piece request's blueprint fill gives it");
+    }
+    const cJSON *current = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(section, "fill"), "kind");
+    if ((!cJSON_IsString(current) || strcmp(current->valuestring, "blueprint") != 0) && !put_fill(section, "blueprint")) {
+        return fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    return put(cJSON_GetObjectItemCaseSensitive(section, "fill"), "blueprint", blueprint) ? URSATZ_OK : fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+}
+
+/* A blueprint fill holds its blueprint: the kind without the object is refused. */
+static UrsatzStatus check_blueprint(const cJSON *section, UrsatzError *error) {
+    const cJSON *fill = cJSON_GetObjectItemCaseSensitive(section, "fill");
+    const cJSON *kind = cJSON_GetObjectItemCaseSensitive(fill, "kind");
+    if (cJSON_IsString(kind) && strcmp(kind->valuestring, "blueprint") == 0 && !cJSON_IsObject(cJSON_GetObjectItemCaseSensitive(fill, "blueprint"))) {
+        return fail(error, URSATZ_ERR_REQUEST, "/params/blueprint", "a blueprint fill needs its blueprint: give blueprint");
+    }
+    return URSATZ_OK;
+}
+
+/* The structure members (move, smoothness, accents, blueprint) of the params, written into the section. */
+static UrsatzStatus put_structure(cJSON *section, const cJSON *params, UrsatzError *error) {
+    static const char *const words[] = {"move", "smoothness"};
+    UrsatzStatus status = URSATZ_OK;
+    for (size_t i = 0; status == URSATZ_OK && i < 2; i++) {
+        if (given(params, words[i])) {
+            status = put_connect(section, words[i], text_param(params, words[i]), error);
+        }
+    }
+    if (status == URSATZ_OK && given(params, "accents")) {
+        status = put_accents(section, cJSON_GetObjectItemCaseSensitive(params, "accents"), error);
+    }
+    if (status == URSATZ_OK && given(params, "blueprint")) {
+        status = put_blueprint(section, cJSON_GetObjectItemCaseSensitive(params, "blueprint"), error);
+    }
+    return status == URSATZ_OK ? check_blueprint(section, error) : status;
+}
+
 /* The members of `params` the section.set command writes, in the order it lists them. */
-static const char *const kSetMembers[] = {"role", "letter", "function", "cadence", "pickup", "fill", "region", "harmony"};
+static const char *const kSetMembers[] = {"role", "letter", "function", "cadence", "pickup", "fill", "region", "harmony", "move", "smoothness", "accents", "blueprint"};
 
 static bool set_members(cJSON *section, const cJSON *params, bool loop, char *list, size_t size) {
     bool ok = true;
@@ -122,6 +223,10 @@ static bool set_members(cJSON *section, const cJSON *params, bool loop, char *li
         const char *name = kSetMembers[i];
         const cJSON *value = cJSON_GetObjectItemCaseSensitive(params, name);
         if (!given(params, name)) {
+            continue;
+        }
+        if (strcmp(name, "move") == 0 || strcmp(name, "smoothness") == 0 || strcmp(name, "accents") == 0 || strcmp(name, "blueprint") == 0) {
+            used += (size_t)snprintf(list + used, used < size ? size - used : 0, "%s%s", used ? ", " : "", name); /* written by put_structure */
             continue;
         }
         if (strcmp(name, "role") == 0) {
@@ -178,7 +283,8 @@ UrsatzStatus workshop_sections_edit(const char *command, const cJSON *request, c
     bool is_set = strcmp(command, "section.set") == 0;
     bool form_member = given(params, "region") || given(params, "harmony") || given(params, "fill");
     bool other_member = given(params, "role") || given(params, "letter") || given(params, "function") || given(params, "cadence") ||
-                        given(params, "pickup");
+                        given(params, "pickup") || given(params, "move") || given(params, "smoothness") || given(params, "accents") ||
+                        given(params, "blueprint");
     if (!loop && (!is_set || other_member || !form_member)) {
         return fail(error, URSATZ_ERR_REQUEST, "/target", "a form piece takes its sections from its form");
     }
@@ -245,9 +351,10 @@ UrsatzStatus workshop_sections_edit(const char *command, const cJSON *request, c
             if (ok && given(params, "harmony")) {
                 ok = put(section, "harmony", cJSON_GetObjectItemCaseSensitive(params, "harmony"));
             }
-            if (!ok || !cJSON_InsertItemInArray(sections, after ? anchor + 1 : anchor, section)) {
+            status = ok ? put_structure(section, params, error) : fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+            if (status != URSATZ_OK || !cJSON_InsertItemInArray(sections, after ? anchor + 1 : anchor, section)) {
                 cJSON_Delete(section);
-                status = fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+                status = status != URSATZ_OK ? status : fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
             }
         }
     } else if (strcmp(command, "section.delete") == 0) {
@@ -305,6 +412,8 @@ UrsatzStatus workshop_sections_edit(const char *command, const cJSON *request, c
             }
             if (section && !set_members(section, params, loop, members, sizeof members)) {
                 status = fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+            } else if (section) {
+                status = put_structure(section, params, error);
             }
         }
     }
