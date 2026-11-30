@@ -9,6 +9,7 @@
 
 #include "base/knowledge.h"
 #include "composition/composer_client.h"
+#include "composition/forms.h"
 #include "coordinator/dispatch.h"
 #include "items/txn.h"
 
@@ -170,6 +171,14 @@ static UrsatzStatus store_entry(const WorkshopCall *call, WorkshopReply *reply, 
                                                                           : workshop_call_fail(error, URSATZ_ERR_NOT_FOUND, "/params/id", "no entry %s in knowledge/user.json", id);
         cJSON_Delete(document);
         return status;
+    }
+    char form_path[96];
+    char form_message[256];
+    if (!workshop_form_entry_check(entry_param, form_path, sizeof form_path, form_message, sizeof form_message)) {
+        char where[128];
+        snprintf(where, sizeof where, "/entry%s", form_path);
+        cJSON_Delete(document);
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, where, "%s", form_message);
     }
     cJSON *entry = cJSON_Duplicate(entry_param, true);
     cJSON *entries = cJSON_GetObjectItemCaseSensitive(document, "entries");

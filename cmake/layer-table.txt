@@ -218,7 +218,7 @@ uses workshop-items workshop-api workshop-base common analyzer-api plan realizat
 uses workshop-analysis workshop-base workshop-items workshop-jobs common analyzer-api theory-style io plan realization reading text cjson
 uses workshop-settings workshop-api workshop-items common cjson
 uses workshop-ratings workshop-api workshop-items common cjson
-uses workshop-composition workshop-base workshop-items workshop-analysis workshop-settings workshop-jobs common composer-api cjson
+uses workshop-composition workshop-base workshop-items workshop-analysis workshop-settings workshop-jobs common composer-api plan cjson
 uses workshop-rendering workshop-base workshop-items workshop-composition common analyzer-api cjson
 uses workshop-coordinator workshop-api workshop-base workshop-jobs workshop-items workshop-analysis workshop-settings workshop-ratings workshop-composition workshop-rendering composer-api analyzer-api text common cjson
 allow composer/src/harmony/connect_move.c piece/request_chords.h -- writes each chord of a connecting phrase with composer_chord_text_of, the one writer of chord texts the request reads back (R-796)
