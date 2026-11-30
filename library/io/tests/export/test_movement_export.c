@@ -54,6 +54,21 @@ static void add_note(Line *line, const char *id, long long onset_num, long long 
     assert(line_add_note(line, &note) == REALIZATION_OK);
 }
 
+/* add_note with the accent set. */
+static void add_note_accent(Line *line, const char *id, long long onset_num, long long onset_den, long long dur_num, long long dur_den, int midi,
+                            PitchLetter letter, bool accent) {
+    LineNote note;
+    memset(&note, 0, sizeof(note));
+    strcpy(note.id, id);
+    note.onset = at(onset_num, onset_den);
+    note.duration = length(dur_num, dur_den);
+    note.midi = midi;
+    note.spelled = true;
+    note.letter = letter;
+    note.accent = accent;
+    assert(line_add_note(line, &note) == REALIZATION_OK);
+}
+
 static const Instrument PIANO = {"omt.instrument.piano", "Piano", "keyboard", 0, 2, {INSTRUMENT_CLEF_TREBLE, INSTRUMENT_CLEF_BASS}, 21, 108,
                                  false, 0, 0, 0, true};
 
@@ -227,6 +242,96 @@ static size_t note_facts(const char *xml, char out[64][24]) {
 
 static int compare_facts(const void *left, const void *right) {
     return strcmp((const char *)left, (const char *)right);
+}
+
+/* A movement of the melody and bass of make_movement, with the line note `accent_id` accented ("" for none). */
+static Movement *make_accented_movement(const char *accent_id) {
+    Movement *m = NULL;
+    assert(movement_create("m2", "Allegro", &m) == REALIZATION_OK);
+    Line *line = NULL, *bass = NULL;
+    assert(line_create("melody", LINE_ROLE_MELODY, "Melody", &line) == REALIZATION_OK);
+    assert(line_create("bass", LINE_ROLE_BASS, "Bass", &bass) == REALIZATION_OK);
+    add_note_accent(line, "n1", 0, 1, 1, 4, 72, PITCH_LETTER_C, strcmp(accent_id, "n1") == 0);
+    add_note_accent(line, "n2", 1, 4, 1, 4, 74, PITCH_LETTER_D, strcmp(accent_id, "n2") == 0);
+    add_note_accent(line, "n3", 1, 2, 1, 4, 76, PITCH_LETTER_E, strcmp(accent_id, "n3") == 0);
+    add_note_accent(line, "n4", 3, 4, 1, 4, 77, PITCH_LETTER_F, strcmp(accent_id, "n4") == 0);
+    add_note(bass, "b1", 0, 1, 1, 2, 48, true, PITCH_LETTER_C, 0);
+    add_note(bass, "b2", 1, 2, 1, 2, 55, true, PITCH_LETTER_G, 0);
+    assert(movement_add_line(m, line) == REALIZATION_OK && movement_add_line(m, bass) == REALIZATION_OK);
+    assert(movement_reduce_to_piano(m, &PIANO, "r") == REALIZATION_OK);
+    return m;
+}
+
+/* An accented note: its note-on has velocity 100 and every other 64; with none accented the file is as it was (R-798). */
+static void test_accent_velocity(void) {
+    unsigned char *data = NULL, *plain = NULL;
+    size_t size = 0, plain_size = 0;
+    Movement *none = make_accented_movement("");
+    Movement *plain_movement = make_movement("Allegro");
+    assert(movement_export_midi(none, NULL, &data, &size, NULL, 0) == MOVEMENT_EXPORT_OK);
+    assert(movement_export_midi(plain_movement, NULL, &plain, &plain_size, NULL, 0) == MOVEMENT_EXPORT_OK);
+    assert(size == plain_size && memcmp(data, plain, size) == 0);
+    free(data);
+    free(plain);
+    movement_destroy(none);
+    movement_destroy(plain_movement);
+
+    Movement *m = make_accented_movement("n2");
+    assert(movement_export_midi(m, NULL, &data, &size, NULL, 0) == MOVEMENT_EXPORT_OK);
+    SmfHeader header;
+    SmfTrack *tracks = NULL;
+    size_t track_count = 0;
+    assert(smf_reader_parse(data, size, &header, &tracks, &track_count) == SMF_READER_OK);
+    size_t loud = 0, soft = 0;
+    for (size_t t = 1; t < track_count; t++) {
+        Ev events[128];
+        size_t n = events_of(&tracks[t], events);
+        for (size_t i = 0; i < n; i++) {
+            if ((events[i].status & 0xF0) != 0x90) {
+                continue;
+            }
+            if (events[i].first == 74) {
+                assert(events[i].second == 100);
+                loud++;
+            } else {
+                assert(events[i].second == 64);
+                soft++;
+            }
+        }
+    }
+    assert(loud == 1 && soft == 5);
+    free(tracks);
+    free(data);
+    movement_destroy(m);
+}
+
+/* An accented note that ties over a barline has one accent, on its first piece. */
+static void test_accent_musicxml(void) {
+    Movement *m = NULL;
+    assert(movement_create("m3", "Tied", &m) == REALIZATION_OK);
+    Line *line = NULL;
+    assert(line_create("melody", LINE_ROLE_MELODY, "Melody", &line) == REALIZATION_OK);
+    add_note_accent(line, "n1", 3, 4, 1, 2, 72, PITCH_LETTER_C, true); /* from the last quarter of bar 1 into bar 2 */
+    add_note_accent(line, "n2", 5, 4, 1, 4, 74, PITCH_LETTER_D, false);
+    assert(movement_add_line(m, line) == REALIZATION_OK);
+    assert(movement_reduce_to_piano(m, &PIANO, "r") == REALIZATION_OK);
+    char *xml = NULL;
+    assert(movement_export_musicxml(NULL, m, &xml, NULL, 0) == MOVEMENT_EXPORT_OK);
+    assert(count_of(xml, "<tie type=\"start\"/>") == 1 && count_of(xml, "<tie type=\"stop\"/>") == 1);
+    assert(count_of(xml, "<accent/>") == 1);
+    const char *accent = strstr(xml, "<accent/>");
+    const char *stop = strstr(xml, "<tie type=\"stop\"/>");
+    assert(accent != NULL && stop != NULL && accent < stop);
+    assert(strstr(xml, "<articulations>\n            <accent/>\n          </articulations>") != NULL);
+    free(xml);
+    movement_destroy(m);
+
+    /* with none accented no articulation is written */
+    Movement *plain = make_movement("Allegro");
+    assert(movement_export_musicxml(NULL, plain, &xml, NULL, 0) == MOVEMENT_EXPORT_OK);
+    assert(strstr(xml, "<accent/>") == NULL && strstr(xml, "<articulations>") == NULL);
+    free(xml);
+    movement_destroy(plain);
 }
 
 static void test_midi(void) {
@@ -415,6 +520,8 @@ static void test_refusals(void) {
 
 int main(void) {
     test_midi();
+    test_accent_velocity();
+    test_accent_musicxml();
     test_musicxml();
     test_pedal_in_both_formats();
     test_unspelled_notes_use_sharps();
