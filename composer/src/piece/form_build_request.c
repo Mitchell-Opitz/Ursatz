@@ -453,7 +453,7 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
     const bool coda = piece_section_function(section) == PIECE_FUNCTION_CODA;
     if (transition || coda) {
         /* A function is the section's own growing (R-508): empty or motif fill, and no given theme. */
-        if (given != PLAN_NODE_NONE || (section->fill != PIECE_FILL_EMPTY && section->fill != PIECE_FILL_MOTIF) ||
+        if (given != PLAN_NODE_NONE || (section->fill != PIECE_FILL_EMPTY && section->fill != PIECE_FILL_MOTIF && !(transition && section->fill == PIECE_FILL_BLUEPRINT)) ||
             section->has_construction || section->description.harmony.kind != SECTION_HARMONY_NONE) {
             return PIECE_ERR_BAD_REQUEST;
         }
@@ -577,6 +577,24 @@ typedef struct {
  * Gives a connecting phrase its planned chords (R-797), the bars before its half in the key before it and the rest in its own region's key,
  * and records the move and smoothness the plan used in the section.
  */
+/* What the build owns besides the plan: the blueprint draws and the blueprints and move plans of connecting phrases, by section. */
+typedef struct {
+    GrowBlueprintDraw *drawn[PIECE_STRUCTURE_MAX_SECTIONS];
+    GrowBlueprint *connect_blueprint[PIECE_STRUCTURE_MAX_SECTIONS];
+    ConnectPlan connect_plan[PIECE_STRUCTURE_MAX_SECTIONS];
+} BuildScratch;
+
+/* Records the move and smoothness a connecting phrase used in its plan section (R-797). */
+static PieceResult record_connect(Plan *plan, NodeId id, const ConnectPlan *connect) {
+    SectionDescription recorded = *plan_node_section(plan, id);
+    recorded.has_connect = true;
+    recorded.connect.has_move = true;
+    recorded.connect.move = (SectionMove)connect->move;
+    recorded.connect.has_smoothness = true;
+    recorded.connect.smoothness = (SectionSmoothness)connect->smoothness;
+    return piece_result_of_plan(plan_node_set_section(plan, id, &recorded));
+}
+
 static PieceResult give_connect(Plan *plan, const PieceRequest *request, const PieceRegion *regions, size_t index, NodeId id) {
     ConnectPlan connect;
     char why[192];
@@ -712,7 +730,8 @@ static PieceResult add_key_lane(Plan *plan, const FormSpec *form, NodeId form_id
  * realized loop, the turnaround and the seam left out, the ending laid out open after the body.
  */
 static PieceResult build_request_plan(const FormSpec *form, const PieceRequest *request, const Plan *loop_plan, Plan **out,
-                                      GrowBlueprintDraw **drawn) {
+                                      BuildScratch *scratch) {
+    GrowBlueprintDraw **drawn = scratch->drawn;
     if (!form || !request || !out) {
         return PIECE_ERR_NULL;
     }
@@ -772,6 +791,26 @@ static PieceResult build_request_plan(const FormSpec *form, const PieceRequest *
     size_t blueprint_bars = 0; /* the bars the drawn idea motives take in the material */
     for (size_t i = 0; i < copy.section_count; i++) {
         const bool kept = loop_plan && piece_section_part(&copy.sections[i]) != PIECE_PART_ENDING;
+        /*
+         * A connecting phrase is a blueprint section whose blueprint it builds (R-800): the planner's chords, the accents' rhythm and the anchors of its
+         * move, over the piece's basic motive when the section has none. Without a basic motive yet, the planner's chords are Given as they were (R-797).
+         */
+        if (copy.sections[i].description.has_connect && !kept && (copy.sections[i].motive != NULL || motive != NULL)) {
+            ConnectPlan *connect = &scratch->connect_plan[i];
+            char why[192];
+            result = piece_connect_chords(&copy, regions, i, request->knowledge, connect, why, sizeof(why));
+            scratch->connect_blueprint[i] = result == PIECE_OK ? calloc(1, sizeof(*scratch->connect_blueprint[i])) : NULL;
+            if (result != PIECE_OK) {
+                return result;
+            }
+            if (!scratch->connect_blueprint[i] ||
+                piece_connect_blueprint(&copy.sections[i], connect, &request->meter, scratch->connect_blueprint[i]) != PIECE_OK) {
+                return PIECE_ERR_BAD_REQUEST;
+            }
+            copy.sections[i].fill = PIECE_FILL_BLUEPRINT;
+            copy.sections[i].blueprint = scratch->connect_blueprint[i];
+            copy.sections[i].motive = copy.sections[i].motive ? copy.sections[i].motive : motive;
+        }
         if (copy.sections[i].fill != PIECE_FILL_BLUEPRINT || !copy.sections[i].blueprint || kept) {
             continue;
         }
@@ -903,10 +942,12 @@ static PieceResult build_request_plan(const FormSpec *form, const PieceRequest *
         /* A blueprint section is given its chords, melody and voices bar by bar (R-799). */
         if (result == PIECE_OK && !from_loop && drawn[i] != NULL) {
             GrowRefusal refusal;
-            result = piece_blueprint_give(plan, &copy, &copy.sections[i], &regions[i].key, id, &refusal);
+            const SpelledKey *first = copy.sections[i].description.has_connect && i > 0 ? &regions[i - 1].key : NULL;
+            result = piece_blueprint_give(plan, &copy, &copy.sections[i], first, &regions[i].key, id, &refusal);
+            result = result == PIECE_OK && scratch->connect_blueprint[i] ? record_connect(plan, id, &scratch->connect_plan[i]) : result;
         }
         /* A connecting phrase's chords are its move's (R-796): the first half in the key before it, the second in its own. */
-        if (result == PIECE_OK && !from_loop && copy.sections[i].description.has_connect) {
+        if (result == PIECE_OK && !from_loop && copy.sections[i].description.has_connect && !scratch->connect_blueprint[i]) {
             result = give_connect(plan, &copy, regions, i, id);
         }
         if (result == PIECE_OK && !loop_plan && is_held(form, &copy, i, cells)) {
@@ -994,12 +1035,16 @@ static PieceResult build_request_plan(const FormSpec *form, const PieceRequest *
 }
 
 PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *request, const Plan *loop_plan, Plan **out) {
-    GrowBlueprintDraw *drawn[PIECE_STRUCTURE_MAX_SECTIONS];
-    memset(drawn, 0, sizeof(drawn));
-    PieceResult result = build_request_plan(form, request, loop_plan, out, drawn);
-    for (size_t i = 0; i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
-        free(drawn[i]);
+    BuildScratch *scratch = calloc(1, sizeof(*scratch));
+    if (!scratch) {
+        return PIECE_ERR_ALLOC;
     }
+    PieceResult result = build_request_plan(form, request, loop_plan, out, scratch);
+    for (size_t i = 0; i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
+        free(scratch->drawn[i]);
+        free(scratch->connect_blueprint[i]);
+    }
+    free(scratch);
     return result;
 }
 

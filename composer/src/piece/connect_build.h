@@ -5,6 +5,7 @@
 
 #include <ursatz_composer/piece.h>
 
+#include "grow/grow_internal.h"
 #include "harmony/connect_move.h"
 
 /*
@@ -15,5 +16,14 @@
  */
 PieceResult piece_connect_chords(const PieceRequest *request, const PieceRegion *regions, size_t index, const KnowledgeSnapshot *knowledge,
                                  ConnectPlan *out, char *message, size_t size);
+
+/*
+ * The blueprint a connecting phrase is composed from (R-800), written into *out: every bar's chords the planner's (a bar of a given blueprint fill keeps
+ * its own), each open bar's rhythm the section's accents' (piece_blueprint_accent); a common-tone move with rhythms in the two bars around the half
+ * anchors the last onset of the first half and onset 0 of the second on the common pitch class (ConnectPlan.common, the first), in the octave nearest the
+ * middle of the melody's default range; a chromatic move anchors the last onset of the first half on a note of X and onset 0 of the second on its
+ * semitone neighbour in Y (the first pair of the planner's motion that moves a semitone). `section` may carry a blueprint (a blueprint fill, merged).
+ */
+PieceResult piece_connect_blueprint(const PieceSection *section, const ConnectPlan *plan, const PlanMeter *meter, GrowBlueprint *out);
 
 #endif

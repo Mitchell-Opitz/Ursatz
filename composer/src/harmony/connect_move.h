@@ -31,6 +31,9 @@ typedef struct {
     bool y_dominant;                                /* Y is the dominant seventh (an abrupt move) */
     int common[3];                                  /* the pitch classes X and Y share, ascending (common tone, pivot) */
     size_t common_count;
+    int from_notes[3];                              /* the pitch classes of X, root, third, fifth */
+    int to_notes[3];                                /* the pitch class of Y each of them moves to by the least voice motion */
+    int steps[3];                                   /* the semitones each moves (0 to 6) */
     ConnectMove move;
     ConnectSmoothness smoothness;
 } ConnectPlan;

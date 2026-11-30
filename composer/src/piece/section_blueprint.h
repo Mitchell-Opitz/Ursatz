@@ -22,11 +22,15 @@ PieceResult piece_blueprint_draw(const PieceRequest *request, const PieceSection
  */
 void piece_blueprint_accented(const PieceSection *section, const PlanMeter *meter, bool own_motive, GrowBlueprint *out);
 
+/* The same on a blueprint in place: the open bars of `blueprint` take the section's accents' rhythm (nothing without accents). */
+void piece_blueprint_accent(const PieceSection *section, const PlanMeter *meter, bool own_motive, GrowBlueprint *blueprint);
+
 /*
  * Gives a blueprint section what the blueprint holds before it is composed: its chords bar by bar in the section's key, then its melody, bass and
- * inner voices (grow_blueprint_give_melody, grow_blueprint_give_voices). `id` is the section's node.
+ * inner voices (grow_blueprint_give_melody, grow_blueprint_give_voices). `id` is the section's node. With `first_key` (a connecting phrase, R-797) the bars
+ * before the half are in it and the rest in `key`.
  */
-PieceResult piece_blueprint_give(Plan *plan, const PieceRequest *request, const PieceSection *section, const SpelledKey *key, NodeId id,
+PieceResult piece_blueprint_give(Plan *plan, const PieceRequest *request, const PieceSection *section, const SpelledKey *first_key, const SpelledKey *key, NodeId id,
                                  GrowRefusal *refusal);
 
 #endif

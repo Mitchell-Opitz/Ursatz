@@ -41,8 +41,7 @@ static void give_accent_rhythm(GrowBlueprint *blueprint, const SectionDescriptio
     }
 }
 
-void piece_blueprint_accented(const PieceSection *section, const PlanMeter *meter, bool own_motive, GrowBlueprint *out) {
-    *out = *section->blueprint;
+void piece_blueprint_accent(const PieceSection *section, const PlanMeter *meter, bool own_motive, GrowBlueprint *blueprint) {
     if (section->description.accent_count == 0) {
         return;
     }
@@ -59,7 +58,12 @@ void piece_blueprint_accented(const PieceSection *section, const PlanMeter *mete
         grow.construction = section->has_construction && !section->construction_auto ? &section->construction : NULL;
         (void)grow_blueprint_basic_bars(&grow, &basic_first, &basic_count);
     }
-    give_accent_rhythm(out, &section->description, meter, basic_first, basic_count, own_motive);
+    give_accent_rhythm(blueprint, &section->description, meter, basic_first, basic_count, own_motive);
+}
+
+void piece_blueprint_accented(const PieceSection *section, const PlanMeter *meter, bool own_motive, GrowBlueprint *out) {
+    *out = *section->blueprint;
+    piece_blueprint_accent(section, meter, own_motive, out);
 }
 
 PieceResult piece_blueprint_draw(const PieceRequest *request, const PieceSection *section, const SpelledKey *key, size_t index, GrowBlueprintDraw *out,
@@ -98,7 +102,7 @@ PieceResult piece_blueprint_draw(const PieceRequest *request, const PieceSection
     return result;
 }
 
-PieceResult piece_blueprint_give(Plan *plan, const PieceRequest *request, const PieceSection *section, const SpelledKey *key, NodeId id,
+PieceResult piece_blueprint_give(Plan *plan, const PieceRequest *request, const PieceSection *section, const SpelledKey *first_key, const SpelledKey *key, NodeId id,
                                  GrowRefusal *refusal) {
     ComposerChords tones;
     const ComposerChords *chords = request->knowledge != NULL && composer_chords_init(&tones, request->knowledge, NULL, 0) ? &tones : NULL;
@@ -120,7 +124,8 @@ PieceResult piece_blueprint_give(Plan *plan, const PieceRequest *request, const 
         harmony.chord_count = 1;
         harmony.chords[0].bar = (unsigned)bar + 1;
         snprintf(harmony.chords[0].text, sizeof(harmony.chords[0].text), "%.*s", (int)sizeof(harmony.chords[0].text) - 1, blueprint->bars[bar].chords);
-        result = piece_give_harmony_in(plan, chords, id, &harmony, &request->meter, key, refusal->message, sizeof(refusal->message));
+        const SpelledKey *bar_key = first_key != NULL && bar < blueprint->bar_count / 2 ? first_key : key;
+        result = piece_give_harmony_in(plan, chords, id, &harmony, &request->meter, bar_key, refusal->message, sizeof(refusal->message));
         if (result != PIECE_OK) {
             snprintf(refusal->path, sizeof(refusal->path), "/blueprint/bars/%zu/chords", bar);
         }

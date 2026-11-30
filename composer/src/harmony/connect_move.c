@@ -382,6 +382,25 @@ UrsatzStatus connect_move_plan(const ComposerChords *chords, const SpelledKey *f
     plan.y_degree = y.degree;
     plan.y_dominant = y.size == 4;
     plan.common_count = common_notes(&x, &y, plan.common);
+    {
+        int best = -1;
+        for (int p = 0; p < 6; p++) {
+            int each[3];
+            int total = 0;
+            for (int k = 0; k < 3; k++) {
+                each[k] = note_motion(x.notes[k], y.notes[PERMUTATIONS[p][k]]);
+                total += each[k];
+            }
+            if (best < 0 || total < best) {
+                best = total;
+                for (int k = 0; k < 3; k++) {
+                    plan.from_notes[k] = x.notes[k];
+                    plan.to_notes[k] = y.notes[PERMUTATIONS[p][k]];
+                    plan.steps[k] = each[k];
+                }
+            }
+        }
+    }
     plan.move = move;
     plan.smoothness = smoothness;
 
