@@ -39,10 +39,22 @@ Voice motion is the least sum of semitone steps over the orders of Y's root, thi
 A section of a [piece request](piece-request.md) with `connect` is a connecting phrase (API 4.13): an intro or body section of 4 or 8 bars, a transition by its function. `connect` is `{"move": "pivot" | "common-tone" | "chromatic" | "direct", "smoothness": "smooth" | "abrupt"}`, each member optional: the move is the first of the `reached_by` of the region's relation that plans (`connect_move_default`), else `pivot`, `chromatic`, `direct`; the smoothness is smooth. The section's `region` is the key it reaches; the key before it is the region of the section before. It takes no `harmony` (its chords are its move's) and no coda function.
 
 - The key lane changes at the section's half: the first half is in the key before, the second in the section's own key.
-- Its chords are the planner's, Given in each half's key (`piece_connect_chords`); the last chord is the dominant seventh of the key it reaches and the next section opens on I there.
+- Its chords are the planner's, in each half's key (`piece_connect_chords`), written into the blueprint below and Given from it; the last chord is the dominant seventh of the key it reaches and the next section opens on I there.
 - A request the planner refuses is refused at `/request/sections/<i>/connect` with its message: `a connecting phrase needs a section before it`, `'t' connects C major to C major`, `C major and F# major share no chord`.
 - The key check of a game loop (`piece_check_keys_in` with `loop`) does not ask the keys to be closely related to home, and counts a change into the key the seam takes as a modulation: the way home is a connecting body section.
 - The plan's section records the move and smoothness used. The row has `connect` (`move`, `smoothness`, `from`, `to`, `chords`: `bar 1: I, bar 2: I, bar 3: IV, bar 4: V7`) and the function text `a connecting phrase from C major to F# major by a chromatic move, liquidating to the upbeat chord`. `ursatz show <plan> --view summary` adds `move C major->F# major chromatic smooth`.
 - The vocabulary lists `connect_moves`, `connect_smoothness` and each tonal relation's `moves`.
 
 Measured (`phases/P71-measure/make_cases.py --connect` in Claude Master, seeds 1 to 10): each of the nine cases (the tritone with the chromatic, abrupt chromatic, common-tone and abrupt direct moves, 8 bars, the dominant by pivot, the mediant by common tone, A minor to E flat minor in 3/4, and the knight shape with B in IV) composes at its own seed on 10 of 10.
+
+## The drawn blueprint (API 4.13, R-800)
+
+A connecting phrase is a [blueprint section](section-blueprints.md) whose blueprint the Composer writes (`piece_connect_blueprint`), over the piece's basic motive when the section has none:
+
+- every bar's `chords` are the planner's (a bar of a blueprint fill that gives chords keeps them); the chords of the bars before the half are Given in the key before, the rest in the section's own key;
+- with `accents` ([accents.md](accents.md)) each open bar's rhythm is the accents' (`x:q. x:q. x:q` for `0`, `3/2`, `3` in 4/4);
+- a `common-tone` move with rhythms in the two bars around the half puts an anchor on the last onset of the first half and one on onset 0 of the second, both the common pitch class (the B of III held into IV from C to F#) in the octave nearest the middle of the melody's default range; a `chromatic` move anchors the last onset of the first half on a note of X and onset 0 of the second on its semitone neighbour in Y.
+
+The marks are placed on the melody spans when the section grows. A bar that restates the motif exactly (the presentation's second bar of a 4-bar sentence) keeps the motif's pitch, so there the anchor holds only where melody-fill writes the bar (the note at the half, in the 4-bar case). A transition liquidates its fragments (R-504), so the idea motives of the first and second fragment (the accents' rhythm of the half bar) are not attached: those bars' melodies are the liquidated motif's.
+
+The row's `blueprint` is the drawn one (the written chords, and the accents' rhythm in the bars after the presentation) and `blueprint_sources` says where each bar's rhythm came from; `connect` is kept. A blueprint fill on a connecting section is merged: a bar it gives keeps its rhythm, chords and anchors, and the planner fills the rest. To edit a drawn phrase, copy its row's `blueprint` back as the section's `fill`.
