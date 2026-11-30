@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "K14 preset, transformation: what a motif's variant is made for (R-809): operations, mode, tempo, register, preferences, accompaniment",
+  "type": "object",
+  "required": [
+    "content"
+  ],
+  "properties": {
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operations": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "op"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "type": "string",
+                "minLength": 1
+              },
+              "params": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "mode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tempo": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 400
+        },
+        "register": {
+          "type": "integer",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "preferences": {
+          "type": "object"
+        },
+        "accompaniment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pattern": {
+              "type": "string",
+              "minLength": 1
+            },
+            "voicing": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

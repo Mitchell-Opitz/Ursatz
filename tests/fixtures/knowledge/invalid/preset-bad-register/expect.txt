@@ -1,0 +1,1 @@
+preset.transformation.schema.json content/register
