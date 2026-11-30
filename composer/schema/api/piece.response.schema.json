@@ -536,6 +536,55 @@
         "source": {
           "type": "string"
         },
+        "connect": {
+          "type": "object",
+          "required": [
+            "move",
+            "smoothness",
+            "from",
+            "to",
+            "chords"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "move": {
+              "enum": [
+                "pivot",
+                "common-tone",
+                "chromatic",
+                "direct"
+              ]
+            },
+            "smoothness": {
+              "enum": [
+                "smooth",
+                "abrupt"
+              ]
+            },
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            },
+            "chords": {
+              "type": "string",
+              "description": "The chords of the connecting phrase, as the request's harmony is shown: \"bar 1: I, bar 2: I, bar 3: IV, bar 4: V7\"."
+            }
+          },
+          "description": "Present for a connecting phrase (API 4.13, R-797): the move and smoothness the plan used, the keys it joins and its chords."
+        },
+        "accents": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "description": "Present for an accented section (R-798): the onsets within a bar, in beats, as the request gave them."
+        },
         "construction_text": {
           "type": "string",
           "description": "Present for a theme section with a construction: why it is as long as it is (R-469)."

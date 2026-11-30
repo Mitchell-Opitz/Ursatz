@@ -795,6 +795,19 @@ static char *view_summary(Ctx *c) {
             common_text_appendf(&out, "  move %s->%s %s %s", region[0] ? region : home, to[0] ? to : home, str_member(connect, "move"),
                                 str_member(connect, "smoothness"));
         }
+        /* the onsets a section's notes are accented on (R-798) */
+        const cJSON *accents = member(desc, "accents");
+        if (cJSON_IsArray(accents) && accents->child) {
+            common_text_append(&out, "  accents");
+            const cJSON *onset;
+            cJSON_ArrayForEach(onset, accents) {
+                if (cJSON_IsNumber(onset)) {
+                    common_text_appendf(&out, " %d", (int)onset->valuedouble);
+                } else {
+                    common_text_appendf(&out, " %s", cJSON_IsString(onset) ? onset->valuestring : "?");
+                }
+            }
+        }
         /* the numerals of the section's bars */
         CommonText numerals;
         common_text_init(&numerals);

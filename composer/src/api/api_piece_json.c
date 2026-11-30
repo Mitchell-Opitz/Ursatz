@@ -261,6 +261,27 @@ static bool add_connect_json(cJSON *entry, const ApiPieceRow *row) {
            cJSON_AddStringToObject(connect, "to", row->connect_to) && cJSON_AddStringToObject(connect, "chords", row->connect_chords);
 }
 
+/* The accents of a row (R-798): the onsets as the request gave them, a whole number or a fraction string. */
+static bool add_accents_json(cJSON *entry, const ApiPieceRow *row) {
+    cJSON *list = cJSON_AddArrayToObject(entry, "accents");
+    for (size_t k = 0; list && k < row->section->description.accent_count; k++) {
+        const Rational onset = row->section->description.accents[k];
+        char text[48];
+        cJSON *item;
+        if (onset.den == 1) {
+            item = cJSON_CreateNumber((double)onset.num);
+        } else {
+            snprintf(text, sizeof text, "%lld/%lld", onset.num, onset.den);
+            item = cJSON_CreateString(text);
+        }
+        if (!item || !cJSON_AddItemToArray(list, item)) {
+            cJSON_Delete(item);
+            return false;
+        }
+    }
+    return list != NULL;
+}
+
 /* A row of a form whose sections the request gives: {id, part, function, letter, start, beats, cadence, heard, [in_scope], fill, source, [construction_text]}. */
 static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
     cJSON *entry = cJSON_CreateObject();
@@ -276,7 +297,8 @@ static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
               cJSON_AddStringToObject(entry, "source", row->source) &&
               api_add(entry, "region", string_or_null(row->region[0] ? row->region : NULL)) &&
               api_add(entry, "harmony", string_or_null(row->harmony[0] ? row->harmony : NULL)) &&
-              (!row->has_connect || add_connect_json(entry, row)) && add_construction_text(entry, row) &&
+              (!row->has_connect || add_connect_json(entry, row)) &&
+              (row->section->description.accent_count == 0 || add_accents_json(entry, row)) && add_construction_text(entry, row) &&
               add_time_texts(entry, request, row, (double)row->section->description.beats);
     if (!ok) {
         cJSON_Delete(entry);
