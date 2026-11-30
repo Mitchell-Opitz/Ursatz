@@ -62,5 +62,46 @@ MotifDetailView.render(detail, {
 });
 const labels = detail.querySelectorAll(".analysis-tabs button").map((b) => b.textContent);
 check(labels.join() === MaterialsModel.MOTIF_TABS.map((t) => t.label).join(), "the page has the motif tabs");
+check(labels.join() === "Motif,Variants,Family,Used by,Other", "the tabs are Motif, Variants, Family, Used by and Other");
+
+/* The Other tab holds Combine and Use in a piece section; the section picker sends section.set with the motif as the section's motive. */
+page.routes["POST /api/workshop/query/item.list"] = { ok: true, items: [{ id: "pce-1", name: "Knight piece", type: "piece", project_id: "prj-1", current_version: 3 }] };
+page.routes["POST /api/workshop/query/item.get"] = {
+  ok: true,
+  item: { id: "pce-1", name: "Knight piece", type: "piece", project_id: "prj-1", current_version: 3 },
+  body: { uses: [], request: { schema_version: 2, form: "game-loop", sections: [{ id: "a", fill: { kind: "motif" } }, { id: "b", fill: { kind: "motif" } }] } },
+};
+page.routes["POST /api/workshop/command"] = byCommand({ "section.set": { ok: true, version: 4, sections: ["a", "b"] } });
+const otherDetail = page.document.createElement("div");
+page.content.appendChild(otherDetail);
+MotifDetailView.render(otherDetail, {
+  id: "mat-1",
+  item,
+  data: { item, body, used_by: [], subjects: [], variants: [], uses_status: [] },
+  nameInput,
+  projectSelect: page.document.createElement("select"),
+  analysisError: null,
+  allItems: [item],
+  statusEl: page.document.createElement("div"),
+  rerender: () => {},
+});
+byText(otherDetail, "button", "Other")[0].click();
+await page.settle(8);
+check(otherDetail.textContent.includes("Combine") && otherDetail.textContent.includes("Use in a piece section"), "the Other tab holds Combine and Use in a piece section");
+const pickers = otherDetail.querySelectorAll(".materials-use-in-piece select");
+check(pickers.length === 2 && Array.from(pickers[0].options).map((o) => o.value).includes("pce-1"), "the section picker lists the pieces");
+byText(otherDetail, "button", "Use in section")[0].click();
+await page.settle();
+check(page.commands("section.set").length === 0 && otherDetail.textContent.includes("Choose a piece and one of its sections first."), "Use in section with nothing chosen sends nothing");
+pickers[0].value = "pce-1";
+pickers[0].dispatchEvent({ type: "change" });
+await page.settle(8);
+check(Array.from(pickers[1].options).map((o) => o.value).join() === ",a,b", "choosing a piece lists its sections");
+pickers[1].value = "b";
+byText(otherDetail, "button", "Use in section")[0].click();
+await page.settle(8);
+const setCommand = page.commands("section.set")[0];
+check(setCommand !== undefined && setCommand.target === "pce-1" && setCommand.params.id === "b" && setCommand.params.motive.item_id === "mat-1" && setCommand.params.motive.version === 1, "the picker sends section.set with the motif and its version as the section's motive");
+check(otherDetail.textContent.includes("Section b takes this motif (v1)."), "and says the section takes it");
 
 finish();

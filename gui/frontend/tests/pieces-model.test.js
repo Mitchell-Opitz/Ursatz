@@ -605,4 +605,30 @@ for (const name of ["ternary", "rounded-binary", "minuet", "scherzo", "variation
   check(row[0].blueprint && row[0].blueprint.bars.length === 4 && row[1].blueprint === null, "a result row carries the blueprint it was composed from");
 }
 
+/* A blueprint fill round-trips (R-811, B9 of P72): a request's fill gives the form's fill with its blueprint and motif, and the form gives the request's back. */
+const blueprintOf = { bars: [{ chords: "I" }, { chords: "V", rhythm: "q q h" }] };
+const blueprintBody = (fill) => ({
+  uses: [{ item_id: "mot-1", version: 2 }],
+  request: {
+    schema: "ursatz-piece-request",
+    schema_version: 2,
+    form: "game-loop",
+    key: "D",
+    material: "omt.material.natural-minor",
+    meter: "4/4",
+    sections: [{ id: "a", part: "body", letter: "A", beats: 32, pickup: "0", cadence: null, fill }],
+  },
+});
+const withMotive = blueprintBody({ kind: "blueprint", blueprint: blueprintOf, motive: { $item: { item_id: "mot-1", version: 2 } } });
+check(same(P.pieceOfBody(withMotive).structure.sections[0].fill, { kind: "blueprint", blueprint: blueprintOf, item_id: "mot-1", version: 2 }), "a request's blueprint fill gives the form's fill with its blueprint and motif");
+const blueprintState = P.stateFromBody(withMotive, "pce-9");
+check(same(blueprintState.sections[0].fill, { kind: "blueprint", blueprint: blueprintOf, item_id: "mot-1", version: 2 }), "the state keeps the blueprint and the motif of the fill");
+const backBody = P.bodyFromState(blueprintState);
+check(same(backBody.request.sections[0].fill, { kind: "blueprint", blueprint: blueprintOf, motive: { $item: { item_id: "mot-1", version: 2 } } }), "a blueprint fill from a request and back keeps blueprint and motive");
+check(same(backBody.uses, [{ item_id: "mot-1", version: 2 }]), "and the body's use of the motif");
+const bareBlueprint = P.bodyFromState(P.stateFromBody(blueprintBody({ kind: "blueprint", blueprint: blueprintOf }), "pce-9"));
+check(same(bareBlueprint.request.sections[0].fill, { kind: "blueprint", blueprint: blueprintOf, motive: null }), "a blueprint fill with no motif writes motive null");
+const unset = P.bodyFromState(P.stateFromBody(blueprintBody({ kind: "blueprint" }), "pce-9"));
+check(same(unset.request.sections[0].fill, { kind: "blueprint", blueprint: null, motive: null }), "a blueprint fill with no blueprint keeps it null, for the Composer to refuse at the section's field");
+
 finish();
