@@ -581,4 +581,28 @@ for (const name of ["ternary", "rounded-binary", "minuet", "scherzo", "variation
   check(P.slugOk("chase-loop") && !P.slugOk("Chase") && !P.slugOk("a--b") && !P.slugOk("") && !P.slugOk("x".repeat(41)), "a slug is lower-case words joined by hyphens");
 }
 
+/* R-806: the rows of a composed section's blueprint, and back */
+{
+  const knightT = { id: "t", letter: "T", blueprint: { bars: [{ chords: "I" }, { chords: "II", anchors: [{ at: "3", pitch: "G4" }] }, { chords: "IV", rhythm: "x:q. x:q. x:q", anchors: [{ at: "0", pitch: "F#4" }] }, { chords: "V7", rhythm: "x:q. x:q. x:q", events: [{ at: "3/2", type: "turn" }] }] } };
+  const rows = P.blueprintRows(knightT);
+  check(rows.length === 4 && rows.map((row) => row.chords).join(" ") === "I II IV V7" && rows[2].rhythm === "x:q. x:q. x:q" && rows[0].rhythm === "" && rows[0].bar === 1 && rows[3].bar === 4,
+    "a blueprint row for each bar: its chords and rhythm, an empty cell for a member the bar has not");
+  check(rows[1].anchors === "3 G4" && rows[2].anchors === "0 F#4" && rows[3].events === "3/2 turn" && rows[0].anchors === "", "anchors and events are \"<at> <pitch>\" and \"<at> <type>\" pairs");
+  check(same(P.blueprintFromRows(rows), knightT.blueprint), "the rows give the blueprint back, an empty cell left out");
+  rows[0].chords = "";
+  rows[1].anchors = "3 G4, 3/2 A4";
+  rows[2].rhythm = "";
+  const edited = P.blueprintFromRows(rows);
+  check(!("chords" in edited.bars[0]) && same(edited.bars[1].anchors, [{ at: "3", pitch: "G4" }, { at: "3/2", pitch: "A4" }]) && !("rhythm" in edited.bars[2]), "an emptied cell leaves the member out, and a list of pairs is read");
+  const extra = P.blueprintRows({ blueprint: { bars: [{ chords: "I", melody: "C4:q D4:q" }] } });
+  check(same(P.blueprintFromRows(extra).bars[0], { chords: "I", melody: "C4:q D4:q" }), "a member the table does not edit is kept as it was");
+  check(P.blueprintRows({}).length === 0 && P.blueprintRows({ blueprint: null }).length === 0, "a row with no blueprint has no rows");
+  const kept = P.keepBlueprintCommand("pce-5", 3, "t", edited);
+  const command = JSON.parse(kept.body);
+  check(command.command === "section.set" && command.target === "pce-5" && command.base_version === 3 && command.params.id === "t" && same(command.params.blueprint, edited), "keep sends section.set with the blueprint over the version read");
+  check(same(P.blueprintCellOfPath("/params/blueprint/bars/2/rhythm"), { bar: 3, member: "rhythm" }) && P.blueprintCellOfPath("/params/key") === null && same(P.blueprintCellOfPath("/params/blueprint/bars/0"), { bar: 1, member: "" }), "a refusal path names its cell");
+  const row = P.resultView({ summary: { versions: { loop: { sections: [{ id: "a", blueprint: knightT.blueprint }, { id: "b" }] } } } }).versions[0].view.rows;
+  check(row[0].blueprint && row[0].blueprint.bars.length === 4 && row[1].blueprint === null, "a result row carries the blueprint it was composed from");
+}
+
 finish();

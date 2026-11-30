@@ -1,9 +1,12 @@
 /* The piece editor (views/pieces-view.js) on the fake page: its header and structure strip come from the body and the Composer's forms, a section
  * is added from the strip, Save as new version sends the body as a new version and Compose of a form with no saved request saves first, then
  * composes. Plain Node script, run through ctest (it reads the vocabulary and forms the build generates). */
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import Vocabulary from "../public/core/vocabulary.js";
 import PiecesModel from "../public/models/pieces-model.js";
-import { buildPieceEditor } from "../public/views/pieces-view.js";
+import { buildPieceEditor, buildPieceResult } from "../public/views/pieces-view.js";
 import { check, finish } from "./support/check.js";
 import { byText } from "./support/dom.js";
 import { byCommand, openPage } from "./support/page.js";
@@ -17,8 +20,26 @@ const page = await openPage({
     "item.save": { ok: true, item: { id: "mat-3", current_version: 2 }, version: 2 },
     "item.compose": { ok: true, version: 3 },
     "knowledge.keep-form": { ok: true, entry: { id: "user.form.chase" } },
+    "section.set": (command) =>
+      command.params.blueprint.bars[1] && command.params.blueprint.bars[1].chords === "BAD"
+        ? { status: 422, body: { ok: false, error: "unknown chord 'BAD'", path: "/params/blueprint/bars/1/chords" } }
+        : { ok: true, version: 4, sections: ["a", "t"] },
   }),
 });
+/* the score of a result draws on a canvas: the fake document gives it a context that measures text */
+const makeElement = page.document.createElement;
+page.document.createElement = (tag) => {
+  const node = makeElement(tag);
+  if (tag === "canvas") {
+    node.getContext = () => ({ font: "", measureText: (text) => ({ width: String(text).length * 7 }) });
+  }
+  return node;
+};
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 const statusEl = page.document.createElement("div");
 const saved = [];
 const editor = buildPieceEditor({
@@ -117,4 +138,41 @@ byText(editor.el, "button", "Compose")[0].click();
 await page.settle();
 check(page.commands("item.compose").length === 1 && saved.length === 2, "Compose composes the saved form and tells the page it is done");
 
+/* R-806: a composed section with a blueprint shows its bars as a table, and Keep this blueprint sends section.set with it */
+{
+  const summary = JSON.parse(JSON.stringify(JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "piece-summary.json"), "utf8"))));
+  summary.versions.loop.sections[1].blueprint = { bars: [{ chords: "I" }, { chords: "II", anchors: [{ at: "3", pitch: "G4" }] }, { chords: "IV", rhythm: "x:q. x:q. x:q" }, { chords: "V7" }] };
+  const reloaded = [];
+  const result = buildPieceResult({
+    id: "mat-3",
+    version: 3,
+    piece: { uses: [], request: { schema: "ursatz-piece-request", schema_version: 2, form: "game-loop", key: "D", material: "omt.material.natural-minor", meter: "4/4", sections: [{ id: "a", part: "body", beats: 32, fill: { kind: "empty" } }] }, result: { seed: 7, summary, files: [] } },
+    nameOf: () => "",
+    title: "Suite",
+    statusEl,
+    saved: (answer) => reloaded.push(answer),
+  });
+  page.content.appendChild(result);
+  const table = result.querySelectorAll(".piece-blueprint");
+  check(table.length === 1 && table[0].querySelectorAll("tr").length === 5 && table[0].querySelectorAll("input").length === 20, "a section with a blueprint has a table: a row for each bar and a cell for each member");
+  const cells = table[0].querySelectorAll("input");
+  check(cells[0].value === "I" && cells[8].value === "3 G4" && cells[9].value === "", "its cells hold the chords and the anchors as written");
+  cells[5].value = "II7";
+  cells[5].dispatchEvent({ type: "input" });
+  byText(table[0], "button", "Keep this blueprint")[0].click();
+  await page.settle();
+  const sent = page.commands("section.set");
+  check(sent.length === 1 && sent[0].target === "mat-3" && sent[0].params.id === "a" && sent[0].params.blueprint.bars[1].chords === "II7" && sent[0].base_version === 3 && reloaded.length === 1,
+    "Keep this blueprint sends section.set with the edited blueprint and the page reloads");
+  cells[5].value = "BAD";
+  cells[5].dispatchEvent({ type: "input" });
+  byText(table[0], "button", "Keep this blueprint")[0].click();
+  await page.settle();
+  check(reloaded.length === 1 && cells[5].classList.contains("field-invalid") && statusEl.textContent.includes("unknown chord"), "a refusal at a bar's member marks that cell");
+  check(buildPieceResult({ id: "mat-3", version: 3, piece: { uses: [], request: {}, result: { seed: 7, summary: JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "piece-summary.json"), "utf8")), files: [] } }, nameOf: () => "", title: "Suite" }).querySelectorAll(".piece-blueprint").length === 0,
+    "a result with no blueprint and no way to save has no table");
+}
+
+/* the score of the result keeps timers running: the script ends when the checks are done */
 finish();
+process.exit(process.exitCode || 0);

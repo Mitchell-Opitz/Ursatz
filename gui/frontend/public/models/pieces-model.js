@@ -1380,7 +1380,7 @@ function blueprintRows(row) {
 /* The blueprint of the rows as the request holds it: {bars: [...]} with every empty cell left out, so the bar is open there. */
 function blueprintFromRows(rows) {
   const bars = (Array.isArray(rows) ? rows : []).map((row) => {
-    const bar = { ...(row && row.rest && typeof row.rest === "object" ? JSON.parse(JSON.stringify(row.rest)) : {}) };
+    const bar = {};
     for (const name of ["chords", "rhythm", "job"]) {
       if (text(row && row[name]) !== "") {
         bar[name] = text(row[name]);
@@ -1394,7 +1394,8 @@ function blueprintFromRows(rows) {
     if (events.length > 0) {
       bar.events = events;
     }
-    return bar;
+    const rest = row && row.rest && typeof row.rest === "object" ? JSON.parse(JSON.stringify(row.rest)) : {};
+    return Object.assign(bar, rest);
   });
   return { bars };
 }
