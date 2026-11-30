@@ -287,6 +287,42 @@ char *motive_to_contour_text(const Motive *motive);
 bool motive_cut_segment(const Motive *source, const MotiveSketchFeature *segment, Motive *out);
 
 /*
+ * A join of 2 to MOTIVE_JOIN_PARTS_MAX motives' segments into one motive (R-808, K10's multi-source operation). Every part is a
+ * full melodic motive in part 0's key and meter. A part is its whole motive or one segment of it (has_segment), moved by
+ * `transpose` steps of its scale (-7 to 7, through the registry's tonal `transpose`); part k starts where part k-1's last note
+ * ends: no rest, no overlap. The result has part 0's key, meter, material and pickup (a later part's pickup is dropped), the
+ * notes in order (at most MOTIVE_MAX_NOTES), each part's chords moved to its start (at most MOTIVE_MAX_CHORDS) and tone roles
+ * moved with their notes, one feature a part labelled a, b, c, d, and length the end of the last note.
+ * *failed_part (may be NULL) is the part a refusal names: 0 for MOTIVE_JOIN_ERR_PARTS, _NOTES and _CHORDS.
+ */
+#define MOTIVE_JOIN_PARTS_MAX 4
+
+typedef struct {
+    const Motive *motive;
+    bool has_segment;
+    MotiveSketchFeature segment;
+    int transpose;
+} MotiveJoinPart;
+
+typedef enum {
+    MOTIVE_JOIN_OK = 0,
+    MOTIVE_JOIN_ERR_NULL,
+    MOTIVE_JOIN_ERR_PARTS,     /* fewer than 2 parts or more than MOTIVE_JOIN_PARTS_MAX */
+    MOTIVE_JOIN_ERR_FORM,      /* a part that is not a full melodic motive */
+    MOTIVE_JOIN_ERR_KEY,       /* a part in another key than part 0 */
+    MOTIVE_JOIN_ERR_SEGMENT,   /* a segment of fewer than 2 notes or one outside its motive */
+    MOTIVE_JOIN_ERR_TRANSPOSE, /* transpose outside -7 to 7, or one the registry refused */
+    MOTIVE_JOIN_ERR_NOTES,     /* more than MOTIVE_MAX_NOTES notes */
+    MOTIVE_JOIN_ERR_CHORDS,    /* more than MOTIVE_MAX_CHORDS chords */
+    MOTIVE_JOIN_ERR_TIME       /* a part in another meter than part 0 (or a time that overflowed) */
+} MotiveJoinResult;
+
+MotiveJoinResult motive_join(const MotiveJoinPart *parts, size_t count, Motive *out, size_t *failed_part);
+
+/* "ok", "parts", "form", "key", "segment", "transpose", "notes", "chords", "time". */
+const char *motive_join_result_name(MotiveJoinResult result);
+
+/*
  * The same degrees, rhythm and pickup in another key: each note keeps its step of the source key's scale and its
  * alteration, and sounds on that step of the new key's scale with degree 1 in octave 0 (MIDI 60 to 71 for the tonic's
  * pitch class). The result is marked MOTIVE_SKETCH_KEY_GIVEN. The mode may differ; the steps are counted in the new mode's

@@ -97,6 +97,7 @@ add_library(ursatz_composer_engine STATIC
     motive/motive_analysis.c
     motive/motive_segments.c
     motive/motive_cut.c
+    motive/motive_join.c
     motive/motive_develop.c
     motive/motive_develop_operator.c
     motive/motive_recognizability.c
