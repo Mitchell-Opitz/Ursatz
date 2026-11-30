@@ -280,6 +280,13 @@ char *motive_to_rhythm_text(const Motive *motive);
 char *motive_to_contour_text(const Motive *motive);
 
 /*
+ * One segment of a motive as a motive of its own: its notes from time 0 (no pickup), with the source's meter and key, the
+ * base harmony chords that sound under it (onsets moved to the segment) and the tone roles of its notes. False for a
+ * segment of fewer than two notes or one that does not lie in the source.
+ */
+bool motive_cut_segment(const Motive *source, const MotiveSketchFeature *segment, Motive *out);
+
+/*
  * The same degrees, rhythm and pickup in another key: each note keeps its step of the source key's scale and its
  * alteration, and sounds on that step of the new key's scale with degree 1 in octave 0 (MIDI 60 to 71 for the tonic's
  * pitch class). The result is marked MOTIVE_SKETCH_KEY_GIVEN. The mode may differ; the steps are counted in the new mode's

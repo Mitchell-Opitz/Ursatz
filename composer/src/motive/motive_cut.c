@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "grow/grow_internal.h"
+#include <ursatz_composer/motive.h>
 
 /* The end of a note. */
 static bool note_end(const MotiveSketchNote *note, Rational *out) {
@@ -27,7 +27,7 @@ static bool shift_chords(const Motive *source, Rational start, Rational end, Mot
     return true;
 }
 
-bool grow_segment_motive(const Motive *source, const MotiveSketchFeature *segment, Motive *out) {
+bool motive_cut_segment(const Motive *source, const MotiveSketchFeature *segment, Motive *out) {
     if (!source || !segment || !out || segment->first >= segment->last || segment->last >= source->note_count) {
         return false;
     }

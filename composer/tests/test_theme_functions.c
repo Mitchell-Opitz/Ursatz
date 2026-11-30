@@ -348,7 +348,7 @@ static void densest_segment(const Motive *motive, char *label, size_t size, size
     Motive best;
     for (size_t i = 0; i < analysis.segment_count; i++) {
         Motive part;
-        if (!grow_segment_motive(motive, &analysis.segments[i], &part) || part.note_count >= motive->note_count ||
+        if (!motive_cut_segment(motive, &analysis.segments[i], &part) || part.note_count >= motive->note_count ||
             rational_cmp(part.length, motive->length) >= 0 || rational_cmp(part.length, bar) > 0) {
             continue;
         }

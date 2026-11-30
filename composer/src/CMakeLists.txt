@@ -96,6 +96,7 @@ add_library(ursatz_composer_engine STATIC
     motive/motive_import.c
     motive/motive_analysis.c
     motive/motive_segments.c
+    motive/motive_cut.c
     motive/motive_develop.c
     motive/motive_develop_operator.c
     motive/motive_recognizability.c
@@ -147,7 +148,6 @@ add_library(ursatz_composer_engine STATIC
     structure/theme_shape.c
     grow/grow_develop.c
     grow/grow_fidelity.c
-    grow/grow_segments.c
     grow/grow_beginning.c
     grow/grow_ending.c
     grow/grow_function_harmony.c

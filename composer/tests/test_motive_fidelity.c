@@ -109,7 +109,7 @@ int main(void) {
     /* A segment against itself, from_segment, with a fragment ref: the fragment step is not heard again. */
     assert(source.feature_count >= 1);
     Motive segment;
-    assert(grow_segment_motive(&source, &source.features[0], &segment));
+    assert(motive_cut_segment(&source, &source.features[0], &segment));
     PlanMotiveRef fragment = ref_of(MOTIVE_RELATION_FRAGMENT, MOTIVE_FRAGMENT_LEADING, 5);
     fidelity = measure(&segment, &segment, &fragment, true);
     assert(is_one(fidelity.score) && strcmp(fidelity.heard, "exact") == 0);

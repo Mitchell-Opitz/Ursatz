@@ -112,7 +112,7 @@ static bool read_segment(const Motive *m0, const char *label, Motive *out) {
     }
     for (size_t s = 0; s < analysis.segment_count && s < MOTIVE_MAX_FEATURES; s++) {
         if (strcmp(analysis.segments[s].label, label) == 0) {
-            return grow_segment_motive(m0, &analysis.segments[s], out);
+            return motive_cut_segment(m0, &analysis.segments[s], out);
         }
     }
     return false;
