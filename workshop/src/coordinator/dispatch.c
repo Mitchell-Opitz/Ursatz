@@ -129,6 +129,7 @@ static const CommandEntry kCommands[] = {
     {"item.update-use", workshop_c_item_update_use},
     {"item.apply-harmony", workshop_c_item_apply_harmony},
     {"item.combine", workshop_c_item_combine},
+    {"item.apply-preset", workshop_c_item_apply_preset},
     {"subject.create", workshop_c_subject_create},
     {"subject.update", workshop_c_subject_update},
     {"subject.delete", workshop_c_subject_delete},

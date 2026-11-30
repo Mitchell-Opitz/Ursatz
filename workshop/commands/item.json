@@ -666,6 +666,65 @@
       "reply": "The item.",
       "job": null,
       "example": "item.combine name \"Knight vs Hornet\"\n  parts\n    - item_id mot-1 version 1\n    - item_id mot-2 version 1 segment b"
+    },
+    {
+      "name": "item.apply-preset",
+      "summary": "Make a theme from a motif or a theme with a transformation preset",
+      "target": "item",
+      "base": true,
+      "journaled": true,
+      "bytes": false,
+      "params": [
+        {
+          "name": "preset",
+          "type": "string",
+          "required": true,
+          "help": "The id of a transformation preset (a K14 entry of kind preset), for example user.preset.boss."
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "required": false,
+          "help": "The version of the target it is applied to; the current one when absent.",
+          "minimum": 1
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "help": "The new theme's name, 1 to 200 characters; \"<target name> <preset name>\" when absent.",
+          "max_length": 200
+        },
+        {
+          "name": "into",
+          "type": "enum",
+          "required": false,
+          "help": "For a motif: the theme's construction.",
+          "values": [
+            "sentence",
+            "period"
+          ]
+        },
+        {
+          "name": "bars",
+          "type": "integer",
+          "required": false,
+          "help": "For a motif: the theme's length in bars.",
+          "minimum": 4,
+          "maximum": 16
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false,
+          "help": "The version note; \"Applied <preset name>\" when absent.",
+          "max_length": 500
+        }
+      ],
+      "one_of": [],
+      "reply": "The item: a new theme with the preset as its request's transform; nothing is composed.",
+      "job": null,
+      "example": "item.apply-preset item:mot-2@v1 preset user.preset.boss name \"Boss hook\" into period"
     }
   ]
 }
