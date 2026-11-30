@@ -358,8 +358,13 @@
                     "empty",
                     "motif",
                     "theme",
-                    "progression"
+                    "progression",
+                    "blueprint"
                   ]
+                },
+                "blueprint": {
+                  "type": "object",
+                  "description": "blueprint: the section's blueprint, bar by bar, as a theme request's `blueprint` is (R-799) without a climax"
                 },
                 "plan": {
                   "$ref": "#/$defs/plan",

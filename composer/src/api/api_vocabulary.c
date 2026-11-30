@@ -116,7 +116,7 @@ static const char *const MOTIVE_FORM_LABELS[] = {"Full", "Rhythm only", "Contour
 static const char *const ROLE_LABELS[] = {"Melodic", "Accompaniment"};
 static const char *const RANDOM_STRATEGY_LABELS[] = {"Segments", "Drawn", "Blueprint"};
 static const char *const PART_LABELS[PIECE_PART_COUNT] = {"Intro", "Loop body", "Turnaround", "Ending"};
-static const char *const FILL_LABELS[] = {"Empty", "Motif", "Theme"};
+static const char *const FILL_LABELS[] = {"Empty", "Motif", "Theme", "Blueprint"};
 
 typedef struct {
     NonChordTone type;
@@ -421,7 +421,7 @@ static bool add_library_lists(cJSON *root) {
             return false;
         }
     }
-    for (int fill = PIECE_FILL_EMPTY; fill <= PIECE_FILL_THEME; fill++) {
+    for (int fill = PIECE_FILL_EMPTY; fill <= PIECE_FILL_BLUEPRINT; fill++) {
         if (!add_choice(fills, piece_fill_name((PieceFillKind)fill), FILL_LABELS[fill])) {
             return false;
         }

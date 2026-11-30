@@ -9,6 +9,7 @@
 #include <ursatz_composer/harmony_phrase.h>
 #include <plan/plan_json.h>
 
+#include "grow/grow_internal.h"
 #include "piece/connect_build.h"
 #include "api_construction.h"
 #include "api_internal.h"
@@ -32,6 +33,7 @@ void api_piece_request_destroy(PieceSpec *request) {
     for (size_t i = 0; i <= PIECE_STRUCTURE_MAX_SECTIONS; i++) {
         free(request->section_motive[i]);
         plan_destroy(request->theme_plan[i]);
+        free(request->sections[i].blueprint);
     }
     free(request->piece_motive);
     free(request->pool);
@@ -41,7 +43,70 @@ void api_piece_request_destroy(PieceSpec *request) {
     request->form = NULL;
 }
 
-static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fill, const char *base, UrsatzError *error) {
+/*
+ * Reads a blueprint fill (R-799): the section's blueprint, read bar by bar for the section's bars and the request's meter, and checked against the
+ * ideas of its pairing. The section is 3 to 16 whole bars from a barline with no pickup, 4 or 8 bars or one with a construction; the blueprint has
+ * no climax (a section's own highest note is the piece's to choose).
+ */
+static UrsatzStatus read_blueprint_fill(PieceSpec *request, PieceSection *section, bool own_motive, const cJSON *fill, const char *base,
+                                         const PlanMeter *meter, UrsatzError *error) {
+    const char *id = section->description.id;
+    const cJSON *json = cJSON_GetObjectItemCaseSensitive(fill, "blueprint");
+    char path[128];
+    snprintf(path, sizeof path, "%s/blueprint", base);
+    if (!cJSON_IsObject(json)) {
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': a blueprint fill needs \"blueprint\": {\"bars\": [...]}", id);
+    }
+    const size_t per_bar = meter->beats_per_bar > 0 ? (size_t)meter->beats_per_bar : 1;
+    const size_t bars = section->description.beats / per_bar;
+    if (section->description.pickup.num != 0 || section->description.beats % per_bar != 0 || bars < 3 || bars > 16) {
+        return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': a blueprint fills a section of 3 to 16 whole bars", id);
+    }
+    SectionPairing pairing;
+    if (!piece_section_pairing(section, &pairing)) {
+        return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': the blueprint's pairing is not a sentence, a period or a hybrid", id);
+    }
+    section->blueprint = calloc(1, sizeof(*section->blueprint));
+    if (!section->blueprint) {
+        return api_fail_alloc(error);
+    }
+    UrsatzStatus status = grow_blueprint_read(json, request->knowledge, meter, bars, section->blueprint, error);
+    if (status != URSATZ_OK) {
+        /* the reader's paths start at the blueprint's own members: put the section's fill before them */
+        char at[sizeof(error->path)];
+        snprintf(at, sizeof at, "%s%s", base, error->path);
+        snprintf(error->path, sizeof error->path, "%s", at);
+        return status;
+    }
+    if (section->blueprint->has_climax) {
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': a section's blueprint has no climax", id);
+    }
+    SectionConstruction chosen;
+    const SectionConstruction *construction = NULL;
+    if (bars != 4 && bars != 8) {
+        if (!section->has_construction) {
+            return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': a blueprint fills a section of 4 or 8 bars, or one of 3 to 16 with a construction", id);
+        }
+        if (section->construction_auto) {
+            const CadenceType cadence = section->description.has_cadence ? section->description.cadence : CADENCE_TYPE_PERFECT_AUTHENTIC;
+            if (!grow_construction_choose(NULL, meter, bars, &pairing, cadence, &chosen)) {
+                return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': no construction makes a %zu-bar theme of this pairing", id, bars);
+            }
+            section->construction = chosen;
+            section->construction_auto = false;
+        }
+        construction = &section->construction;
+    }
+    status = grow_blueprint_check_ideas(section->blueprint, &pairing, meter, bars, construction, own_motive, error);
+    if (status != URSATZ_OK) {
+        char at[sizeof(error->path)];
+        snprintf(at, sizeof at, "%s%s", base, error->path);
+        snprintf(error->path, sizeof error->path, "%s", at);
+    }
+    return status;
+}
+
+static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fill, const char *base, const PlanMeter *meter, UrsatzError *error) {
     PieceSection *section = &request->sections[index];
     const char *id = section->description.id;
     const char *kind = "empty";
@@ -62,10 +127,13 @@ static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fil
         section->fill = PIECE_FILL_EMPTY;
     } else if (!piece_fill_from_name(kind, &section->fill)) {
         return api_fail(error, URSATZ_ERR_REQUEST, base,
-                        "section '%s': the fill kind must be empty, motif, theme or progression, not '%s'", id, kind);
+                        "section '%s': the fill kind must be empty, motif, theme, blueprint or progression, not '%s'", id, kind);
+    }
+    if (section->fill == PIECE_FILL_BLUEPRINT && !meter) {
+        return api_fail(error, URSATZ_ERR_REQUEST, base, "section '%s': a blueprint fills a section of a game loop; an overlay of a sized form takes none", id);
     }
     snprintf(request->source[index], sizeof(request->source[index]), "basic motive");
-    if (section->fill == PIECE_FILL_MOTIF) {
+    if (section->fill == PIECE_FILL_MOTIF || section->fill == PIECE_FILL_BLUEPRINT) {
         const char *into = NULL;
         const char *hybrid = NULL;
         if (!api_request_string(fill, base, "into", false, &into, error) ||
@@ -141,6 +209,12 @@ static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fil
                                 "section '%s': \"construction\" must be \"auto\" or {\"ideas\": {...}, \"extensions\": [...]}", id);
             }
             section->has_construction = true;
+        }
+        if (section->fill == PIECE_FILL_BLUEPRINT) {
+            UrsatzStatus read = read_blueprint_fill(request, section, request->motive_json[index] != NULL, fill, base, meter, error);
+            if (read != URSATZ_OK) {
+                return read;
+            }
         }
     } else if (section->fill == PIECE_FILL_THEME) {
         /* The caller reads the plan file; the request carries the plan. */
@@ -289,10 +363,14 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
         }
     }
     snprintf(path, sizeof path, "%s/fill", base);
-    UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, error);
+    UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, meter, error);
     if (filled == URSATZ_OK && section->fill == PIECE_FILL_THEME && section->description.harmony.kind != SECTION_HARMONY_NONE) {
         snprintf(path, sizeof path, "%s/harmony", base);
         return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': a theme brings its harmony", id);
+    }
+    if (filled == URSATZ_OK && section->fill == PIECE_FILL_BLUEPRINT && section->description.harmony.kind != SECTION_HARMONY_NONE) {
+        snprintf(path, sizeof path, "%s/harmony", base);
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': a blueprint gives its chords per bar", id);
     }
     if (filled == URSATZ_OK && section->has_construction) {
         size_t per_bar = (size_t)meter->beats_per_bar;
@@ -737,7 +815,7 @@ static UrsatzStatus read_overlays(PieceSpec *request, const cJSON *root, const c
             }
         }
         snprintf(path, sizeof path, "%s/fill", at);
-        UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, error);
+        UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, NULL, error);
         if (filled != URSATZ_OK) {
             return filled;
         }

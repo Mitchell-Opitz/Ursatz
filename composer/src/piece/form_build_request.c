@@ -30,7 +30,7 @@ _Static_assert(SECTION_ROLE_BODY - SECTION_ROLE_INTRO == PIECE_PART_BODY && SECT
                "a part is its role counted from the intro");
 
 static const char *const PART_NAMES[PIECE_PART_COUNT] = {"intro", "body", "turnaround", "ending"};
-static const char *const FILL_NAMES[] = {"empty", "motif", "theme"};
+static const char *const FILL_NAMES[] = {"empty", "motif", "theme", "blueprint"};
 
 const char *piece_part_name(PiecePart part) {
     return part >= 0 && part < PIECE_PART_COUNT ? PART_NAMES[part] : "unknown";
@@ -49,11 +49,11 @@ const char *piece_function_name(PieceFunction function) {
 }
 
 const char *piece_fill_name(PieceFillKind fill) {
-    return fill >= PIECE_FILL_EMPTY && fill <= PIECE_FILL_THEME ? FILL_NAMES[fill] : "unknown";
+    return fill >= PIECE_FILL_EMPTY && fill <= PIECE_FILL_BLUEPRINT ? FILL_NAMES[fill] : "unknown";
 }
 
 bool piece_fill_from_name(const char *name, PieceFillKind *out) {
-    for (int fill = PIECE_FILL_EMPTY; name && fill <= PIECE_FILL_THEME; fill++) {
+    for (int fill = PIECE_FILL_EMPTY; name && fill <= PIECE_FILL_BLUEPRINT; fill++) {
         if (strcmp(name, FILL_NAMES[fill]) == 0) {
             if (out) {
                 *out = (PieceFillKind)fill;
@@ -132,7 +132,7 @@ static PieceResult check(const FormSpec *form, const PieceRequest *request) {
         if (section->description.id[0] == '\0' || strnlen(section->description.id, PIECE_SECTION_ID_MAX) == PIECE_SECTION_ID_MAX ||
             piece_section_part(section) < PIECE_PART_INTRO || piece_section_part(section) > PIECE_PART_ENDING || (int)piece_section_part(section) < last_part ||
             !form_spec_has_role(form, role_of(piece_section_part(section))) || section->description.beats < 1 || !pickup_valid(request->meter, section->description.pickup, bar) ||
-            section->fill < PIECE_FILL_EMPTY || section->fill > PIECE_FILL_THEME ||
+            section->fill < PIECE_FILL_EMPTY || section->fill > PIECE_FILL_BLUEPRINT ||
             piece_section_function(section) < PIECE_FUNCTION_NONE || piece_section_function(section) > PIECE_FUNCTION_CODA ||
             /* A transition leads on to the next section: not the turnaround (it leads back) or the ending. A coda closes. */
             (piece_section_function(section) == PIECE_FUNCTION_TRANSITION &&
@@ -244,7 +244,7 @@ static Rational beats_of(const PlanMeter *meter, size_t count) {
 }
 
 /* The pairing a theme section is built from, by its archetype; false for a hybrid that is not one. */
-static bool theme_pairing(const PieceSection *section, SectionPairing *out) {
+bool piece_section_pairing(const PieceSection *section, SectionPairing *out) {
     PlanArchetype into = section->has_into ? section->into : PLAN_ARCHETYPE_SENTENCE;
     switch (into) {
     case PLAN_ARCHETYPE_SENTENCE:
@@ -273,7 +273,7 @@ static bool is_theme_section(const PieceRequest *request, const PieceSection *se
         return false;
     }
     size_t bars = section->description.beats / per_bar;
-    return (bars == 4 || bars == 8) && theme_pairing(section, pairing) &&
+    return (bars == 4 || bars == 8) && piece_section_pairing(section, pairing) &&
            grow_theme_buildable(&request->meter, bars, pairing, section->description.cadence, ANTECEDENT_CADENCE);
 }
 
@@ -285,8 +285,8 @@ static bool is_theme_section(const PieceRequest *request, const PieceSection *se
 static bool section_construction(const PieceRequest *request, const PieceSection *section, size_t start_beats,
                                  const Motive *motive, SectionPairing *pairing, SectionConstruction *out) {
     size_t per_bar = (size_t)request->meter.beats_per_bar;
-    if (!section->has_construction || section->fill != PIECE_FILL_MOTIF || section->description.pickup.num != 0 ||
-        start_beats % per_bar != 0 || section->description.beats % per_bar != 0 || !theme_pairing(section, pairing)) {
+    if (!section->has_construction || (section->fill != PIECE_FILL_MOTIF && section->fill != PIECE_FILL_BLUEPRINT) || section->description.pickup.num != 0 ||
+        start_beats % per_bar != 0 || section->description.beats % per_bar != 0 || !piece_section_pairing(section, pairing)) {
         return false;
     }
     size_t bars = section->description.beats / per_bar;
@@ -348,7 +348,7 @@ static const Motive *basic_motive(const PieceRequest *request, Motive *storage) 
     }
     for (size_t i = 0; i < request->section_count; i++) {
         const PieceSection *section = &request->sections[i];
-        if (section->fill == PIECE_FILL_MOTIF && section->motive) {
+        if ((section->fill == PIECE_FILL_MOTIF || section->fill == PIECE_FILL_BLUEPRINT) && section->motive) {
             return section->motive;
         }
         if (section->fill == PIECE_FILL_THEME && theme_motive(request, section, storage)) {
@@ -553,7 +553,7 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
 
 /* Whether a motif section has a motive of its own: one that is not the piece's basic motive m0. */
 static bool has_own_motive(const PieceSection *section, const Motive *m0) {
-    return section->fill == PIECE_FILL_MOTIF && section->motive && (!m0 || !motive_equal(section->motive, m0));
+    return (section->fill == PIECE_FILL_MOTIF || section->fill == PIECE_FILL_BLUEPRINT) && section->motive && (!m0 || !motive_equal(section->motive, m0));
 }
 
 /* The index of the first section of the loop's first part (the body), which the seam copies the first bar of. */

@@ -60,9 +60,9 @@ const char *piece_function_name(PieceFunction function);
  * What fills a section (R-170): nothing of its own (empty, made from the piece's basic motive), a motive (a theme
  * section at 4 or 8 bars or with a construction, else a free phrase), or a composed theme's realized lanes (Given). A section's harmony is its description's.
  */
-typedef enum { PIECE_FILL_EMPTY, PIECE_FILL_MOTIF, PIECE_FILL_THEME } PieceFillKind;
+typedef enum { PIECE_FILL_EMPTY, PIECE_FILL_MOTIF, PIECE_FILL_THEME, PIECE_FILL_BLUEPRINT } PieceFillKind;
 
-/* "empty", "motif", "theme"; "unknown" for a value that is none of them. */
+/* "empty", "motif", "theme", "blueprint"; "unknown" for a value that is none of them. */
 const char *piece_fill_name(PieceFillKind fill);
 /* False for a name that is none of these. */
 bool piece_fill_from_name(const char *name, PieceFillKind *out);
@@ -90,7 +90,11 @@ typedef struct {
     const struct GrowPoolForm *pool; /* the motive forms the section's motives stage offers (B6) */
     size_t pool_count;
     const Plan *theme_plan; /* theme: the composed theme to take the realized lanes from; must outlive the build */
+    struct GrowBlueprint *blueprint; /* blueprint: the section's blueprint, bar by bar (R-799); owned by the caller, who frees it; must outlive the build */
 } PieceSection;
+
+/* The pairing a motif or blueprint section is a theme of: its `into` (a sentence when it names none). False for a hybrid that is not one. */
+bool piece_section_pairing(const PieceSection *section, SectionPairing *out);
 
 /* A section with nothing set: an empty fill, no pickup. */
 static inline void piece_section_init(PieceSection *section) {
