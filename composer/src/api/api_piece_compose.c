@@ -116,6 +116,20 @@ void api_piece_make_config(const PieceSpec *request, bool check, unsigned long s
     config->job = request->job;
     config->knowledge = request->knowledge;
     config->block_voicing = request->request.accompaniment_voicing;
+    /* The piece's settings, as a theme's are carried (R-801); the defaults are what a request without them gets. */
+    if (request->has_preferences) {
+        const ComposerPreferences *preferences = &request->preferences;
+        config->melody = &preferences->melody;
+        config->voicing_waive = preferences->texture.waive;
+        config->fidelity = &preferences->development;
+        config->context.continuation = preferences->continuation;
+        config->context.basic_as_written = preferences->basic_as_written;
+        config->context.contrast = preferences->contrast;
+        config->context.functions = preferences->functions;
+        config->context.motif = &preferences->motif;
+        config->mixture = &preferences->harmony.mixture;
+        config->color = &preferences->harmony.color;
+    }
 }
 
 void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, GrowSectionBlueprint storage[PIECE_STRUCTURE_MAX_SECTIONS], ComposeConfig *config) {

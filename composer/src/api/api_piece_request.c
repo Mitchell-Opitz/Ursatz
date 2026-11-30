@@ -393,6 +393,36 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
     return filled;
 }
 
+/*
+ * The request's `preferences` (R-801): the melody, development, harmony and texture groups a theme takes, for the whole piece. A piece composes one candidate and
+ * has no critic or blueprint generator: those groups are refused at /request/preferences/<group>.
+ */
+static UrsatzStatus read_piece_preferences(PieceSpec *request, const cJSON *root, const char *base, UrsatzError *error) {
+    static const char *const THEME_ONLY[] = {"candidates", "critic", "blueprint"};
+    const cJSON *given = cJSON_GetObjectItemCaseSensitive(root, "preferences");
+    char path[128];
+    if (!given || cJSON_IsNull(given)) {
+        composer_preferences_default(&request->preferences);
+        request->has_preferences = false;
+        return URSATZ_OK;
+    }
+    for (size_t i = 0; cJSON_IsObject(given) && i < sizeof(THEME_ONLY) / sizeof(THEME_ONLY[0]); i++) {
+        if (cJSON_GetObjectItemCaseSensitive(given, THEME_ONLY[i])) {
+            snprintf(path, sizeof path, "%s/preferences/%s", base, THEME_ONLY[i]);
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "a piece composes one candidate: %s is a theme setting", THEME_ONLY[i]);
+        }
+    }
+    bool present = false;
+    if (!api_read_preferences(root, &request->preferences, &present, error)) {
+        char full[sizeof error->path];
+        snprintf(full, sizeof full, "%s%.*s", base, (int)(sizeof full - strlen(base) - 1), error->path);
+        snprintf(error->path, sizeof error->path, "%s", full);
+        return URSATZ_ERR_REQUEST;
+    }
+    request->has_preferences = present;
+    return URSATZ_OK;
+}
+
 /* The brief: key, mode, meter, the style and its weight, the tempo, the accompaniment or voicing. */
 static UrsatzStatus read_brief(PieceSpec *request, const cJSON *root, const char *base, UrsatzError *error) {
     const char *style_weight = NULL;
@@ -1088,6 +1118,9 @@ UrsatzStatus api_piece_read_request(PieceSpec *request, const KnowledgeSnapshot 
     }
     if (status == URSATZ_OK) {
         status = read_brief(request, root, base, error);
+    }
+    if (status == URSATZ_OK) {
+        status = read_piece_preferences(request, root, base, error);
     }
     if (status != URSATZ_OK) {
         return status;

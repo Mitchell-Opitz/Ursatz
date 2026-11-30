@@ -187,6 +187,10 @@
             "null"
           ]
         },
+        "preferences": {
+          "$ref": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/preferences.schema.json",
+          "description": "The settings of the piece (API 4.13, R-801): melody, development, harmony and texture groups; the candidates, critic and blueprint groups are theme settings and refused."
+        },
         "without": {
           "type": [
             "array",
