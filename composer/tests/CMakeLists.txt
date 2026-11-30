@@ -776,6 +776,12 @@ ursatz_test_executable(test_purpose_presets_sweep LIBS ursatz_composer_engine co
 ursatz_test(test_purpose_presets_sweep TARGET test_purpose_presets_sweep LABELS slow)
 ursatz_test(test_purpose_presets_sweep_smoke TARGET test_purpose_presets_sweep ARGS smoke)
 
+# Gate 2 of P72 (R-814): the Knight and the Hornet joined through composer_api_combine at four places and composed as a theme's basic slot on seeds 1 to 10. Slow: see
+# test_combined_motifs_sweep.c; the smoke test runs the first case at seed 1.
+ursatz_test_executable(test_combined_motifs_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src)
+ursatz_test(test_combined_motifs_sweep TARGET test_combined_motifs_sweep LABELS slow)
+ursatz_test(test_combined_motifs_sweep_smoke TARGET test_combined_motifs_sweep ARGS smoke)
+
 ursatz_test(test_piece_preferences LIBS ursatz_composer_engine composer_test_support cjson
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
