@@ -191,7 +191,7 @@ bool grow_read_request(const Plan *plan, FillTarget target, GrowThemeRequest *ou
     for (int idea = GROW_IDEA_BASIC + 1; idea < GROW_IDEA_COUNT; idea++) {
         GrowPlace place;
         if (grow_idea_place(&request.pairing, (GrowIdea)idea, &place)) {
-            request.idea_node[place] = grow_find_idea_node(plan, (GrowIdea)idea);
+            request.idea_node[place] = grow_find_idea_node_in(plan, request.section, (GrowIdea)idea);
         }
     }
     request.source = request.has_motive_ref ? request.motive_ref.motive : grow_find_source(plan);

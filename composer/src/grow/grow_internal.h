@@ -438,8 +438,8 @@ GrowSlot grow_idea_slot(const SectionPairing *pairing, GrowPlace idea, bool *fir
 bool grow_slot_used(const SectionPairing *pairing, GrowSlot slot, size_t *units);
 /* Whether the idea's motive is one given for it: its own (R-206), or its slot's for the slot's first idea. */
 bool grow_idea_own(const GrowThemeSpec *spec, GrowPlace idea);
-/* The material node of an idea's own motive ("i<k>"), else PLAN_NODE_NONE. */
-NodeId grow_find_idea_node(const Plan *plan, GrowIdea idea);
+/* The material node of an idea's own motive for a section (R-799): the section's own, named "i<k> <section id>", else the shared "i<k>"; else PLAN_NODE_NONE. */
+NodeId grow_find_idea_node_in(const Plan *plan, NodeId section, GrowIdea idea);
 /* The name of the idea's material node. */
 const char *grow_idea_node_name(GrowIdea idea, char *buffer, size_t size);
 /* Whether the idea is a segment of m0 (a continuation's fragment, ch. VIII), and the segment when it is. */
