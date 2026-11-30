@@ -520,6 +520,20 @@
           },
           "description": "Present for an accented section (R-798): the onsets within a bar, in beats, as the request gave them."
         },
+        "blueprint": {
+          "type": "object",
+          "required": [
+            "bars"
+          ],
+          "description": "Present for a section a blueprint fills (R-799): the blueprint as it was realized, as a theme request's `blueprint` member reads it: the given bars and the rhythms of the drawn jobs."
+        },
+        "blueprint_sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Present with `blueprint`: where each bar's rhythm came from (given, motif, restate, variant:<bar>, contrast, fragment:<bar>, liquidation:<bar>, cell:<K11 id>, open)."
+        },
         "construction_text": {
           "type": "string",
           "description": "Present for a theme section with a construction: why it is as long as it is (R-469)."

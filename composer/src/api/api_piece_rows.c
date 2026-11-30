@@ -482,8 +482,13 @@ size_t api_piece_collect_rows(const PieceSpec *request, const PieceVersion *vers
         for (size_t s = 0; s < request->request.section_count; s++) {
             if (strcmp(request->sections[s].description.id, described->id) == 0) {
                 row->section = &request->sections[s];
+                row->section_index = s;
+                row->section_key = request->request.key;
                 row->source = request->source[s];
                 harmony_text(&request->sections[s].description.harmony, row->harmony, sizeof row->harmony);
+                if (loop_regional) {
+                    row->section_key = loop_regions[s].key;
+                }
                 if (loop_regional && loop_regions[s].has_region) {
                     snprintf(row->region, sizeof row->region, "%s", loop_regions[s].text);
                 }

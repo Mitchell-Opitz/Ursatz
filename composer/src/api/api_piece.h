@@ -222,6 +222,8 @@ typedef struct {
     char upbeat_chord[PLAN_ROMAN_NUMERAL_MAX];
     char upbeat_next[PLAN_ROMAN_NUMERAL_MAX];
     int connective;        /* -1 the section has no CONNECTIVE constraint, else whether it was written */
+    SpelledKey section_key; /* the key the section is in (its region), for a section the request gave */
+    size_t section_index;   /* its index among the request's sections */
     bool has_connect;      /* a connecting phrase (R-797), planned: the move and smoothness it used, the keys it joins and its chords */
     char connect_move[16];
     char connect_smoothness[16];

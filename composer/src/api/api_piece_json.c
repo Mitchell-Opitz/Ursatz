@@ -19,6 +19,8 @@
 #include <ursatz_composer/regenerate.h>
 #include <ursatz_composer/render.h>
 
+#include "grow/grow_internal.h"
+#include "piece/section_blueprint.h"
 #include "api_style.h"
 #include "api_construction.h"
 #include "api_internal.h"
@@ -282,6 +284,28 @@ static bool add_accents_json(cJSON *entry, const ApiPieceRow *row) {
     return list != NULL;
 }
 
+/*
+ * The blueprint of a blueprint section as it was realized (R-799): the given bars and the rhythms of the drawn jobs, in the request's form
+ * (grow_blueprint_write), and where each bar's rhythm came from (`blueprint_sources`). The draw is the one the build made: the same key and seed.
+ */
+static bool add_blueprint_json(cJSON *entry, const PieceSpec *request, const ApiPieceRow *row) {
+    const PieceSection *section = row->section;
+    GrowBlueprintDraw *drawn = calloc(1, sizeof(*drawn));
+    GrowRefusal refusal;
+    SectionPairing pairing;
+    bool ok = drawn != NULL && piece_section_pairing(section, &pairing) &&
+              piece_blueprint_draw(&request->request, section, &row->section_key, row->section_index, drawn, &refusal) == PIECE_OK;
+    cJSON *written = ok ? grow_blueprint_write(section->blueprint, drawn->rhythm, drawn->known, &pairing, &request->request.meter, &row->section_key) : NULL;
+    cJSON *sources = written ? grow_blueprint_write_sources((const char(*)[GROW_BLUEPRINT_SOURCE])drawn->source, section->blueprint->bar_count) : NULL;
+    free(drawn);
+    if (!written || !sources) {
+        cJSON_Delete(written);
+        cJSON_Delete(sources);
+        return false;
+    }
+    return api_add(entry, "blueprint", written) && api_add(entry, "blueprint_sources", sources);
+}
+
 /* A row of a form whose sections the request gives: {id, part, function, letter, start, beats, cadence, heard, [in_scope], fill, source, [construction_text]}. */
 static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
     cJSON *entry = cJSON_CreateObject();
@@ -298,7 +322,9 @@ static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
               api_add(entry, "region", string_or_null(row->region[0] ? row->region : NULL)) &&
               api_add(entry, "harmony", string_or_null(row->harmony[0] ? row->harmony : NULL)) &&
               (!row->has_connect || add_connect_json(entry, row)) &&
-              (row->section->description.accent_count == 0 || add_accents_json(entry, row)) && add_construction_text(entry, row) &&
+              (row->section->description.accent_count == 0 || add_accents_json(entry, row)) &&
+              (row->section->fill != PIECE_FILL_BLUEPRINT || !row->section->blueprint || add_blueprint_json(entry, request, row)) &&
+              add_construction_text(entry, row) &&
               add_time_texts(entry, request, row, (double)row->section->description.beats);
     if (!ok) {
         cJSON_Delete(entry);
