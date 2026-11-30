@@ -251,6 +251,8 @@ ursatz_test(test_grow_cli LIBS ursatz_composer_engine composer_test_support
     COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures" LABELS slow)
 add_dependencies(test_grow_cli ursatz)
 
+ursatz_test(test_connect_move LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src)
+
 ursatz_test(test_accompaniment LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
@@ -802,6 +804,8 @@ if(URSATZ_VALGRIND)
             WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} LABELS slow valgrind
             PROPERTIES RESOURCE_LOCK api_${api_test}_files)
     endforeach()
+    ursatz_test(test_connect_move_valgrind COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_connect_move>
+        LABELS slow valgrind)
     ursatz_test(test_job_cancel_valgrind
         COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_job_cancel> cancel
         LABELS slow valgrind)
