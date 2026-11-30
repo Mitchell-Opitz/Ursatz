@@ -165,6 +165,7 @@ add_library(ursatz_composer_engine STATIC
     material/connective.c
     piece/section_harmony.c
     piece/connect_build.c
+    piece/section_blueprint.c
     piece/piece_perform.c
     material/form_vary.c
     material/form_figure.c

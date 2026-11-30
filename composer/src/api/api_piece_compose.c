@@ -142,9 +142,7 @@ PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed
     memset(piece, 0, sizeof(*piece));
     piece->seed = seed;
     piece->version_count = api_piece_version_count(request);
-    if (!request->form->request_sections) {
-        request->request.seed = seed;
-    }
+    request->request.seed = seed; /* a game loop's blueprint sections draw from it (R-799) */
     /*
      * A compound form composes each part as a piece of its own and performs them in order. The version has no plan and no
      * outcome of its own: the rows read the parts (R-485).

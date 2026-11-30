@@ -14,7 +14,9 @@
 #include "structure/form_record.h"
 #include "piece/piece_internal.h"
 #include "motive/motive_internal.h"
+#include <ursatz_composer/motive_blueprint.h>
 #include "piece/connect_build.h"
+#include "piece/section_blueprint.h"
 #include "structure/plan_util.h"
 #include "util/util.h"
 #include <model/pitch/pitch_arithmetic.h>
@@ -709,8 +711,8 @@ static PieceResult add_key_lane(Plan *plan, const FormSpec *form, NodeId form_id
  * The plan of the request. With a loop plan it is the ending version (R-172): the intro and the body Given from the
  * realized loop, the turnaround and the seam left out, the ending laid out open after the body.
  */
-PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *request, const Plan *loop_plan,
-                                    Plan **out) {
+static PieceResult build_request_plan(const FormSpec *form, const PieceRequest *request, const Plan *loop_plan, Plan **out,
+                                      GrowBlueprintDraw **drawn) {
     if (!form || !request || !out) {
         return PIECE_ERR_NULL;
     }
@@ -762,11 +764,36 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
             regions[i].key = request->key;
         }
     }
+    /*
+     * The blueprints of the sections they fill (R-799), drawn now: a section that brings no motive takes the blueprint's basic motive as its own, and the
+     * idea motives the blueprints draw have room in the material after the sections' own motives.
+     */
+    Motive blueprint_basic[PIECE_STRUCTURE_MAX_SECTIONS];
+    size_t blueprint_bars = 0; /* the bars the drawn idea motives take in the material */
+    for (size_t i = 0; i < copy.section_count; i++) {
+        const bool kept = loop_plan && piece_section_part(&copy.sections[i]) != PIECE_PART_ENDING;
+        if (copy.sections[i].fill != PIECE_FILL_BLUEPRINT || !copy.sections[i].blueprint || kept) {
+            continue;
+        }
+        drawn[i] = calloc(1, sizeof(*drawn[i]));
+        GrowRefusal refusal;
+        PieceResult made = drawn[i] ? piece_blueprint_draw(&copy, &copy.sections[i], &regions[i].key, i, drawn[i], &refusal) : PIECE_ERR_ALLOC;
+        if (made != PIECE_OK) {
+            return made;
+        }
+        if (!copy.sections[i].motive && drawn[i]->basic.note_count > 0) {
+            blueprint_basic[i] = drawn[i]->basic;
+            copy.sections[i].motive = &blueprint_basic[i];
+        }
+        for (int k = 0; k < GROW_IDEA_COUNT; k++) {
+            blueprint_bars += drawn[i]->has_idea[k] ? grow_motive_layout_bars(&drawn[i]->idea[k], bar) : 0;
+        }
+    }
     size_t motive_bars = motive ? grow_motive_layout_bars(motive, bar) : 1;
     /* The sections laid out are the intro, the body and the turnaround; the ending version lays out the ending. */
     size_t laid = 0;
     size_t beats = 0;
-    size_t material_bars = motive_bars;
+    size_t material_bars = motive_bars + blueprint_bars;
     size_t per_bar = (size_t)request->meter.beats_per_bar;
     bool has_ending = false;
     /* The motive fills the basic idea of every section laid out: its construction's, else 2 bars of an 8-bar theme, 1 of a 4-bar one or a free phrase. */
@@ -873,6 +900,11 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
             const ComposerChords *chords = request->knowledge != NULL && composer_chords_init(&tones, request->knowledge, NULL, 0) ? &tones : NULL;
             result = piece_give_harmony_in(plan, chords, id, &copy.sections[i].description.harmony, &request->meter, &regions[i].key, NULL, 0);
         }
+        /* A blueprint section is given its chords, melody and voices bar by bar (R-799). */
+        if (result == PIECE_OK && !from_loop && drawn[i] != NULL) {
+            GrowRefusal refusal;
+            result = piece_blueprint_give(plan, &copy, &copy.sections[i], &regions[i].key, id, &refusal);
+        }
         /* A connecting phrase's chords are its move's (R-796): the first half in the key before it, the second in its own. */
         if (result == PIECE_OK && !from_loop && copy.sections[i].description.has_connect) {
             result = give_connect(plan, &copy, regions, i, id);
@@ -923,6 +955,25 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
         result = result == PIECE_OK ? piece_add_own_ref(plan, section_ids[i], own) : result;
         own_at += grow_motive_layout_bars(copy.sections[i].motive, bar);
     }
+    /* The idea motives a blueprint draws follow the sections' own motives, each named for the idea and its section (R-799). */
+    for (size_t i = 0; result == PIECE_OK && i < laid; i++) {
+        for (int k = 0; drawn[i] != NULL && result == PIECE_OK && k < GROW_IDEA_COUNT; k++) {
+            if (!drawn[i]->has_idea[k]) {
+                continue;
+            }
+            char name[8 + PIECE_SECTION_ID_MAX + 2];
+            char idea_name[8];
+            Rational start;
+            grow_idea_node_name((GrowIdea)k, idea_name, sizeof(idea_name));
+            snprintf(name, sizeof(name), "%s %s", idea_name, copy.sections[i].description.id);
+            Rational offset;
+            result = piece_result_of_plan(plan_result_of_rational(rational_mul_int(bar, (long long)own_at, &offset)));
+            result = result == PIECE_OK ? piece_result_of_plan(plan_result_of_rational(rational_add(material.start, offset, &start))) : result;
+            result = result == PIECE_OK ? piece_result_of_plan(composer_rhythm_motive_attach(plan, plan_node_parent(plan, source), start, &drawn[i]->idea[k], name, NULL, NULL))
+                                        : result;
+            own_at += grow_motive_layout_bars(&drawn[i]->idea[k], bar);
+        }
+    }
     if (result == PIECE_OK && request->has_style) {
         PlanConstraint style;
         memset(&style, 0, sizeof(style));
@@ -940,6 +991,16 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
     }
     *out = plan;
     return PIECE_OK;
+}
+
+PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *request, const Plan *loop_plan, Plan **out) {
+    GrowBlueprintDraw *drawn[PIECE_STRUCTURE_MAX_SECTIONS];
+    memset(drawn, 0, sizeof(drawn));
+    PieceResult result = build_request_plan(form, request, loop_plan, out, drawn);
+    for (size_t i = 0; i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
+        free(drawn[i]);
+    }
+    return result;
 }
 
 PieceResult piece_build_ending(const Plan *loop_plan, const PieceRequest *request, Plan **out) {
