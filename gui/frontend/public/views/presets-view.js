@@ -1,8 +1,9 @@
 import { el as element } from "../core/dom.js";
-import { commandResult, queryResult } from "../core/api.js";
+import { commandJobResult, commandResult, queryResult } from "../core/api.js";
 import PresetsModel from "../models/presets-model.js";
 import VariantTree from "../models/variant-tree.js";
 import { buildPicker } from "./variant-tree-view.js";
+import { openLinkedItem } from "./materials-common.js";
 import { shell } from "./shell-context.js";
 
 /* The Presets page (R-809, R-810, R-813): her transformation presets listed, made, tuned, kept and deleted. A preset is what a variant of a motif is made
@@ -10,7 +11,7 @@ import { shell } from "./shell-context.js";
  * accompaniment pattern. The entry and its content are the model's (presets-model.js); the workshop and the Composer judge them, and a refusal at
  * /entry/content/<member> marks that field. */
 
-const page = { state: null, presets: [], patterns: [], operations: [], errors: {} };
+const page = { state: null, presets: [], patterns: [], operations: [], targets: [], errors: {} };
 
 function say(text, isError) {
   const status = document.getElementById("presets-status");
@@ -90,6 +91,9 @@ async function loadChoices() {
   page.patterns = patterns.ok && Array.isArray(patterns.data.patterns) ? patterns.data.patterns : [];
   const operations = await queryResult("composer.variant-operations", {});
   page.operations = operations.ok && Array.isArray(operations.data.operations) ? operations.data.operations : [];
+  const motifs = await queryResult("item.list", { type: "motif" });
+  const themes = await queryResult("item.list", { type: "theme" });
+  page.targets = PresetsModel.targetRows(motifs.ok ? motifs.data : null, themes.ok ? themes.data : null);
   rerender();
 }
 
@@ -237,10 +241,60 @@ async function remove() {
   await loadPresets();
 }
 
+/* Applies the kept preset to the chosen motif or theme (item.apply-preset), composes the new theme (item.compose, a job) and opens it on the Themes page. */
+async function apply() {
+  const made = PresetsModel.applyRequest(page.state.apply, page.state.draft.id, page.targets);
+  if (made.error) {
+    say(made.error, true);
+    return;
+  }
+  say("Making the theme...");
+  const answer = await commandResult(made.name, made.options);
+  if (!answer.ok) {
+    say(errorText(answer.data, "The preset could not be applied"), true);
+    return;
+  }
+  const theme = answer.data.item && answer.data.item.id;
+  if (!theme) {
+    say("The preset was applied but the answer names no theme.", true);
+    return;
+  }
+  say("Composing the theme...");
+  const composed = await commandJobResult("item.compose", PresetsModel.composeOptions(theme));
+  if (!composed.ok) {
+    say(`The theme ${theme} was made but did not compose: ${errorText(composed.data, "the compose failed")}`, true);
+    return;
+  }
+  say("");
+  openLinkedItem("theme", theme);
+}
+
+function applyBlock() {
+  const state = page.state;
+  const box = element("div", "presets-apply");
+  box.appendChild(element("h2", "", "Apply to"));
+  const choices = page.targets.map((row) => ({ value: row.id, label: `${row.name} (${row.type})` }));
+  const chosen = page.targets.find((row) => row.id === state.apply.target);
+  const row = element("div", "lab-row");
+  row.appendChild(field("", "Motif or theme", select(choices, state.apply.target, (value) => {
+    state.apply = { ...state.apply, target: value };
+    rerender();
+  }, "choose an item")));
+  if (chosen && chosen.type === "motif") {
+    row.appendChild(field("", "Form", select([{ value: "sentence", label: "sentence" }, { value: "period", label: "period" }], state.apply.into, (value) => { state.apply = { ...state.apply, into: value }; })));
+    row.appendChild(field("", "Bars", textInput(state.apply.bars, `${PresetsModel.BARS_MIN} to ${PresetsModel.BARS_MAX}`, (value) => { state.apply = { ...state.apply, bars: value }; })));
+  }
+  row.appendChild(field("", "New theme's name", textInput(state.apply.name, "a name from the motif and the preset", (value) => { state.apply = { ...state.apply, name: value }; })));
+  row.appendChild(button("Apply", apply));
+  box.appendChild(row);
+  return box;
+}
+
 function paint(host) {
   host.innerHTML = "";
   host.appendChild(listBlock());
   host.appendChild(editorBlock());
+  host.appendChild(applyBlock());
 }
 
 export async function renderPresetsView() {

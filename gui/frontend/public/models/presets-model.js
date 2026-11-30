@@ -4,7 +4,6 @@
  * materials, the patterns from knowledge.patterns, and the blueprint weights' keys and limits from the vocabulary's preference_keys (R-672). No DOM. */
 
 import Vocabulary from "../core/vocabulary.js";
-import { commandRequest } from "../core/commands.js";
 import { text } from "../core/values.js";
 
 /* The members of the blueprint preference group the page edits, in the order it shows them. */
@@ -237,7 +236,7 @@ function targetRows(motifs, themes) {
   return [...list(motifs, "motif"), ...list(themes, "theme")];
 }
 
-/* The item.apply-preset command for the page's apply form over the kept preset id: {target, type, command} or {error}. A motif takes the construction
+/* The item.apply-preset command for the page's apply form over the kept preset id: {target, type, name, options} or {error}. A motif takes the construction
  * (sentence or period) and the bars; a theme takes neither. */
 function applyRequest(apply, presetId, targets) {
   if (text(presetId) === "") {
@@ -259,7 +258,7 @@ function applyRequest(apply, presetId, targets) {
     params.into = apply.into === "period" ? "period" : "sentence";
     params.bars = bars;
   }
-  return { target: row.id, type: row.type, command: commandRequest("item.apply-preset", { target: row.id, params }) };
+  return { target: row.id, type: row.type, name: "item.apply-preset", options: { target: row.id, params } };
 }
 
 /* The item.compose command of the theme the apply made: a job. */
