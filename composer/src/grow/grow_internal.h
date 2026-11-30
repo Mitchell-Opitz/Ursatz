@@ -810,6 +810,9 @@ typedef struct GrowBlueprintDraw {
  */
 GrowResult grow_blueprint_draw(const GrowRequest *request, GrowBlueprintDraw *out, GrowRefusal *refusal);
 
+/* The bars of the basic idea of the request's theme (grow_layout_of): the first and how many; false when the ideas cannot be laid out over the bars. */
+bool grow_blueprint_basic_bars(const GrowRequest *request, size_t *first, size_t *count);
+
 /* The K11 rhythm cells of the meter that have the job's bit (a mask of 0: every one), up to `capacity` (grow_blueprint.c). */
 size_t grow_blueprint_cells(const KnowledgeSnapshot *knowledge, const PlanMeter *meter, unsigned job, const PatternEntry **out, size_t capacity);
 

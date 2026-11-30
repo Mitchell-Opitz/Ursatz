@@ -17,6 +17,12 @@ PieceResult piece_blueprint_draw(const PieceRequest *request, const PieceSection
                                  GrowRefusal *refusal);
 
 /*
+ * Writes to *out the section's blueprint with the rhythm of its accents in the bars that give no melody, rhythm or job (R-798), a copy of the blueprint when
+ * the section has no accents. The basic idea's bars stay open when `own_motive` (the section brings a motive of its own).
+ */
+void piece_blueprint_accented(const PieceSection *section, const PlanMeter *meter, bool own_motive, GrowBlueprint *out);
+
+/*
  * Gives a blueprint section what the blueprint holds before it is composed: its chords bar by bar in the section's key, then its melody, bass and
  * inner voices (grow_blueprint_give_melody, grow_blueprint_give_voices). `id` is the section's node.
  */

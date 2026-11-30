@@ -11,6 +11,7 @@
 
 #include "grow/grow_internal.h"
 #include "piece/connect_build.h"
+#include "piece/section_blueprint.h"
 #include "api_construction.h"
 #include "api_internal.h"
 #include "api_vocabulary.h"
@@ -97,7 +98,14 @@ static UrsatzStatus read_blueprint_fill(PieceSpec *request, PieceSection *sectio
         }
         construction = &section->construction;
     }
-    status = grow_blueprint_check_ideas(section->blueprint, &pairing, meter, bars, construction, own_motive, error);
+    /* an accented section's open bars give the accents' rhythm (R-798), so they count as giving one */
+    GrowBlueprint *checked = malloc(sizeof(*checked));
+    if (!checked) {
+        return api_fail_alloc(error);
+    }
+    piece_blueprint_accented(section, meter, own_motive, checked);
+    status = grow_blueprint_check_ideas(checked, &pairing, meter, bars, construction, own_motive, error);
+    free(checked);
     if (status != URSATZ_OK) {
         char at[sizeof(error->path)];
         snprintf(at, sizeof at, "%s%s", base, error->path);
