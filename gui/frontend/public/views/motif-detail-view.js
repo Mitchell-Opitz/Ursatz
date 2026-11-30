@@ -8,6 +8,7 @@ import Vocabulary from "../core/vocabulary.js";
 import { el as element } from "../core/dom.js";
 import MaterialsModel from "../models/materials-model.js";
 import FamilyView from "./family-view.js";
+import MotifCombineView from "./motif-combine-view.js";
 import MotifCompareView from "./motif-compare-view.js";
 import VariantTreeView from "./variant-tree-view.js";
 import ScoreWorkspace from "../score/score-workspace.js";
@@ -191,7 +192,7 @@ function buildVariantsPane(pane, ctx) {
   ctx.variants = variants;
 }
 
-/* Versions, Derived from and Compare. */
+/* Versions, Derived from, Compare and Combine. */
 function buildOtherPane(pane, ctx) {
   const { id, item, data, statusEl } = ctx;
   const versionEl = element("div");
@@ -218,6 +219,18 @@ function buildOtherPane(pane, ctx) {
       if (ctx.variants) {
         ctx.variants.refresh();
       }
+    },
+  });
+  MotifCombineView.mount(pane, {
+    id,
+    item,
+    body: data.body,
+    projectId: item.project_id,
+    items: () => ctx.allItems,
+    send: sendMaterialsRequest,
+    opened: (motifId) => {
+      MaterialsModel.writeMotifTab("motif");
+      shell().openItem("motif", motifId);
     },
   });
 }
