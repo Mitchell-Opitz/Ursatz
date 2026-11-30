@@ -1026,9 +1026,23 @@ const FIELD_PATHS = [
   ["/style_weight", "weight"],
 ];
 
-/* The form field a request path is about, or null. */
+/* A member of one section of the request: /sections/<i>/<member> (or the same under /request, as the workshop's section commands name it). */
+const SECTION_PATH = /^(?:\/request)?\/sections\/(\d+)\/(region|harmony|connect|accents|cadence|letter|beats|bars|pickup|function|fill)(?:\/|$)/;
+
+/* The form field a request path is about, or null: "section.<member>" for a member of one section (the field of the section the path names, see
+ * sectionIndexOfPath), else the field the table names. */
 function fieldForPath(path) {
+  const found = SECTION_PATH.exec(typeof path === "string" ? path : "");
+  if (found) {
+    return `section.${found[2] === "bars" ? "beats" : found[2]}`;
+  }
   return Req.fieldForPath(path, FIELD_PATHS);
+}
+
+/* The index of the section a path names (/sections/<i>/...), or -1. */
+function sectionIndexOfPath(path) {
+  const found = SECTION_PATH.exec(typeof path === "string" ? path : "");
+  return found ? Number(found[1]) : -1;
 }
 
 /* The request that asks the backend to check the form with the Composer (POST /api/materials/items/validate). */
@@ -1438,6 +1452,7 @@ const api = {
   newSection,
   addSection,
   connectAfter,
+  sectionIndexOfPath,
   accentsOf,
   insertIndex,
   removeSection,

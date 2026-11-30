@@ -752,6 +752,8 @@ export function buildPieceEditor(ctx) {
   let selected = state.sections.length > 0 ? state.sections[0].id : "";
   let served = [];
   let showDefaultCadence = () => {};
+  /* The controls of the selected section by field name ("section.connect"...), for the field a refusal marks (R-805). */
+  let sectionFields = {};
   let poolRefresh = () => {};
   let savedJson = JSON.stringify(PiecesModel.bodyFromState(state));
 
@@ -939,6 +941,7 @@ export function buildPieceEditor(ctx) {
     const moves = [{ value: "", label: "No connecting move" }, ...Vocabulary.list("connect_moves").map((entry) => ({ value: entry.name, label: entry.label }))];
     const smoothness = [{ value: "", label: "Default" }, ...Vocabulary.list("connect_smoothness").map((entry) => ({ value: entry.name, label: entry.label }))];
     const move = themeField(row, "Connecting move", themeSelect(moves, (section.connect && section.connect.move) || ""));
+    sectionFields["section.connect"] = move;
     const smooth = themeField(row, "Smoothness", themeSelect(smoothness, (section.connect && section.connect.smoothness) || ""));
     const syncConnect = () => {
       section.connect = move.value !== "" || smooth.value !== "" ? { move: move.value, smoothness: smooth.value } : null;
@@ -974,12 +977,14 @@ export function buildPieceEditor(ctx) {
       });
       toggles.appendChild(toggle);
     }
+    sectionFields["section.accents"] = toggles;
     box.append(element("div", "piece-list-status", "Accents: the beats of the bar that the section's notes strike louder."), toggles);
     return box;
   }
 
   function drawSectionEditor() {
     editorEl.innerHTML = "";
+    sectionFields = {};
     const index = state.sections.findIndex((section) => section.id === selected);
     if (PiecesModel.isSized(PiecesModel.formOf(state.form))) {
       drawOverlayEditor();
@@ -1030,6 +1035,13 @@ export function buildPieceEditor(ctx) {
             themeSelect([{ value: "", label: "None" }, ...functions.map((entry) => ({ value: entry.name, label: entry.label }))], section.function || ""),
           )
         : null;
+    sectionFields["section.letter"] = letter;
+    sectionFields["section.beats"] = bars;
+    sectionFields["section.pickup"] = pickup;
+    sectionFields["section.cadence"] = cadence;
+    if (functionSelect) {
+      sectionFields["section.function"] = functionSelect;
+    }
     let drawInto = () => {};
     function syncSection() {
       section.letter = letter.value;
@@ -1081,6 +1093,7 @@ export function buildPieceEditor(ctx) {
     const fillBox = element("div", "piece-fill");
     fillBox.appendChild(element("h3", "section-title", "Fill"));
     const kind = themeField(fillBox, "Fill with", themeSelect(PiecesModel.FILL_KINDS, section.fill.kind));
+    sectionFields["section.fill"] = kind;
     const fillBody = element("div");
     fillBox.appendChild(fillBody);
 
@@ -1212,10 +1225,11 @@ export function buildPieceEditor(ctx) {
     const earlier = state.sections
       .slice(0, index)
       .map((entry) => ({ value: entry.id, label: `Section ${entry.letter || entry.id}` }));
-    placeBox.append(
-      pieceRegionControl(section, earlier, () => {}),
-      pieceHarmonyControl(section, () => {}),
-    );
+    const regionBox = pieceRegionControl(section, earlier, () => {});
+    const harmonyBox = pieceHarmonyControl(section, () => {});
+    sectionFields["section.region"] = regionBox;
+    sectionFields["section.harmony"] = harmonyBox;
+    placeBox.append(regionBox, harmonyBox);
     editorEl.appendChild(placeBox);
   }
 
@@ -1321,10 +1335,16 @@ export function buildPieceEditor(ctx) {
     roots: [el],
     build: () => PiecesModel.validateRequest(state),
     field: PiecesModel.fieldForPath,
-    fields: () => ({ form: formSelect, key, material: mode, meter, tempo, sections: stripEl, size: sizeSelect, modulate: modulateBox }),
+    fields: () => ({ form: formSelect, key, material: mode, meter, tempo, sections: stripEl, size: sizeSelect, modulate: modulateBox, ...sectionFields }),
     onResult: (result) => {
       served = result.ok && result.complete ? PiecesModel.servedCadences(result.request, state) : [];
       showDefaultCadence();
+      /* a refusal inside a section shows that section's editor, so the field it marks is on the page */
+      const at = !result.ok && result.complete ? PiecesModel.sectionIndexOfPath(result.path) : -1;
+      if (at >= 0 && at < state.sections.length && state.sections[at].id !== selected) {
+        selected = state.sections[at].id;
+        redraw();
+      }
     },
   });
   el.appendChild(validation.element);

@@ -109,7 +109,7 @@ form.material = "style";
 form.sections[4].fill.numerals = "I $ V";
 form.sections[4].fill.cells = "9";
 check(P.pieceOfBody(P.bodyFromState({ ...form, seed: "5", tempo: "10" })).tempo === 10, "a tempo out of range is sent for the Composer to refuse");
-check(P.fieldForPath("/key") === "key" && P.fieldForPath("/sections/2/pickup") === "sections" && P.fieldForPath("/x") === null, "request paths name the form fields");
+check(P.fieldForPath("/key") === "key" && P.fieldForPath("/sections/2/pickup") === "section.pickup" && P.fieldForPath("/sections/2") === "sections" && P.fieldForPath("/sections") === "sections" && P.fieldForPath("/x") === null, "request paths name the form fields");
 check(P.pickups("2/4").join() === "0,1/4,1/2,1,3/2" && P.pickups("4/4").includes("3"), "the pickups are the Composer's for each meter");
 check(P.barBeats("6/8") === 6 && P.barBeats("3/4") === 3, "the beats in a bar come from the meters");
 
