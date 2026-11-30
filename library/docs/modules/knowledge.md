@@ -113,6 +113,10 @@ const RuleEntry *rule = knowledge_snapshot_rule(snapshot, "michelle.rule.rhythmi
 
 The lookup returns NULL for an id that is absent or of another kind. An unknown subtype, a bad code, scope or function, a message longer than 200 characters or with a placeholder outside the list, a weight outside 0 to 20, a parameter that is neither an integer nor `n/d`, or a constraint without its stage, `waivable` or setting refuses the build with `KNOWLEDGE_ERR_FIELD` and `<file>: <id>: <field>: <problem>`. The test `rule_entries` pins the 26 entries and the refusals; `tools/ci/check-knowledge.py` repeats the code, placeholder and parameter rules over the files.
 
+## The preset kind (K14, R-809)
+
+A `preset` entry of subtype `transformation` holds what a motif's variant is made for: `operations` (0 to 4 steps of the variant registry), `mode`, `tempo`, `register`, `preferences` and `accompaniment`, every member optional (`knowledge/json-schema/preset.transformation.schema.json`). The loader keeps it by its common fields, as it keeps the kinds with no typed struct: `knowledge_snapshot_entry_json` gives the entry and the Composer reads its `content` (`api_read_transform`, [transform.md](../../../composer/docs/transform.md)). Her entries are `user.preset.<slug>`; a fixture is `tests/fixtures/knowledge/valid/preset/michelle.json`.
+
 ## The pattern kind and the sus types (K11, P69b B1, R-744, R-745)
 
 A `pattern` entry has one of two subtypes. `pattern_entry.h` holds the `PatternEntry` the loader (`knowledge_pattern.c`) fills: `is_rhythm` says which member is set.

@@ -13,6 +13,7 @@
 #include <ursatz_composer/preferences.h>
 #include <ursatz_composer/motive.h>
 #include <ursatz_composer/regenerate.h>
+#include <ursatz_composer/variant_registry.h>
 #include <ursatz_composer/style.h>
 #include "util/job.h"
 
@@ -157,6 +158,47 @@ UrsatzStatus api_read_motive_extras(const cJSON *object, const char *base, const
  */
 UrsatzStatus api_read_degrees_motive(const KnowledgeSnapshot *knowledge, const char *what, const char *base, const cJSON *object, const char *role,
                                        const PlanMeter *meter, const SpelledKey *key, Motive *out, UrsatzError *error);
+/*
+ * Reads {"steps": [{"op", "params"}]} (1 to VARIANT_CHAIN_MAX steps) into *chain: the variants entry's "chain" and a transformation preset's
+ * "operations" (R-809). Refusals are URSATZ_ERR_REQUEST at base_path ("/chain": the object), base_path/steps and base_path/steps/<i>[/params/<name>].
+ */
+UrsatzStatus api_read_variant_chain(const cJSON *root, const char *base_path, VariantChain *chain, UrsatzError *error);
+/*
+ * A transformation preset (K14, R-809) as a theme request's "transform" reads it: a K14 id or the content itself. given is false for no
+ * transform (absent or null). The chain is the content's operations (has_chain false for none), mode the material it composes in,
+ * tempo the quarter notes a minute, register_octaves the shift of the melody and the motives, has_accompaniment whether it sets one.
+ */
+typedef struct {
+    bool given;
+    char id[96];
+    bool has_chain;
+    VariantChain chain;
+    bool has_mode;
+    char mode[64];
+    bool has_tempo;
+    long tempo;
+    int register_octaves;
+    bool has_accompaniment;
+} ApiTransform;
+
+/*
+ * Reads the request's "transform": a string is the id of a K14 entry of kind preset and subtype transformation (else /transform:
+ * "'<x>' is not a transformation preset"), its content; an object is the content; null or absent is none. A content member that does not
+ * read is refused at /transform/<member>. *content_out is a copy of the content (NULL for none); the caller deletes it.
+ */
+UrsatzStatus api_read_transform(const cJSON *request, const KnowledgeSnapshot *knowledge, cJSON **content_out, ApiTransform *out,
+                                UrsatzError *error);
+
+/*
+ * Rewrites a theme request in place by its "transform", before the request is read (R-809): material set to the preset's mode (a "mode"
+ * member goes), tempo set, the preset's preferences over the request's member by member, the melody's range moved by the register (12
+ * semitones an octave, refused at /transform/register outside MIDI 36 to 108), the accompaniment set (blueprint.accompaniment when the
+ * request has a blueprint). Every other member stays. *out is what api_read_transform read; it is not given for a request with no transform.
+ */
+UrsatzStatus api_theme_transform(cJSON *request, const KnowledgeSnapshot *knowledge, ApiTransform *out, UrsatzError *error);
+
+/* The motive and its analysis as the motive entry's document, parsed. NULL on failure; caller deletes. */
+cJSON *api_motive_document(const Motive *motive);
 /* The GROW_FUNCTION_* bits a form's "functions" list names. */
 UrsatzStatus api_read_functions(const char *what, const char *base, const cJSON *functions, unsigned *out,
                                   UrsatzError *error);

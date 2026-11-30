@@ -95,7 +95,8 @@ function paramControls(operation, values, features) {
   return box;
 }
 
-function buildPicker(groups, steps, onChange, features) {
+/* The operation picker of a chain: the select with its parameters, Add step and the steps so far (steps is the array it fills; the Presets page uses it too). */
+export function buildPicker(groups, steps, onChange, features) {
   const box = element("div", "variant-picker");
   const list = element("ol", "variant-steps");
   const select = element("select");
@@ -165,6 +166,9 @@ function buildPicker(groups, steps, onChange, features) {
   select.addEventListener("change", showParams);
   box.append(select, paramBox, add, error, list);
   showParams();
+  if (steps.length > 0) {
+    drawSteps();
+  }
   return { el: box, clear: () => { steps.length = 0; drawSteps(); } };
 }
 

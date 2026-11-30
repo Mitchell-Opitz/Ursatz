@@ -50,6 +50,8 @@ Items: the motifs, themes and pieces of a project, their versions and compositio
 | `item.restore` | `item:<id>@v<n>` | `version int [note string]` | Make the next version a copy of an older one |
 | `item.update-use` | `item:<id>@v<n>` | `source_id string` | Move an item's use of a source to the source's current version |
 | `item.apply-harmony` | `item:<id>@v<n>` | `harmony string version int [section string] [note string]` | Apply a composed harmony plan to a theme or a piece section |
+| `item.combine` | none | `parts list name string [project_id string] [note string]` | Make a motif from the segments of two to four motifs |
+| `item.apply-preset` | `item:<id>@v<n>` | `preset string [version int] [name string] [into sentence\|period] [bars int] [note string]` | Make a theme from a motif or a theme with a transformation preset |
 
 ## Job
 
@@ -122,11 +124,11 @@ Sections: add, remove, move, resize and set the sections of a piece version's re
 
 | Command | Target | Params | Does |
 |---|---|---|---|
-| `section.insert` | `item:<id>@v<n>` | `id string [after string] [before string] [bars int] [beats int] [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda] [cadence PAC\|IAC\|HC\|DC\|PC] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct] [smoothness smooth\|abrupt] [accents list] [blueprint object] [note string]` | Add a section to a piece's request after or before another |
+| `section.insert` | `item:<id>@v<n>` | `id string [after string] [before string] [bars int] [beats int] [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda] [cadence PAC\|IAC\|HC\|DC\|PC] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct] [smoothness smooth\|abrupt] [accents list] [blueprint object] [motive object] [note string]` | Add a section to a piece's request after or before another |
 | `section.delete` | `item:<id>@v<n>` | `id string [note string]` | Remove a section from a piece's request |
 | `section.move` | `item:<id>@v<n>` | `id string [after string] [before string] [note string]` | Move a section after or before another |
 | `section.resize` | `item:<id>@v<n>` | `id string [bars int] [beats int] [note string]` | Change the length of a section |
-| `section.set` | `item:<id>@v<n>` | `id string [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda\|none] [cadence PAC\|IAC\|HC\|DC\|PC\|none] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct\|none] [smoothness smooth\|abrupt] [accents list] [blueprint object] [note string]` | Change the role, letter, function, cadence, pickup, fill, region or harmony |
+| `section.set` | `item:<id>@v<n>` | `id string [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda\|none] [cadence PAC\|IAC\|HC\|DC\|PC\|none] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [move pivot\|common-tone\|chromatic\|direct\|none] [smoothness smooth\|abrupt] [accents list] [blueprint object] [motive object] [note string]` | Change the role, letter, function, cadence, pickup, fill, region or harmony |
 
 ## Settings
 

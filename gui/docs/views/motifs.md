@@ -17,7 +17,7 @@ have body editors ([Themes view](themes-and-pieces.md#themes-view) and [Pieces v
 ## Motif editor
 
 A motif's detail (`motif-detail-view.js`) has the name, the project and
-Delete, then four tabs: Motif, Variants, Used by and Other. The chosen tab is
+Delete, then five tabs: Motif, Variants, Family, Used by and Other. The chosen tab is
 remembered in the browser (`ursatz.motif.tab`). The Motif tab holds the score
 with its play controls, the editor, the motif's Subjects, the Analysis panel
 and the one Save. Save takes a version note (`What changed? (required)`): a
@@ -27,11 +27,29 @@ goes through the item update and needs no note; with no change it says
 `Nothing to save.` The backend refuses a new motif version without a note
 (400 `give a version note`); a new motif's first version is noted `Created`.
 Variants holds the chain builder with Generate, the candidates, then the saved
-variant tree, each with its notation, and Try every operation. Used by is a table of the items that use the
+variant tree, each with its notation, and Try every operation. Family (`family-view.js`, mounted the first time it is shown) is the
+motif's family from the `item.family` query: a table indented by depth with Name (opens the item as Used by does), Type, How and
+Version, where How reads `<operations> (variant)` or `(promoted)` for a derived motif, `joined: <segment> of <name> + ...` for a
+combined one, `preset <name>` for a theme made by a preset and `uses v<n> in <places>` (`(older version)` when the motif has moved
+past it) for a theme or piece that uses it. The toggle This project / All projects reloads it with `scope`; in the project
+scope `N more in other projects` says how many were left out. Used by is a table of the items that use the
 motif (name, type, the version used, project, and `update available` when the
 use is behind the motif's current version). Other holds Versions (open one to
 read it), Derived from (the motif's old Uses section: the motifs it was
-derived from, with Add and Update) and Compare.
+derived from, with Add and Update), Compare, Combine and Use in a piece section.
+
+Combine (`motif-combine-view.js`, R-808) joins this motif to up to three others into a motif of its own. Each part is a motif (this one is
+part 1; the others come from the motif picker of the theme editor, full melodic motifs), a segment of it (Whole, or a segment its analysis
+gives, `body.motif.analysis.segments.items`) and a transpose from -7 to 7; Up and Down order the parts, Add part adds one (up to 4) and Remove
+takes one away (part 1 stays while it is this motif). Preview sends the query `composer.combine` with `parts` (`{item_id, version, segment?,
+transpose}`) and shows the joined motif's score with playback as a variant candidate is shown, with the derivation text; nothing is saved. Keep
+as motif sends `item.combine` with the parts, a name and this motif's project, and opens the new motif. A refusal of the join (a part in another
+meter, an unknown segment) is shown as the workshop words it.
+
+Use in a piece section (R-811) picks a piece (`item.list`), then one of its sections (a game loop piece's sections by id, a form piece's
+overlays by name, read with `item.get`) and sends `section.set` with `motive` `{item_id, version}` (this motif and its current version) to the
+piece's current version, as every section command does. The section's fill takes the motif; a refusal (a section filled by a theme, a progression)
+shows as the workshop words it.
 
 The whole Motifs section (the Motifs list, the New Motif page and the motif detail, all in a `motifs-section` wrapper) shares one page layout (R-191, R-193); other views keep their widths. The tabs sit in a
 `motifs-section` wrapper up to 1200px wide, with no 480px cap on the sections,

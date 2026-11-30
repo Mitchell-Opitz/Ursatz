@@ -655,6 +655,10 @@ ursatz_test(test_api_variants LIBS ursatz_composer_engine composer_test_support 
     COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures" WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_variants_files)
 
+ursatz_test(test_api_combine LIBS ursatz_composer_engine composer_test_support cjson
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} VALGRIND
+    PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_combine_files)
+
 find_package(Threads REQUIRED)
 ursatz_test_executable(test_api_theme LIBS ursatz_composer_engine composer_test_support cjson Threads::Threads
     DEFINITIONS COMPOSER_SNAPSHOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/snapshots"
@@ -665,6 +669,14 @@ ursatz_test_executable(test_api_theme LIBS ursatz_composer_engine composer_test_
 ursatz_test(test_api_theme TARGET test_api_theme ARGS responses WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_theme_files)
 ursatz_test(test_api_theme_runs TARGET test_api_theme ARGS runs WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+# Transformation presets in a theme request (R-809): the light half (the cheap presets, the id, the refusals, the null transform) with valgrind, and
+# the heavy half (boss-minor on the blueprint generator, sad with its augmentation), about 10 s each at -j4.
+ursatz_test(test_theme_transform LIBS ursatz_composer_engine composer_test_support cjson
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} VALGRIND
+    PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_theme_files)
+ursatz_test(test_theme_transform_heavy TARGET test_theme_transform ARGS heavy WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_theme_files)
 
 # Theme blueprints (R-743): every refusal with its path, a written period rendered note for note, a skeleton composed on seed 1.
 ursatz_test(test_theme_blueprint LIBS ursatz_composer_engine composer_test_support cjson)
@@ -740,6 +752,11 @@ ursatz_test(test_piece_sections LIBS ursatz_composer_engine composer_test_suppor
 ursatz_test(test_section_blueprints LIBS ursatz_composer_engine composer_test_support cjson
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
+# A motif assigned to a section (R-811): a free phrase made from its own motive, and the loop row of a blueprint fill, written for test_api_schema.
+ursatz_test(test_section_motifs LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures" WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_piece_files)
+
 ursatz_test(test_section_accents LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
@@ -751,6 +768,19 @@ ursatz_test_executable(test_connecting_phrase_sweep LIBS ursatz_composer_engine 
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 ursatz_test(test_connecting_phrase_sweep TARGET test_connecting_phrase_sweep LABELS slow)
 ursatz_test(test_connecting_phrase_sweep_smoke TARGET test_connecting_phrase_sweep ARGS fast)
+
+# Gate 2 of P72 (R-814): the four purpose presets (fixtures/presets) on the Knight, the Hornet and the two joined, eight cases on seeds 1 to 10. Slow: see
+# test_purpose_presets_sweep.c; the smoke test runs the first case at seed 1.
+ursatz_test_executable(test_purpose_presets_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+ursatz_test(test_purpose_presets_sweep TARGET test_purpose_presets_sweep LABELS slow)
+ursatz_test(test_purpose_presets_sweep_smoke TARGET test_purpose_presets_sweep ARGS smoke)
+
+# Gate 2 of P72 (R-814): the Knight and the Hornet joined through composer_api_combine at four places and composed as a theme's basic slot on seeds 1 to 10. Slow: see
+# test_combined_motifs_sweep.c; the smoke test runs the first case at seed 1.
+ursatz_test_executable(test_combined_motifs_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src)
+ursatz_test(test_combined_motifs_sweep TARGET test_combined_motifs_sweep LABELS slow)
+ursatz_test(test_combined_motifs_sweep_smoke TARGET test_combined_motifs_sweep ARGS smoke)
 
 ursatz_test(test_piece_preferences LIBS ursatz_composer_engine composer_test_support cjson
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
@@ -834,11 +864,11 @@ endif()
 # test_api_schema reads every one of them, so it takes every lock. Every API test response is validated against
 # schema/api/<kind>.schema.json (needs python3 with jsonschema).
 if(URSATZ_JSONSCHEMA_PYTHON)
-    set(API_FILE_LOCKS api_core_files api_motive_files api_variants_files api_theme_files api_piece_files api_parts_files
+    set(API_FILE_LOCKS api_core_files api_motive_files api_variants_files api_combine_files api_theme_files api_piece_files api_parts_files
         api_plan_workflow_files api_material_files api_vocabulary_files api_critique_files api_palette_files api_lab_files)
     ursatz_test(test_api_schema COMMAND ${CMAKE_COMMAND} -DPYTHON=${URSATZ_JSONSCHEMA_PYTHON}
                      -DVALIDATOR=${CMAKE_SOURCE_DIR}/tests/support/validate_schema.py
-                     -DKINDS=versions,export,motive,variant_operations,variants,recognize,random_motive,theme,piece,piece_variations,plan,fill,lock,regenerate,variations,progression,counterpoint,develop,grow,vocabulary,forms,validate,critique,palette
+                     -DKINDS=versions,export,motive,variant_operations,variants,recognize,combine,random_motive,theme,piece,piece_variations,plan,fill,lock,regenerate,variations,progression,counterpoint,develop,grow,vocabulary,forms,validate,critique,palette
                      -DSCHEMA_DIR=${PROJECT_SOURCE_DIR}/schema/api -DWRITTEN_DIR=${CMAKE_CURRENT_BINARY_DIR}
                      -DFRAGMENT=${CMAKE_SOURCE_DIR}/library/plan/schema/section.schema.json
                      -DREALIZATION_SCHEMA=${CMAKE_SOURCE_DIR}/library/realization/schema/realization.v1.schema.json
@@ -959,6 +989,9 @@ ursatz_test(test_grow_compose_rates_fast TARGET test_grow_compose_rates ARGS fas
 
 ursatz_test(test_motive_fidelity LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+
+# The join of motive segments (R-808).
+ursatz_test(test_motive_join LIBS ursatz_composer_engine composer_test_support INCLUDES ${PROJECT_SOURCE_DIR}/src VALGRIND)
 
 ursatz_test_executable(test_grow_fidelity LIBS ursatz_composer_engine composer_test_support
     INCLUDES ${PROJECT_SOURCE_DIR}/src DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

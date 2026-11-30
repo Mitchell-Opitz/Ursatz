@@ -1,0 +1,1 @@
+{"mode": "minor", "tempo": 66, "register": -1, "operations": [{"op": "augment", "params": {"ratio": "2:1"}}], "preferences": {"blueprint": {"sounds": {"appoggiatura": 6, "long_weak": 6}}}, "accompaniment": {"pattern": "michelle.pattern.arpeggio-wave"}}

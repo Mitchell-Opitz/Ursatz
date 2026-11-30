@@ -142,6 +142,8 @@ A chord is the form's own harmony, else its best implied chord. A form without a
 
 `variant_recognize_depth(source, target, depth, &chain, &recognition)` is the reverse: it finds the chain of rows that turns `source` into `target`, `found`, its `distance` as a fraction, `kept`, `changed` and the derivation. Each library relation step becomes the registry step of the row whose `relation` it is, every parameter set; only steps the registry can replay are searched. See [docs/cli-recognize.md](../../cli/docs/cli-recognize.md).
 
+`join` is not a registry row (R-808). A row takes one source motive and gives one variant; a join takes 2 to 4 parts (each a motive, a segment of it and a transposition) and gives one motive, K10's first multi-source operation. It is `motive_join` (`src/motive/motive_join.c`) behind `composer_api_combine` ([combine.md](combine.md)); each part's transposition goes through the registry's tonal `transpose`, so one implementation moves a motive.
+
 ## Adding an entry
 
 Add one row to the `OPERATIONS` table in `src/motive/variant_registry.c`, with its parameters, an `apply` function that returns the `motive_develop` result (a library relation goes through `relation_apply`), a `describe` function that returns its phrase, the forms it takes, its category and citation and the library relation it maps to. Chains, records, JSON, the random chains and the tests that walk the registry read the table; nothing else changes. The plan's development of a theme's idea (`grow_develop_motive`) reads the table by relation, so a kind the theme draws needs a row.

@@ -115,6 +115,8 @@ Every entry has its request and response in the file named here and its JSON Sch
 | `composer_api_export` | [motives.md](api/motives.md) |
 | `composer_api_motive`, `composer_api_motive_from_midi`, `composer_api_motive_render` | [motives.md](api/motives.md) |
 | `composer_api_variant_operations`, `composer_api_variants`, `composer_api_recognize`, `composer_api_random_motive` | [motives.md](api/motives.md) |
+| `composer_api_combine` | [combine.md](combine.md) |
+| `composer_api_theme` `transform`, `composer_api_validate` kind `preset` | [transform.md](transform.md) |
 | `composer_api_theme` | [theme-and-piece.md](api/theme-and-piece.md) |
 | `composer_api_critique` | [critic.md](critic.md#the-critique-entry) |
 | `composer_api_palette` | [harmony-lab.md](harmony-lab.md#the-palette) |
@@ -154,6 +156,7 @@ The stage each entry reports at the start (`done` of `total`), besides the compo
 | `composer_api_motive`, `composer_api_motive_from_midi`, `composer_api_motive_render` | `motive` |
 | `composer_api_variants` | `variants` (one step for each variant tried) |
 | `composer_api_recognize` | `recognize` |
+| `composer_api_combine` | `combine` |
 | `composer_api_random_motive` | `random-motive` |
 | `composer_api_theme`, `composer_api_grow` | `grow` (one step for each seed tried) |
 | `composer_api_piece`, `composer_api_fill`, `composer_api_regenerate` | `seed` (one step for each seed tried) |

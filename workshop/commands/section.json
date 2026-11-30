@@ -154,6 +154,15 @@
           "help": "Writes it as a blueprint: its chords, rhythms and anchors bar by bar, as a piece request's blueprint fill gives them."
         },
         {
+          "name": "motive",
+          "type": "object",
+          "required": false,
+          "help": "The motif it is made from, {item_id, version}: a full melodic motif, a saved variant or a combined motif; the word none takes it away.",
+          "words": [
+            "none"
+          ]
+        },
+        {
           "name": "note",
           "type": "string",
           "required": false,
@@ -418,6 +427,15 @@
           "type": "object",
           "required": false,
           "help": "Writes it as a blueprint: its chords, rhythms and anchors bar by bar, as a piece request's blueprint fill gives them."
+        },
+        {
+          "name": "motive",
+          "type": "object",
+          "required": false,
+          "help": "The motif it is made from, {item_id, version}: a full melodic motif, a saved variant or a combined motif; the word none takes it away.",
+          "words": [
+            "none"
+          ]
         },
         {
           "name": "note",

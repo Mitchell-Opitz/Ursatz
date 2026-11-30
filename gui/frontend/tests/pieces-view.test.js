@@ -174,5 +174,52 @@ check(page.commands("item.compose").length === 1 && saved.length === 2, "Compose
 }
 
 /* the score of the result keeps timers running: the script ends when the checks are done */
+/* A blueprint fill keeps its blueprint and its motif through the editor (R-811, B9 of P72): it is not lost on save, choosing Blueprint starts from the
+   section's current blueprint, and a motif picker is shown for it. */
+const blueprint = { bars: [{ chords: "I" }, { chords: "V" }] };
+const blueprintEditor = buildPieceEditor({
+  id: "mat-5",
+  version: 1,
+  title: "Blueprint piece",
+  body: {
+    uses: [],
+    request: {
+      schema: "ursatz-piece-request",
+      schema_version: 2,
+      form: "game-loop",
+      key: "D",
+      material: "omt.material.natural-minor",
+      meter: "4/4",
+      sections: [{ id: "a", part: "body", beats: 32, fill: { kind: "blueprint", blueprint, motive: { $item: { item_id: "mot-1", version: 1 } } } }],
+    },
+  },
+  usesStatus: [],
+  items: [{ id: "mot-1", type: "motif", name: "Knight", project_id: "prj-1", current_version: 1 }],
+  statusEl,
+  saved: () => {},
+});
+page.content.appendChild(blueprintEditor.el);
+const kept_fill = blueprintEditor.state.sections[0].fill;
+check(kept_fill.kind === "blueprint" && JSON.stringify(kept_fill.blueprint) === JSON.stringify(blueprint) && kept_fill.item_id === "mot-1" && kept_fill.version === 1, "a blueprint fill keeps its blueprint and its motif in the editor's state");
+check(blueprintEditor.el.querySelectorAll(".theme-motif-picker").length >= 1, "the motif picker is shown for a blueprint fill");
+const fillSelect = selectWith(blueprintEditor.el, "Blueprint");
+check(fillSelect !== undefined && fillSelect.value === "blueprint", "the fill select shows Blueprint");
+fillSelect.value = "blueprint";
+fillSelect.dispatchEvent({ type: "input" });
+check(JSON.stringify(blueprintEditor.state.sections[0].fill.blueprint) === JSON.stringify(blueprint) && blueprintEditor.state.sections[0].fill.item_id === "mot-1", "choosing Blueprint again keeps the section's blueprint and motif");
+byText(blueprintEditor.el, "button", "Save as new version")[0].click();
+await page.settle();
+const savedBlueprint = page.commands("item.save").pop();
+const savedFill = savedBlueprint.params.body.request.sections[0].fill;
+check(savedFill.kind === "blueprint" && JSON.stringify(savedFill.blueprint) === JSON.stringify(blueprint) && savedFill.motive.$item.item_id === "mot-1" && savedFill.motive.$item.version === 1, "the saved version keeps the blueprint and the motive of the fill");
+fillSelect.value = "motif";
+fillSelect.dispatchEvent({ type: "input" });
+check(blueprintEditor.state.sections[0].fill.kind === "motif" && blueprintEditor.state.sections[0].fill.item_id === "mot-1", "a blueprint fill's motif goes to a motif fill");
+const motifSelect = selectWith(blueprintEditor.el, "Blueprint");
+motifSelect.value = "blueprint";
+motifSelect.dispatchEvent({ type: "input" });
+check(blueprintEditor.state.sections[0].fill.kind === "blueprint" && blueprintEditor.state.sections[0].fill.blueprint === null && blueprintEditor.state.sections[0].fill.item_id === "mot-1", "a motif fill changed to Blueprint has no blueprint yet and keeps its motif");
+
+
 finish();
 process.exit(process.exitCode || 0);

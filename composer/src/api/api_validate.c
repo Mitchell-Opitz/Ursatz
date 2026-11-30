@@ -30,6 +30,43 @@ static bool default_string(cJSON *object, const char *name, const char *value) {
     return (item && !cJSON_IsNull(item)) || cJSON_AddStringToObject(object, name, value) != NULL;
 }
 
+/* A transformation preset's content (K14, R-809): read as a theme request's transform is, then its preferences as a request's. Paths are the content's own. */
+static UrsatzStatus validate_preset(const cJSON *request, const KnowledgeSnapshot *knowledge, UrsatzError *error) {
+    cJSON *wrapper = cJSON_CreateObject();
+    cJSON *content = NULL;
+    ApiTransform transform;
+    if (!wrapper || !cJSON_AddItemReferenceToObject(wrapper, "transform", (cJSON *)request)) {
+        cJSON_Delete(wrapper);
+        return api_fail_alloc(error);
+    }
+    UrsatzStatus status = api_read_transform(wrapper, knowledge, &content, &transform, error);
+    cJSON_Delete(wrapper);
+    cJSON_Delete(content);
+    if (status != URSATZ_OK) {
+        static const char PREFIX[] = "/transform";
+        if (strncmp(error->path, PREFIX, sizeof PREFIX - 1) == 0) {
+            memmove(error->path, error->path + sizeof PREFIX - 1, strlen(error->path + sizeof PREFIX - 1) + 1);
+        }
+        return status;
+    }
+    const cJSON *preferences = cJSON_GetObjectItemCaseSensitive(request, "preferences");
+    if (preferences) {
+        cJSON *holder = cJSON_CreateObject();
+        ComposerPreferences read;
+        bool present;
+        if (!holder || !cJSON_AddItemReferenceToObject(holder, "preferences", (cJSON *)preferences)) {
+            cJSON_Delete(holder);
+            return api_fail_alloc(error);
+        }
+        bool ok = api_read_preferences(holder, &read, &present, error);
+        cJSON_Delete(holder);
+        if (!ok) {
+            return URSATZ_ERR_REQUEST;
+        }
+    }
+    return URSATZ_OK;
+}
+
 /* A motif that is to be stored is written with C as the tonic (R-179): its key is C major or C minor. */
 static UrsatzStatus check_stored_tonic(const cJSON *request, UrsatzError *error) {
     const cJSON *key = cJSON_GetObjectItemCaseSensitive(request, "key");
@@ -95,8 +132,8 @@ UrsatzStatus composer_api_validate(const ComposerContext *context, const char *k
     cJSON *root = NULL;
     UrsatzStatus status = kind ? URSATZ_OK : api_fail(error, URSATZ_ERR_REQUEST, "/kind", "kind is missing");
     if (status == URSATZ_OK && strcmp(kind, "motive") != 0 && strcmp(kind, "theme") != 0 && strcmp(kind, "piece") != 0 &&
-        strcmp(kind, "random_motive") != 0) {
-        status = api_fail(error, URSATZ_ERR_REQUEST, "/kind", "kind must be motive, theme, piece or random_motive, not '%s'",
+        strcmp(kind, "random_motive") != 0 && strcmp(kind, "preset") != 0) {
+        status = api_fail(error, URSATZ_ERR_REQUEST, "/kind", "kind must be motive, theme, piece, random_motive or preset, not '%s'",
                           kind);
     }
     if (status == URSATZ_OK) {
@@ -116,6 +153,8 @@ UrsatzStatus composer_api_validate(const ComposerContext *context, const char *k
             status = api_theme_validate(context->knowledge, &materials, request, error);
         } else if (strcmp(kind, "piece") == 0) {
             status = api_piece_validate(context->knowledge, &materials, request, filled, error);
+        } else if (strcmp(kind, "preset") == 0) {
+            status = validate_preset(request, context->knowledge, error);
         } else {
             status = api_random_validate(context->knowledge, request, filled, error);
         }

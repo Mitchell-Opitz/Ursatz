@@ -36,6 +36,7 @@ add_library(ursatz_workshop_engine STATIC
     src/items/library_metadata.c
     src/items/store.c
     src/items/references.c
+    src/items/family.c
     src/items/body_rules.c
     src/items/body_migrate.c
     src/items/body_requests.c
@@ -71,12 +72,14 @@ add_library(ursatz_workshop_engine STATIC
     src/composition/motifs.c
     src/composition/pieces.c
     src/composition/forms.c
+    src/composition/presets.c
     src/composition/request_resolve.c
     src/composition/restore.c
     src/composition/sections.c
     src/composition/themes.c
     src/composition/harmonies.c
     src/composition/variants.c
+    src/composition/combine.c
     src/rendering/export.c
     src/rendering/playback.c
     src/rendering/render_cache.c

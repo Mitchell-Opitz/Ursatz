@@ -231,6 +231,16 @@ UrsatzStatus workshop_material_uses_status(const char *id, cJSON **out_status);
 UrsatzStatus workshop_material_used_by(const char *id, cJSON **out_users);
 
 /*
+ * The family of a motif (R-812): *out is a caller-owned {root, project_id, members, elsewhere}. The root is the end of the motif's
+ * derived.source_item links while it is a variant, at most 32 hops (a standalone motif is its own root). The members, breadth first
+ * from the root, are the motifs derived or joined from a member, the themes made from a member by a preset and the themes and pieces
+ * whose current version uses a member, each once: {id, name, type, project_id, version, parent, depth, variant, promoted, how}. With
+ * all_projects false only the root's project's items are members and elsewhere counts the others found. An item that is not a motif
+ * is URSATZ_ERR_REQUEST, a missing one URSATZ_ERR_NOT_FOUND.
+ */
+UrsatzStatus workshop_material_family(const char *id, bool all_projects, cJSON **out);
+
+/*
  * Lists, in one scan of the store, every motif whose current version has a derived record: *out_motifs is a
  * caller-owned array of {id, name, current_version, derived}, in id order.
  */

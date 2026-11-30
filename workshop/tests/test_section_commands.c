@@ -379,6 +379,90 @@ static void test_commands(void) {
     workshop_reply_destroy(&reply);
 }
 
+/* The motive member (R-811): a motif assigned to a section is the reference of its fill's motive; none takes it away; a blueprint fill keeps its kind. */
+static void test_motive(void) {
+    char *text = test_must_read_file(TEXT_LOOP_REQUEST, NULL);
+    cJSON *loop = cJSON_Parse(text);
+    free(text);
+    cJSON *edited = NULL;
+    UrsatzError error;
+    char note[200];
+    check(edit("section.set", loop, "{\"id\":\"b\",\"motive\":{\"item_id\":\"mot-1\",\"version\":2}}", &edited, note, &error) == URSATZ_OK && edited, "section.set motive on an empty section");
+    const cJSON *fill = member(section_of(edited, "b"), "fill");
+    check(strcmp(str(fill, "kind"), "motif") == 0 && strcmp(str(member(member(fill, "motive"), "$item"), "item_id"), "mot-1") == 0 && num(member(member(fill, "motive"), "$item"), "version") == 2,
+          "its fill is a motif fill whose motive is the reference");
+    check(strcmp(note, "set motive of section b") == 0, "the note says what was set");
+    cJSON *again = NULL;
+    check(edit("section.set", edited, "{\"id\":\"b\",\"motive\":{\"item_id\":\"mot-2\",\"version\":1}}", &again, note, &error) == URSATZ_OK &&
+              strcmp(str(member(member(member(section_of(again, "b"), "fill"), "motive"), "$item"), "item_id"), "mot-2") == 0,
+          "section.set motive on a motif section replaces the motive");
+    cJSON *removed = NULL;
+    check(edit("section.set", again, "{\"id\":\"b\",\"motive\":\"none\"}", &removed, note, &error) == URSATZ_OK && member(member(section_of(removed, "b"), "fill"), "motive") == NULL &&
+              strcmp(str(member(section_of(removed, "b"), "fill"), "kind"), "motif") == 0,
+          "the word none takes the motive away and keeps the motif fill");
+    cJSON_Delete(again);
+    cJSON_Delete(removed);
+    cJSON_Delete(edited);
+
+    /* a blueprint fill keeps its kind and takes the motive; a fill given in the same command is applied first */
+    check(edit("section.set", loop, "{\"id\":\"b\",\"blueprint\":{\"bars\":[{\"chords\":\"I\"}]},\"motive\":{\"item_id\":\"mot-1\",\"version\":1}}", &edited, note, &error) == URSATZ_OK,
+          "section.set blueprint and motive together");
+    fill = member(section_of(edited, "b"), "fill");
+    check(strcmp(str(fill, "kind"), "blueprint") == 0 && member(fill, "blueprint") != NULL && member(fill, "motive") != NULL, "a blueprint fill keeps its kind and takes the motive");
+    cJSON_Delete(edited);
+    check(edit("section.set", loop, "{\"id\":\"b\",\"fill\":\"motif\",\"motive\":{\"item_id\":\"mot-1\",\"version\":1}}", &edited, note, &error) == URSATZ_OK &&
+              strcmp(str(member(section_of(edited, "b"), "fill"), "kind"), "motif") == 0 && member(member(section_of(edited, "b"), "fill"), "motive") != NULL,
+          "a fill given in the same command is applied first");
+    cJSON_Delete(edited);
+
+    /* the refusals: a theme fill, a bad reference; insert takes the member too */
+    check(edit("section.set", loop, "{\"id\":\"b\",\"fill\":\"theme\",\"motive\":{\"item_id\":\"mot-1\",\"version\":1}}", &edited, note, &error) == URSATZ_ERR_REQUEST &&
+              strcmp(error.path, "/params/motive") == 0 && strcmp(error.message, "the section is filled by a theme; set fill motif first") == 0,
+          "a theme fill is refused");
+    expect_refusal("section.set", loop, "{\"id\":\"b\",\"motive\":{\"item_id\":\"mot-1\"}}", URSATZ_ERR_REQUEST, "/params/motive",
+                   "motive is {item_id, version}, a motif version, or the word none");
+    check(edit("section.insert", loop, "{\"id\":\"n\",\"after\":\"a\",\"bars\":4,\"motive\":{\"item_id\":\"mot-1\",\"version\":1}}", &edited, note, &error) == URSATZ_OK &&
+              strcmp(str(member(section_of(edited, "n"), "fill"), "kind"), "motif") == 0 && member(member(section_of(edited, "n"), "fill"), "motive") != NULL,
+          "section.insert takes motive");
+    cJSON_Delete(edited);
+    cJSON_Delete(loop);
+}
+
+/* The motive through the commands on the migrated copy: a version whose references are checked when it is saved, and a form piece's overlay. */
+static void test_motive_commands(void) {
+    WorkshopReply reply;
+    UrsatzError error;
+    check(command("section.set", LOOP_PIECE, "{\"id\":\"s0\",\"motive\":{\"item_id\":\"mot-4ff8d7b3cd1fb440\",\"version\":1}}", 7, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 8,
+          "section.set motive makes version 8");
+    workshop_reply_destroy(&reply);
+    check(query("item.version", "{\"id\":\"" LOOP_PIECE "\",\"version\":8}", &reply, &error) == URSATZ_OK, "version 8 reads");
+    const cJSON *section = section_of(member(member(reply.json, "body"), "request"), "s0");
+    check(strcmp(str(member(member(member(section, "fill"), "motive"), "$item"), "item_id"), "mot-4ff8d7b3cd1fb440") == 0, "its section has the reference");
+    check(cJSON_GetArraySize(member(member(reply.json, "body"), "uses")) >= 1, "and the version uses the motif");
+    workshop_reply_destroy(&reply);
+    check(command("section.set", LOOP_PIECE, "{\"id\":\"s0\",\"motive\":{\"item_id\":\"mot-ffffffffffffffff\",\"version\":1}}", 8, &reply, &error) != URSATZ_OK,
+          "an unknown motif is refused when the version is saved");
+    workshop_reply_destroy(&reply);
+    check(command("section.set", LOOP_PIECE, "{\"id\":\"s0\",\"motive\":\"none\"}", 8, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 9, "none takes it away");
+    workshop_reply_destroy(&reply);
+    /* its overlay holds a theme fill for B: the motive is refused until the fill is a motif fill */
+    check(command("section.set", FORM_PIECE, "{\"id\":\"B\",\"motive\":{\"item_id\":\"mot-4ff8d7b3cd1fb440\",\"version\":1}}", 3, &reply, &error) == URSATZ_ERR_REQUEST &&
+              strcmp(error.path, "/params/motive") == 0,
+          "section.set motive on a form piece's theme fill is refused");
+    workshop_reply_destroy(&reply);
+    UrsatzStatus form_status = command("section.set", FORM_PIECE, "{\"id\":\"B\",\"fill\":\"motif\",\"motive\":{\"item_id\":\"mot-4ff8d7b3cd1fb440\",\"version\":1}}", 3, &reply, &error);
+    if (form_status != URSATZ_OK) {
+        fprintf(stderr, "form piece: %d %s (%s)\n", (int)form_status, error.message, error.path);
+    }
+    check(form_status == URSATZ_OK && num(reply.json, "version") == 4,
+          "section.set motive on a form piece makes a version");
+    workshop_reply_destroy(&reply);
+    check(query("item.version", "{\"id\":\"" FORM_PIECE "\",\"version\":4}", &reply, &error) == URSATZ_OK, "the form piece's new version reads");
+    const cJSON *overlay = section_of(member(member(reply.json, "body"), "request"), "B");
+    check(overlay && strcmp(str(member(overlay, "fill"), "kind"), "motif") == 0 && member(member(overlay, "fill"), "motive") != NULL, "its overlay entry for B has a motif fill with the motive");
+    workshop_reply_destroy(&reply);
+}
+
 /* The knight shape (a connecting phrase to F# major and back, with accents) built with the section commands composes through item.compose (R-797, R-798, R-803). */
 static void test_knight(void) {
     WorkshopReply reply;
@@ -431,10 +515,12 @@ static void test_knight(void) {
 int main(void) {
     test_pure();
     test_structure();
+    test_motive();
     if (!open_copy()) {
         return 1;
     }
     test_commands();
+    test_motive_commands();
     test_knight();
     harness_close();
     return test_finish("workshop_section_commands");

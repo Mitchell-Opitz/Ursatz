@@ -1,0 +1,48 @@
+{
+ "schema": "ursatz-knowledge",
+ "schema_version": 1,
+ "source": "michelle",
+ "entries": [
+  {
+   "id": "michelle.preset.boss",
+   "kind": "preset",
+   "subtype": "transformation",
+   "name": "boss",
+   "content": {
+    "operations": [],
+    "mode": "minor",
+    "tempo": 168,
+    "preferences": {
+     "blueprint": {
+      "chords": {
+       "sus4": 6,
+       "add9": 0,
+       "maj7": 0
+      },
+      "jobs": {
+       "contrasting": {
+        "running": 8,
+        "syncopated": 6,
+        "long": 0
+       }
+      }
+     }
+    },
+    "accompaniment": {
+     "pattern": "michelle.pattern.octave-pulse"
+    },
+    "register": 3
+   },
+   "citations": [
+    {
+     "source": "michelle",
+     "chapter": "Transformation presets",
+     "section": "boss",
+     "note": "a boss version of a motif: minor, fast, octave pulse, the blueprint's colors and running jobs raised"
+    }
+   ],
+   "status": "reference",
+   "version": 1
+  }
+ ]
+}

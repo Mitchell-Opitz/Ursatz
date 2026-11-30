@@ -8,7 +8,7 @@ How a continuation and a cadential ending develop the motif through its segments
 (`GrowContext.basic`, set from `GrowConfig.basic`, whose notes must be `m0`'s) has any, else the proposal of
 `motive_segments_propose` (rest, long note, bar line on beat 1; labels `a`, `a'`, `b`). A motif as long as the presentation uses
 the segments that start inside its basic idea; a section's own motive (a `MOTIVE_REF` on the section) has proposals. Nothing is
-written back to the motif. A segment is a motive of its own by `grow_segment_motive` (`src/grow/grow_segments.c`): its notes from
+written back to the motif. A segment is a motive of its own by `motive_cut_segment` (`src/motive/motive_cut.c`): its notes from
 time 0, with the motif's meter and key, the base harmony chords that sound under it and the tone roles of its notes. A segment of
 one note, and a segment that is the whole motif, is not a fragment.
 

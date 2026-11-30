@@ -5,8 +5,10 @@
 
 #include <common/json.h>
 
+#include "composition/combine.h"
 #include "composition/restore.h"
 #include "composition/forms.h"
+#include "base/knowledge.h"
 #include "coordinator/dispatch.h"
 #include "settings/settings_resolve.h"
 
@@ -337,6 +339,140 @@ WORKSHOP_HANDLER(workshop_c_item_apply_harmony) {
     return result == URSATZ_OK ? workshop_reply_member(reply, "item", item, error) : material_failure(error, result);
 }
 
+/* The request of a theme made from a motif by a preset: the motif as the basic slot, the preset as the transform (R-810). NULL on allocation failure. */
+static cJSON *preset_request_of_motif(const char *item_id, int version, const cJSON *motif, const char *into, int bars, const char *preset_id) {
+    const char *material = common_json_string(motif, "material");
+    cJSON *request = cJSON_CreateObject();
+    cJSON *motives = request ? cJSON_AddArrayToObject(request, "motives") : NULL;
+    cJSON *entry = motives ? cJSON_CreateObject() : NULL;
+    cJSON *reference = entry ? cJSON_CreateObject() : NULL;
+    cJSON *inner = reference ? cJSON_AddObjectToObject(reference, "$item") : NULL;
+    cJSON *slots = NULL;
+    bool ok = inner && cJSON_AddStringToObject(inner, "item_id", item_id) && cJSON_AddNumberToObject(inner, "version", version) &&
+              cJSON_AddStringToObject(entry, "id", "m") && cJSON_AddItemToObject(entry, "$item", cJSON_Duplicate(inner, true)) &&
+              cJSON_AddItemToArray(motives, entry);
+    if (ok) {
+        entry = NULL;
+        slots = cJSON_AddObjectToObject(request, "slots");
+    }
+    ok = ok && slots && cJSON_AddStringToObject(slots, "basic", "m") && cJSON_AddStringToObject(request, "schema", "ursatz-theme-request") &&
+         cJSON_AddNumberToObject(request, "schema_version", 2) && cJSON_AddStringToObject(request, "into", into) &&
+         cJSON_AddStringToObject(request, "key", "C") && cJSON_AddStringToObject(request, "material", material[0] != '\0' ? material : "major") &&
+         cJSON_AddStringToObject(request, "meter", common_json_string(motif, "meter")) && cJSON_AddNumberToObject(request, "bars", bars) &&
+         cJSON_AddStringToObject(request, "cadence", "PAC") && cJSON_AddStringToObject(request, "transform", preset_id);
+    cJSON_Delete(reference);
+    cJSON_Delete(entry);
+    if (!ok) {
+        cJSON_Delete(request);
+        return NULL;
+    }
+    return request;
+}
+
+/*
+ * Applies a transformation preset (R-810): params preset (a snapshot entry of kind preset), version (the target's, default its current), name, into
+ * (sentence or period) and bars (4 to 16) for a motif, note. A new theme item in the target's project: for a theme target its request with `transform`
+ * the preset's id, for a motif target a request that takes the motif as its basic motive; `derived` {source_item, source_version, preset}. Nothing is
+ * composed: the caller sends item.compose.
+ */
+WORKSHOP_HANDLER(workshop_c_item_apply_preset) {
+    bool bad = false;
+    const char *preset_id = NULL;
+    const char *name = workshop_param_string(call->params, "name", &bad);
+    const char *into = workshop_param_string(call->params, "into", &bad);
+    const char *note = workshop_param_string(call->params, "note", &bad);
+    const cJSON *version_member = cJSON_GetObjectItemCaseSensitive(call->params, "version");
+    const cJSON *bars_member = cJSON_GetObjectItemCaseSensitive(call->params, "bars");
+    if (bad || !workshop_param_require_string(call->params, "preset", &preset_id, error)) {
+        return bad ? workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params", "name, into and note are strings") : URSATZ_ERR_REQUEST;
+    }
+    const cJSON *preset = workshop_knowledge_snapshot() ? knowledge_snapshot_entry_json(workshop_knowledge_snapshot(), preset_id) : NULL;
+    if (!preset || strcmp(common_json_string(preset, "kind"), "preset") != 0 || strcmp(common_json_string(preset, "subtype"), "transformation") != 0) {
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/preset", "no transformation preset %s", preset_id);
+    }
+    const char *preset_name = common_json_string(preset, "name");
+    cJSON *meta = NULL;
+    cJSON *body = NULL;
+    UrsatzStatus result;
+    if (cJSON_IsNumber(version_member)) {
+        result = workshop_material_item_get(call->target, &meta, NULL);
+        if (result == URSATZ_OK) {
+            result = workshop_material_item_get_version(call->target, version_member->valueint, &body);
+        }
+    } else {
+        result = workshop_material_item_get(call->target, &meta, &body);
+    }
+    if (result != URSATZ_OK) {
+        cJSON_Delete(meta);
+        return material_failure(error, result);
+    }
+    int version = cJSON_IsNumber(version_member) ? version_member->valueint : (int)cJSON_GetObjectItemCaseSensitive(meta, "current_version")->valuedouble;
+    const char *type = common_json_string(meta, "type");
+    bool theme = strcmp(type, "theme") == 0;
+    const cJSON *motif = cJSON_GetObjectItemCaseSensitive(body, "motif");
+    cJSON *request = NULL;
+    UrsatzStatus refused = URSATZ_OK;
+    if (!theme && strcmp(type, "motif") != 0) {
+        refused = workshop_call_fail(error, URSATZ_ERR_REQUEST, "/target", "the target is not a motif or a theme");
+    } else if (theme && (into || bars_member)) {
+        refused = workshop_call_fail(error, URSATZ_ERR_REQUEST, into ? "/params/into" : "/params/bars",
+                                     "a theme keeps its form and length: into and bars are for a motif");
+    } else if (!theme && (strcmp(common_json_string(motif, "form"), "full") != 0 || strcmp(common_json_string(motif, "role"), "melodic") != 0)) {
+        refused = workshop_call_fail(error, URSATZ_ERR_REQUEST, "/target", "a preset is applied to a full melodic motif");
+    } else if (theme) {
+        request = cJSON_Duplicate(cJSON_GetObjectItemCaseSensitive(body, "request"), true);
+        if (!cJSON_IsObject(request)) {
+            cJSON_Delete(request);
+            request = NULL;
+            refused = workshop_call_fail(error, URSATZ_ERR_REQUEST, "/target", "the theme has no request");
+        } else {
+            cJSON_DeleteItemFromObjectCaseSensitive(request, "transform");
+            if (!cJSON_AddStringToObject(request, "transform", preset_id)) {
+                refused = workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+            }
+        }
+    } else {
+        request = preset_request_of_motif(call->target, version, motif, into ? into : "sentence", cJSON_IsNumber(bars_member) ? bars_member->valueint : 8, preset_id);
+        if (!request) {
+            refused = workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+        }
+    }
+    cJSON *new_body = refused == URSATZ_OK ? cJSON_CreateObject() : NULL;
+    cJSON *derived = new_body ? cJSON_CreateObject() : NULL;
+    const cJSON *brief = theme ? cJSON_GetObjectItemCaseSensitive(body, "brief") : NULL;
+    bool ok = refused != URSATZ_OK || (new_body && derived && cJSON_AddArrayToObject(new_body, "uses") &&
+                                       cJSON_AddItemToObject(new_body, "request", request) && cJSON_AddStringToObject(derived, "source_item", call->target) &&
+                                       cJSON_AddNumberToObject(derived, "source_version", version) && cJSON_AddStringToObject(derived, "preset", preset_id));
+    if (refused == URSATZ_OK && ok) {
+        request = NULL;
+        if (brief && !cJSON_IsNull(brief)) {
+            ok = cJSON_AddItemToObject(new_body, "brief", cJSON_Duplicate(brief, true));
+        }
+        ok = ok && cJSON_AddItemToObject(new_body, "derived", derived);
+        derived = ok ? NULL : derived;
+    }
+    cJSON_Delete(request);
+    cJSON_Delete(derived);
+    cJSON_Delete(body);
+    if (refused != URSATZ_OK || !ok) {
+        cJSON_Delete(new_body);
+        cJSON_Delete(meta);
+        return refused != URSATZ_OK ? refused : workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    char default_name[256];
+    char text[600];
+    snprintf(default_name, sizeof default_name, "%.100s %.95s", common_json_string(meta, "name"), preset_name);
+    snprintf(text, sizeof text, "%s", note && note[0] ? note : "");
+    if (text[0] == '\0') {
+        snprintf(text, sizeof text, "Applied %.200s", preset_name);
+    }
+    cJSON *item = NULL;
+    result = workshop_material_item_create_noted("theme", name && name[0] ? name : default_name, common_json_string(meta, "project_id"), new_body, text, &item);
+    cJSON_Delete(new_body);
+    cJSON_Delete(meta);
+    return result == URSATZ_OK ? workshop_reply_member(reply, "item", item, error) : material_failure(error, result);
+}
+
 /* --- compose jobs ---------------------------------------------------------------------------------------------------------------- */
 
 /* The optional member seed: a whole number from 0 to 4294967295. */
@@ -599,6 +735,13 @@ WORKSHOP_HANDLER(workshop_c_item_promote) {
 
 WORKSHOP_HANDLER(workshop_c_item_link_form) {
     return variant_command(call, reply, error, workshop_variants_link_form);
+}
+
+/* A motif joined from the segments of 2 to 4 motifs (R-808): params parts, name, project_id?, note?. The reply is the item. */
+WORKSHOP_HANDLER(workshop_c_item_combine) {
+    cJSON *item = NULL;
+    UrsatzStatus result = workshop_combine_save(call->params, &item, error);
+    return result == URSATZ_OK ? workshop_reply_member(reply, "item", item, error) : result;
 }
 
 /* Makes the next version a copy of an older one (R-667): params version and note?. The reply is {version, restored_from}. */

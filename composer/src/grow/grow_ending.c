@@ -34,7 +34,7 @@ static const struct {
 
 /* The segment of m0 as a fragment's motive: a proper part of m0 (a fragment shorter than it) of two notes or more. */
 static bool segment_fragment(const GrowThemeSpec *spec, size_t index, Motive *out) {
-    return grow_segment_motive(&spec->source, &spec->segments[index], out) && out->note_count < spec->source.note_count &&
+    return motive_cut_segment(&spec->source, &spec->segments[index], out) && out->note_count < spec->source.note_count &&
            rational_cmp(out->length, spec->source.length) < 0;
 }
 
@@ -437,7 +437,7 @@ static size_t residue_segment(const Motive *residue, const GrowThemeSpec *spec) 
         Motive segment;
         int segment_steps;
         int segment_semitones;
-        if (!grow_segment_motive(&spec->source, &spec->segments[s], &segment) || segment.note_count < 2 ||
+        if (!motive_cut_segment(&spec->source, &spec->segments[s], &segment) || segment.note_count < 2 ||
             !head_interval(&segment, &segment_steps, &segment_semitones)) {
             continue;
         }

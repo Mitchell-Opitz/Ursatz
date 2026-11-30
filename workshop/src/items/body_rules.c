@@ -73,6 +73,45 @@ static bool is_string_list_from(const cJSON *value, const char *const *set) {
     return true;
 }
 
+/* derived.sources (a combined motif, R-808): 2 to 4 {item_id, version, segment, transpose}, the first the source; the record is standalone. */
+static UrsatzStatus validate_sources(const cJSON *derived, const cJSON *sources, UrsatzError *error) {
+    int count = cJSON_IsArray(sources) ? cJSON_GetArraySize(sources) : 0;
+    if (count < 2 || count > 4) {
+        return store_invalid_body(error, "derived sources must be an array of 2 to 4 sources");
+    }
+    const cJSON *source = NULL;
+    cJSON_ArrayForEach(source, sources) {
+        const cJSON *id = cJSON_GetObjectItemCaseSensitive(source, "item_id");
+        const cJSON *segment = cJSON_GetObjectItemCaseSensitive(source, "segment");
+        const cJSON *transpose = cJSON_GetObjectItemCaseSensitive(source, "transpose");
+        bool segment_ok = !segment || cJSON_IsNull(segment) ||
+                          (cJSON_IsString(segment) && utf8_length(segment->valuestring) >= 1 && utf8_length(segment->valuestring) <= 8);
+        if (!segment_ok && cJSON_IsObject(segment)) {
+            const cJSON *first = cJSON_GetObjectItemCaseSensitive(segment, "first");
+            const cJSON *last = cJSON_GetObjectItemCaseSensitive(segment, "last");
+            segment_ok = is_whole_number(first, 0) && is_whole_number(last, 0) && first->valuedouble < last->valuedouble;
+        }
+        if (!cJSON_IsObject(source) || !cJSON_IsString(id) || !store_is_valid_id(id->valuestring) ||
+            !is_whole_number(cJSON_GetObjectItemCaseSensitive(source, "version"), 1) || !segment_ok ||
+            (transpose && !cJSON_IsNull(transpose) && (!is_whole_number(transpose, -7) || transpose->valuedouble > 7))) {
+            return store_invalid_body(error,
+                                      "each derived source needs item_id, version, a segment (null, a label of 1 to 8 characters or {first, last}) and a transpose from -7 to 7");
+        }
+    }
+    const cJSON *first = cJSON_GetArrayItem(sources, 0);
+    const cJSON *source_item = cJSON_GetObjectItemCaseSensitive(derived, "source_item");
+    const cJSON *source_version = cJSON_GetObjectItemCaseSensitive(derived, "source_version");
+    const cJSON *first_item = cJSON_GetObjectItemCaseSensitive(first, "item_id");
+    const cJSON *first_version = cJSON_GetObjectItemCaseSensitive(first, "version");
+    if (strcmp(first_item->valuestring, source_item->valuestring) != 0 || first_version->valuedouble != source_version->valuedouble) {
+        return store_invalid_body(error, "derived sources must start with the source");
+    }
+    if (!cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(derived, "standalone"))) {
+        return store_invalid_body(error, "a derived record with sources must be standalone");
+    }
+    return URSATZ_OK;
+}
+
 static UrsatzStatus validate_derived(const cJSON *derived, UrsatzError *error) {
     static const char *const kinds[] = {"exact", "motive-form", "variant", NULL};
     static const char *const dimensions[] = {"rhythm", "intervals", "harmony", "contour", NULL};
@@ -119,6 +158,10 @@ static UrsatzStatus validate_derived(const cJSON *derived, UrsatzError *error) {
     }
     if (standalone && !cJSON_IsBool(standalone)) {
         return store_invalid_body(error, "derived standalone must be true or false");
+    }
+    const cJSON *sources = cJSON_GetObjectItemCaseSensitive(derived, "sources");
+    if (sources && !cJSON_IsNull(sources)) {
+        return validate_sources(derived, sources, error);
     }
     return URSATZ_OK;
 }
@@ -299,6 +342,20 @@ static bool request_references_ok(const cJSON *node, int depth) {
     return true;
 }
 
+/* A theme body's derived (R-810): the motif or theme version a preset was applied to, and the preset's id. */
+static UrsatzStatus validate_theme_derived(const cJSON *derived, UrsatzError *error) {
+    const cJSON *source_item = cJSON_GetObjectItemCaseSensitive(derived, "source_item");
+    const cJSON *preset = cJSON_GetObjectItemCaseSensitive(derived, "preset");
+    if (!cJSON_IsObject(derived) || !cJSON_IsString(source_item) || !store_is_valid_id(source_item->valuestring) ||
+        !is_whole_number(cJSON_GetObjectItemCaseSensitive(derived, "source_version"), 1)) {
+        return store_invalid_body(error, "a theme's derived needs source_item and source_version");
+    }
+    if (!cJSON_IsString(preset) || preset->valuestring[0] == '\0' || utf8_length(preset->valuestring) > 96) {
+        return store_invalid_body(error, "a theme's derived preset is the id of a preset, up to 96 characters");
+    }
+    return URSATZ_OK;
+}
+
 /* A theme or piece body: the request the Composer reads (any object: a draft may hold any word, R-276), the brief the GUI keeps and
    what the last compose left; the store checks the references and the sizes. */
 static UrsatzStatus validate_request_body(const cJSON *body, const char *what, UrsatzError *error) {
@@ -315,6 +372,15 @@ static UrsatzStatus validate_request_body(const cJSON *body, const char *what, U
         char message[96];
         snprintf(message, sizeof(message), "%s brief needs scopes, piece_ids or style_ids within the limits", what);
         return store_invalid_body(error, message);
+    }
+    if (!store_is_absent_or_null(body, "derived")) {
+        if (strcmp(what, "theme") != 0) {
+            return store_invalid_body(error, "only a theme body has a derived record");
+        }
+        UrsatzStatus derived = validate_theme_derived(cJSON_GetObjectItemCaseSensitive(body, "derived"), error);
+        if (derived != URSATZ_OK) {
+            return derived;
+        }
     }
     const cJSON *result_member = cJSON_GetObjectItemCaseSensitive(body, "result");
     if (result_member && !cJSON_IsNull(result_member) && !cJSON_IsObject(result_member)) {

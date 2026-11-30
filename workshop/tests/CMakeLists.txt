@@ -86,6 +86,13 @@ ursatz_test(workshop_variants SOURCES test_variants.c LIBS ursatz_workshop_inter
 # The test creates its own materials_<pid>/ store in the build tree (URSATZ_GUI_TEST_STORE_DIR), saves a motif and three generations of
 # variants through the workshop functions, and removes it.
 
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_combine)
+ursatz_test(workshop_combine SOURCES test_combine.c LIBS ursatz_workshop_internal ursatz_test_support
+    DEFINITIONS URSATZ_GUI_TEST_STORE_DIR="${CMAKE_CURRENT_BINARY_DIR}/workshop_combine"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_combine)
+# The test creates its own materials_<pid>/ store in the build tree, saves the Knight, the Hornet, a motif in 3/4 and a rhythm, and joins
+# them through workshop_combine_preview and workshop_combine_save (R-808).
+
 # Every file the layout names, in the folder the migrated_routes test migrates and then writes into (the routes make a project, an item,
 # a version, a mark and a subject, and compose the theme again), against its schema in workshop/schema. Needs python3 with jsonschema
 # (cmake/UrsatzTools.cmake); it runs after migrated_routes.
@@ -144,6 +151,14 @@ ursatz_test(workshop_harmony_items SOURCES test_harmony_items.c LIBS ursatz_work
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_knowledge_commands)
 ursatz_test(workshop_knowledge_commands SOURCES test_knowledge_commands.c LIBS ursatz_workshop_internal ursatz_test_support
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_knowledge_commands TIMEOUT 300)
+# The family of a motif (R-812): item.family over derived, joined, preset and used items, in one project and in all.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_family)
+ursatz_test(workshop_family SOURCES test_family.c LIBS ursatz_workshop_internal ursatz_test_support
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_family TIMEOUT 300)
+# Her transformation presets (R-809, R-810): knowledge.add and knowledge.presets, the refusals, item.apply-preset on a motif and a theme, and a compose.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_presets)
+ursatz_test(workshop_presets SOURCES test_presets.c LIBS ursatz_workshop_internal ursatz_test_support
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_presets TIMEOUT 300)
 # The knowledge.extract query (R-793): the Field left hand as an entry, the refusals.
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_extract)
 ursatz_test(workshop_extract SOURCES test_extract.c LIBS ursatz_workshop_internal ursatz_test_support

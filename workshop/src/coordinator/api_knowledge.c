@@ -9,6 +9,7 @@
 
 #include "base/knowledge.h"
 #include "composition/forms.h"
+#include "composition/presets.h"
 #include "coordinator/dispatch.h"
 #include "items/library_pieces.h"
 
@@ -298,6 +299,16 @@ WORKSHOP_HANDLER(workshop_q_knowledge_patterns) {
         return workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
     }
     return URSATZ_OK;
+}
+
+/* knowledge.presets: the transformation presets (kind preset), in id order, as {"presets": [{id, name, content, user}]} (R-809). */
+WORKSHOP_HANDLER(workshop_q_knowledge_presets) {
+    (void)call;
+    cJSON *document = workshop_presets_list();
+    if (!document) {
+        return workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    return workshop_reply_tree(reply, document, error);
 }
 
 /* knowledge.forms: her forms (kind form), in id order, as {"forms": [{id, name, meter, sections: [{id, role, letter, bars}]}]} (R-804). */

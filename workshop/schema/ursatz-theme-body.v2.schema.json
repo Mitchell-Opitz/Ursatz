@@ -53,6 +53,33 @@
         }
       }
     },
+    "derived": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Present for a theme made by applying a transformation preset (R-810): the motif or theme version it was applied to and the preset's id.",
+      "required": [
+        "source_item",
+        "source_version",
+        "preset"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_item": {
+          "type": "string"
+        },
+        "source_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "preset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        }
+      }
+    },
     "brief": {
       "type": [
         "object",

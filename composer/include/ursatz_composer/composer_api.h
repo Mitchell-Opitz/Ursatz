@@ -60,10 +60,11 @@
  * (a theme names the seed it composed at); accompaniment pattern steps by chord role.
  * 4.13 (P71, R-795 to R-797): a game loop section's `connect` (a connecting phrase: its move and smoothness) and its row's `connect`; the vocabulary's
  * `connect_moves`, `connect_smoothness` and each tonal relation's `moves`.
+ * 4.14 (P72, R-808): composer_api_combine, a join of 2 to 4 motives' segments; the theme request's transform and the validate kind preset (R-809).
  */
 
 #define COMPOSER_API_VERSION_MAJOR 4
-#define COMPOSER_API_VERSION_MINOR 13
+#define COMPOSER_API_VERSION_MINOR 14
 
 /* "<major>.<minor>". */
 const char *composer_api_version(void);
@@ -177,6 +178,17 @@ UrsatzStatus composer_api_variants(const ComposerContext *context, const char *r
  */
 UrsatzStatus composer_api_recognize(const ComposerContext *context, const char *request_json,
                                       const UrsatzJob *job, ComposerResponse *out);
+
+/*
+ * A join of 2 to 4 motives' segments into one motive (R-808; docs/combine.md). Request: {"meter" (required), "key"
+ * (default "C major"), "parts": 2 to 4 of {<a motive request: input, harmony, features, pickup>, "segment" (a label of the
+ * part's segments, {"first", "last"} 0-based note indices, or null for the whole motive), "transpose" (steps of the key's
+ * scale, -7 to 7, default 0)}, "detail"}; every part is read in the request's meter and key (a part's own is refused).
+ * json: {"motive": <the motive entry's document of the joined motive>, "parts": [{"segment", "first", "last", "transpose",
+ * "start" (beats of the meter), "notes"}], "derivation"}.
+ */
+UrsatzStatus composer_api_combine(const ComposerContext *context, const char *request_json, const UrsatzJob *job,
+                                    ComposerResponse *out);
 
 /*
  * Random motives that keep the hard melodic rules of standard counterpoint; their length, pickup, number of notes, rhythm
