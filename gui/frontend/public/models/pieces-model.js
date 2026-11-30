@@ -223,6 +223,49 @@ function withForm(state, name) {
   return next;
 }
 
+/*
+ * The state of a piece made from one of her forms (K9, R-804): the entry of knowledge.forms ({id, name, meter, sections: [{id, role, letter, bars}]}) or a
+ * form entry's content ({meter, sections} with every member). The game loop form, the form's meter and its sections, each with an empty fill; the key, the
+ * mode and the rest stay. The same sections item.create with `form` makes.
+ */
+function withHerForm(state, entry) {
+  const next = JSON.parse(JSON.stringify(state));
+  const form = formOf("game-loop");
+  next.form = form ? form.name : DEFAULT_FORM;
+  next.bars = 0;
+  next.count = 0;
+  next.modulate = false;
+  if (typeof entry.meter === "string" && entry.meter !== "") {
+    next.meter = entry.meter;
+  }
+  const per = barBeats(next.meter);
+  next.sections = (Array.isArray(entry.sections) ? entry.sections : []).map((section) => ({
+    id: String(section.id),
+    part: section.role,
+    letter: typeof section.letter === "string" ? section.letter : "",
+    beats: Number.isInteger(section.bars) ? section.bars * per : Number.isInteger(section.beats) ? section.beats : per * 8,
+    pickup: typeof section.pickup === "string" ? section.pickup : "0",
+    cadence: cadences().includes(section.cadence) ? section.cadence : null,
+    fill: emptyFill(),
+    function: functionKept(section.function, section.role),
+    region: regionFromBody(section.region),
+    harmony: harmonyFromBody(section.harmony),
+    connect: connectFromBody(section.connect),
+    accents: accentsFromBody(section.accents),
+  }));
+  return next;
+}
+
+/* The command that keeps a version of a game loop piece as her form: a name and a slug (lower-case words joined by hyphens, 1 to 40 characters). */
+function keepFormRequest(id, version, name, slug) {
+  return commandRequest("knowledge.keep-form", { params: { item: id, version: Number(version), name: text(name), slug: text(slug) } });
+}
+
+/* Whether a slug is a form's last id part: lower-case letters and digits in words joined by single hyphens, 1 to 40 characters. */
+function slugOk(slug) {
+  return typeof slug === "string" && slug.length >= 1 && slug.length <= 40 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug);
+}
+
 /* The role a new section of a form starts as: its first required role, else its first. */
 function defaultRole(form) {
   const roles = rolesOf(form);
@@ -1407,6 +1450,9 @@ const api = {
   sectionsOf,
   sectionConstruction,
   withForm,
+  withHerForm,
+  keepFormRequest,
+  slugOk,
   get CADENCES() {
     return cadences();
   },

@@ -83,9 +83,16 @@ function newItemBody(type) {
   return { uses: [], request: {} };
 }
 
-function buildCreateItemRequest(type, name, projectId) {
+/* form (a piece only): the id of one of her forms, whose meter and sections the new piece takes (R-804). */
+function buildCreateItemRequest(type, name, projectId, form) {
   return commandRequest("item.create", {
-    params: { type, name: String(name || "").trim(), project_id: projectId, body: newItemBody(type) },
+    params: {
+      type,
+      name: String(name || "").trim(),
+      project_id: projectId,
+      body: newItemBody(type),
+      ...(type === "piece" && typeof form === "string" && form !== "" ? { form } : {}),
+    },
   });
 }
 

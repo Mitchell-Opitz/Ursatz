@@ -6,6 +6,7 @@ import Vocabulary from "../core/vocabulary.js";
 import { attachFormValidation, buildMaterialExport, materialsState, sendMaterialsRequest } from "./materials-common.js";
 import { buildConstructionBlock, buildThemeAccompanimentSection, buildThemeBriefSection, buildThemeMotifPicker, buildThemePoolSection, themeButton, themeFacts, themeField, themeInput, themeMountScore, themeSelect } from "./themes-view.js";
 import { shell } from "./shell-context.js";
+import { queryResult } from "../core/api.js";
 
 /* The Pieces view's editor (P17, R-169, R-174): the header, the structure strip and the section editor of a piece,
  * mounted in the piece detail of materials-view.js. Pure parts are in pieces-model.js; the field builders
@@ -782,6 +783,23 @@ export function buildPieceEditor(ctx) {
       state.form,
     ),
   );
+  /* Her forms (K9, R-804), under "My forms" once the query answers: choosing one gives the piece the form's meter and sections, each empty. */
+  const herForms = new Map();
+  queryResult("knowledge.forms", {}).then((answer) => {
+    const forms = answer && answer.ok && Array.isArray(answer.data && answer.data.forms) ? answer.data.forms : [];
+    if (forms.length === 0) {
+      return;
+    }
+    const group = element("optgroup");
+    group.label = "My forms";
+    for (const form of forms) {
+      herForms.set(`form:${form.id}`, form);
+      const option = element("option", "", form.name);
+      option.value = `form:${form.id}`;
+      group.appendChild(option);
+    }
+    formSelect.appendChild(group);
+  }).catch(() => {});
   const key = themeField(header, "Key", themeInput("D or Bb", state.key));
   const mode = themeField(header, "Mode", themeSelect(PiecesModel.MATERIALS, state.material));
   const meter = themeField(header, "Meter", themeSelect(PiecesModel.meterChoices(PiecesModel.formOf(state.form)), state.meter));
@@ -859,7 +877,11 @@ export function buildPieceEditor(ctx) {
     state.modulate = modulateBox.checked;
   });
   formSelect.addEventListener("input", () => {
-    Object.assign(state, PiecesModel.withForm(state, formSelect.value));
+    const hers = herForms.get(formSelect.value);
+    Object.assign(state, hers ? PiecesModel.withHerForm(state, hers) : PiecesModel.withForm(state, formSelect.value));
+    if (hers) {
+      meter.value = state.meter;
+    }
     selected = state.sections.length > 0 ? state.sections[0].id : "";
     poolRefresh();
     redraw();
@@ -1372,6 +1394,28 @@ export function buildPieceEditor(ctx) {
   spinner.hidden = true;
   saveRow.append(noteInput, saveButton, composeButton, spinner);
   el.appendChild(saveRow);
+
+  /* Save as my form (R-804): the shown version's meter and sections, without their fills, kept as user.form.<slug>. Only a game loop makes a form. */
+  const formRow = element("div", "upload-controls");
+  const formName = themeInput("Form name", "");
+  const formSlug = themeInput("form-slug", "");
+  const keepForm = themeButton("Save as my form", async () => {
+    if (!ctx.version || PiecesModel.isSized(PiecesModel.formOf(state.form)) || formName.value.trim() === "" || !PiecesModel.slugOk(formSlug.value.trim())) {
+      ctx.statusEl.classList.add("error");
+      ctx.statusEl.textContent =
+        !ctx.version || PiecesModel.isSized(PiecesModel.formOf(state.form))
+          ? "Only a saved game loop makes a form."
+          : "Give the form a name and a slug of lower-case words joined by hyphens, as chase-loop.";
+      return;
+    }
+    const answer = await sendMaterialsRequest(PiecesModel.keepFormRequest(ctx.id, ctx.version, formName.value, formSlug.value.trim()));
+    ctx.statusEl.classList.toggle("error", !answer.ok);
+    ctx.statusEl.textContent = answer.ok
+      ? `Kept as ${answer.data && answer.data.entry ? answer.data.entry.id : "your form"}.`
+      : MaterialsModel.errorText(answer.data, "Could not keep the form");
+  });
+  formRow.append(formName, formSlug, keepForm);
+  el.appendChild(formRow);
 
   function setBusy(busy) {
     saveButton.disabled = busy;

@@ -8,6 +8,7 @@ import { buildUsesSection, buildVersionsList, markUpdatedUses, materialsState, m
 import { buildSubjectsField } from "./subjects-view.js";
 import { buildPieceEditor, buildPieceResult, pieceVersionView } from "./pieces-view.js";
 import { shell } from "./shell-context.js";
+import { queryResult } from "../core/api.js";
 import { buildMotifEditor, buildMotifSaveControls } from "./motif-detail-view.js";
 
 /* Redraws the open Motifs, Themes or Pieces view, if one is open. */
@@ -136,6 +137,20 @@ function buildNewItemControls(type, info, statusEl, reload) {
   name.placeholder = `New ${info.singular} name`;
   const project = element("select");
   fillProjectSelect(project, MaterialsModel.defaultProject(materialsState.filter, materialsState.projects));
+  /* A new piece may start from one of her forms (R-804): the select lists them once knowledge.forms answers. */
+  const form = element("select");
+  form.title = "Start from one of your forms";
+  form.hidden = true;
+  if (type === "piece") {
+    form.appendChild(Object.assign(element("option", "", "No form"), { value: "" }));
+    queryResult("knowledge.forms", {}).then((answer) => {
+      const forms = answer && answer.ok && Array.isArray(answer.data && answer.data.forms) ? answer.data.forms : [];
+      for (const entry of forms) {
+        form.appendChild(Object.assign(element("option", "", entry.name), { value: entry.id }));
+      }
+      form.hidden = forms.length === 0;
+    }).catch(() => {});
+  }
   const create = element("button", "", "New");
   create.type = "button";
   create.disabled = materialsState.projects.length === 0;
@@ -147,7 +162,7 @@ function buildNewItemControls(type, info, statusEl, reload) {
     if (name.value.trim() === "") {
       return;
     }
-    const answer = await sendMaterialsRequest(MaterialsModel.buildCreateItemRequest(type, name.value, project.value));
+    const answer = await sendMaterialsRequest(MaterialsModel.buildCreateItemRequest(type, name.value, project.value, form.value));
     if (!answer.ok) {
       statusEl.textContent = MaterialsModel.errorText(answer.data, `Could not create the ${info.singular}`);
       statusEl.classList.add("error");
@@ -161,7 +176,7 @@ function buildNewItemControls(type, info, statusEl, reload) {
       submit();
     }
   });
-  controls.append(name, project, create);
+  controls.append(name, project, form, create);
   return controls;
 }
 
