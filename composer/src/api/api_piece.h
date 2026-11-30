@@ -1,6 +1,7 @@
 #ifndef URSATZ_COMPOSER_API_PIECE_H
 #define URSATZ_COMPOSER_API_PIECE_H
 
+#include "harmony/connect_move.h"
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -224,6 +225,7 @@ typedef struct {
     int connective;        /* -1 the section has no CONNECTIVE constraint, else whether it was written */
     SpelledKey section_key; /* the key the section is in (its region), for a section the request gave */
     size_t section_index;   /* its index among the request's sections */
+    ConnectPlan connect_plan; /* the planner's result for it, when has_connect (R-796): its blueprint is built from it (R-800) */
     bool has_connect;      /* a connecting phrase (R-797), planned: the move and smoothness it used, the keys it joins and its chords */
     char connect_move[16];
     char connect_smoothness[16];

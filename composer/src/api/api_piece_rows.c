@@ -496,6 +496,7 @@ size_t api_piece_collect_rows(const PieceSpec *request, const PieceVersion *vers
                 if (loop_regional && request->sections[s].description.has_connect &&
                     piece_connect_chords(&request->request, loop_regions, s, request->knowledge, &connect, loop_why, sizeof loop_why) == PIECE_OK) {
                     row->has_connect = true;
+                    row->connect_plan = connect;
                     snprintf(row->connect_move, sizeof row->connect_move, "%s", section_move_name((SectionMove)connect.move));
                     snprintf(row->connect_smoothness, sizeof row->connect_smoothness, "%s", section_smoothness_name((SectionSmoothness)connect.smoothness));
                     api_key_name(&loop_regions[s - 1].key, row->connect_from, sizeof row->connect_from);
