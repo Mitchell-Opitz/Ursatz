@@ -114,8 +114,8 @@ static void test_embedded_examples(void) {
         }
         cJSON_Delete(file);
     }
-    assert(relations == 18);
-    assert(examples == 36);
+    assert(relations == 19);
+    assert(examples == 38);
 }
 
 static void test_named_relations(void) {
@@ -133,6 +133,18 @@ static void test_named_relations(void) {
            REGION_RELATION_ERR_UNKNOWN_RELATION);
     assert(strstr(message, "no such relation") != NULL && region_equals(&out, &before));
     assert(region_resolve_named(test_knowledge(), NULL, &anchor, &out, message, sizeof(message)) == REGION_RELATION_ERR_ARGUMENT);
+}
+
+/* The tritone key (R-795): six semitones from the anchor, in the anchor's own material. */
+static void test_tritone(void) {
+    Region out;
+    char message[256];
+    Region c_major = key("C major");
+    assert(region_resolve_named(test_knowledge(), "tritone", &c_major, &out, message, sizeof(message)) == REGION_RELATION_OK);
+    assert(out.center == 6 && strcmp(out.material->id, "omt.material.major") == 0);
+    Region a_minor = key("A minor");
+    assert(region_resolve_named(test_knowledge(), "tritone key", &a_minor, &out, message, sizeof(message)) == REGION_RELATION_OK);
+    assert(out.center == 3 && strcmp(out.material->id, "omt.material.natural-minor") == 0);
 }
 
 static void test_specific_cases(void) {
@@ -400,6 +412,7 @@ int main(void) {
     test_region_values();
     test_embedded_examples();
     test_named_relations();
+    test_tritone();
     test_specific_cases();
     test_hand_built_relations();
     test_agrees_with_related_keys();
