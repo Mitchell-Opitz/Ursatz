@@ -18,4 +18,12 @@
  */
 bool workshop_form_entry_check(const cJSON *entry, char *path, size_t path_size, char *message, size_t message_size);
 
+/*
+ * The content of a form entry from a piece's request (R-804): `{"meter", "sections"}`, each section as the request's section codec writes it without its fill.
+ * Only a game loop (schema_version 1, or form "game-loop") has sections of its own: any other request is refused ("only a game loop's sections make a form"). A
+ * `{tonic, material}` region becomes `{relation, anchor: "home"}` when the first relation of the workshop's snapshot (in id order) that resolves from the
+ * request's key to that region gives it. On OK *content is the caller's; otherwise false with the reason in message and the place in path (relative to the params).
+ */
+bool workshop_form_content_from_request(const cJSON *request, cJSON **content, char *path, size_t path_size, char *message, size_t message_size);
+
 #endif

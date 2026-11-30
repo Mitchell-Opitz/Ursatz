@@ -144,6 +144,54 @@
       "reply": "The entry as stored.",
       "job": null,
       "example": "knowledge.keep-schema item hrm-1 version 2 name \"Sad lift\" slug sad-lift"
+    },
+    {
+      "name": "knowledge.keep-form",
+      "summary": "Keep a game loop's structure as her form",
+      "target": null,
+      "base": false,
+      "journaled": true,
+      "bytes": false,
+      "params": [
+        {
+          "name": "item",
+          "type": "string",
+          "required": true,
+          "help": "The piece item (a game loop)."
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "required": true,
+          "help": "The piece version whose sections make the form.",
+          "minimum": 1
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "help": "The form's name.",
+          "max_length": 80
+        },
+        {
+          "name": "slug",
+          "type": "string",
+          "required": true,
+          "help": "The id's last part, lower-case letters, digits and hyphens: the id is user.form.<slug>.",
+          "max_length": 40
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false,
+          "help": "The journal note.",
+          "max_length": 500
+        }
+      ],
+      "one_of": [],
+      "reply": "The entry as stored.",
+      "job": null,
+      "example": "knowledge.keep-form item pce-1 version 2 name \"Chase loop\" slug chase-loop"
     }
   ]
 }

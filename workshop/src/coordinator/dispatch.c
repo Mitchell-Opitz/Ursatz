@@ -144,6 +144,7 @@ static const CommandEntry kCommands[] = {
     {"knowledge.update", workshop_c_knowledge_update},
     {"knowledge.delete", workshop_c_knowledge_delete},
     {"knowledge.keep-schema", workshop_c_knowledge_keep_schema},
+    {"knowledge.keep-form", workshop_c_knowledge_keep_form},
     {"settings.unset", workshop_c_settings_unset},
     {"settings.import", workshop_c_settings_import},
     {"settings.override", workshop_c_settings_override},

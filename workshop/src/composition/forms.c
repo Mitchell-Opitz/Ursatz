@@ -3,8 +3,14 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <model/pitch/pitch_arithmetic.h>
+#include <model/pitch/region.h>
 #include <plan/section.h>
 #include <plan/section_json.h>
+#include <theory/knowledge/knowledge_snapshot.h>
+#include <theory/tonality/region_relation.h>
+
+#include "base/knowledge.h"
 
 #define FORM_SECTIONS_MAX 32
 
@@ -62,5 +68,122 @@ bool workshop_form_entry_check(const cJSON *entry, char *path, size_t path_size,
         }
         index++;
     }
+    return true;
+}
+
+/* The pitch class of a tonic written as a letter and any sharps or flats ("D", "F#", "Eb"); -1 for anything else. */
+static int tonic_class(const char *text) {
+    static const PitchLetter LETTERS[7] = {PITCH_LETTER_A, PITCH_LETTER_B, PITCH_LETTER_C, PITCH_LETTER_D, PITCH_LETTER_E, PITCH_LETTER_F, PITCH_LETTER_G};
+    if (!text || text[0] < 'A' || text[0] > 'G') {
+        return -1;
+    }
+    int accidental = 0;
+    for (const char *mark = text + 1; *mark; mark++) {
+        if (*mark != '#' && *mark != 'b') {
+            return -1;
+        }
+        accidental += *mark == '#' ? 1 : -1;
+    }
+    return pitch_class_of_letter(LETTERS[text[0] - 'A'], accidental);
+}
+
+static const char *word_of(const cJSON *object, const char *name) {
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, name);
+    return cJSON_IsString(item) ? item->valuestring : "";
+}
+
+/* The id of the first relation (in id order) that resolves from the home region to the target, or NULL. */
+static const char *relation_between(const KnowledgeSnapshot *snapshot, const Region *home, const Region *target) {
+    for (size_t i = 0; i < knowledge_snapshot_entry_count(snapshot); i++) {
+        const KnowledgeEntry *entry = knowledge_snapshot_entry_at(snapshot, i);
+        const Relation *relation = entry ? knowledge_snapshot_relation(snapshot, entry->id) : NULL;
+        Region resolved;
+        if (relation && region_resolve(snapshot, relation, home, &resolved, NULL, 0) == REGION_RELATION_OK && region_equals(&resolved, target)) {
+            return entry->id;
+        }
+    }
+    return NULL;
+}
+
+/* A section's {tonic, material} region as {relation, anchor: "home"} when a relation of the snapshot from the home key gives it. */
+static void relate_region(cJSON *section, const KnowledgeSnapshot *snapshot, const Region *home) {
+    const cJSON *region = cJSON_GetObjectItemCaseSensitive(section, "region");
+    const int center = tonic_class(word_of(region, "tonic"));
+    const PitchMaterial *material = knowledge_snapshot_material_named(snapshot, word_of(region, "material"));
+    if (!snapshot || !home || center < 0 || !material) {
+        return;
+    }
+    Region target = region_tonal(center, material);
+    const char *id = relation_between(snapshot, home, &target);
+    cJSON *replacement = id ? cJSON_CreateObject() : NULL;
+    if (replacement && cJSON_AddStringToObject(replacement, "relation", id) && cJSON_AddStringToObject(replacement, "anchor", "home")) {
+        cJSON_ReplaceItemInObjectCaseSensitive(section, "region", replacement);
+    } else {
+        cJSON_Delete(replacement);
+    }
+}
+
+bool workshop_form_content_from_request(const cJSON *request, cJSON **content, char *path, size_t path_size, char *message, size_t message_size) {
+    *content = NULL;
+    const cJSON *version = cJSON_GetObjectItemCaseSensitive(request, "schema_version");
+    const cJSON *form = cJSON_GetObjectItemCaseSensitive(request, "form");
+    const cJSON *sections = cJSON_GetObjectItemCaseSensitive(request, "sections");
+    bool loop = (cJSON_IsNumber(version) && version->valuedouble == 1) || (cJSON_IsString(form) && strcmp(form->valuestring, "game-loop") == 0);
+    if (!loop || !cJSON_IsArray(sections) || cJSON_GetArraySize(sections) == 0) {
+        return refuse(path, path_size, message, message_size, "/params/item", "only a game loop's sections make a form");
+    }
+    const KnowledgeSnapshot *snapshot = workshop_knowledge_snapshot();
+    const char *key = word_of(request, "key");
+    const char *material_word = word_of(request, cJSON_GetObjectItemCaseSensitive(request, "material") ? "material" : "mode");
+    const int home_center = tonic_class(key);
+    const PitchMaterial *home_material = snapshot ? knowledge_snapshot_material_named(snapshot, material_word) : NULL;
+    Region home = region_tonal(home_center < 0 ? 0 : home_center, home_material);
+    bool relate = snapshot && home_center >= 0 && home_material;
+    cJSON *made = cJSON_CreateObject();
+    cJSON *list = made ? cJSON_AddArrayToObject(made, "sections") : NULL;
+    if (!list || !cJSON_AddStringToObject(made, "meter", word_of(request, "meter"))) {
+        cJSON_Delete(made);
+        return refuse(path, path_size, message, message_size, "", "out of memory");
+    }
+    int index = 0;
+    const cJSON *section;
+    cJSON_ArrayForEach(section, sections) {
+        static const char *const SKIPPED[] = {"fill", "preferences"};
+        SectionDescription description;
+        SectionError refused;
+        /* `part` is the old name of `role`, and a member given as null is a member not given, as the piece request reads them */
+        cJSON *named = cJSON_Duplicate(section, true);
+        for (cJSON *member = named ? named->child : NULL; member;) {
+            cJSON *next = member->next;
+            if (cJSON_IsNull(member)) {
+                cJSON_Delete(cJSON_DetachItemViaPointer(named, member));
+            }
+            member = next;
+        }
+        cJSON *part = named ? cJSON_DetachItemFromObjectCaseSensitive(named, "part") : NULL;
+        if (part && !cJSON_AddItemToObject(named, "role", part)) {
+            cJSON_Delete(part);
+        }
+        const bool copied = named != NULL;
+        bool read = copied && section_from_json(named, SECTION_USE_REQUEST, SKIPPED, 2, &description, &refused);
+        cJSON_Delete(named);
+        if (!read) {
+            cJSON_Delete(made);
+            snprintf(path, path_size, "/params/item");
+            snprintf(message, message_size, "section %d of the piece: %s", index, copied ? refused.message : "out of memory");
+            return false;
+        }
+        cJSON *written = section_to_json(&description, SECTION_USE_REQUEST);
+        if (!written || !cJSON_AddItemToArray(list, written)) {
+            cJSON_Delete(written);
+            cJSON_Delete(made);
+            return refuse(path, path_size, message, message_size, "", "out of memory");
+        }
+        if (relate) {
+            relate_region(written, snapshot, &home);
+        }
+        index++;
+    }
+    *content = made;
     return true;
 }
