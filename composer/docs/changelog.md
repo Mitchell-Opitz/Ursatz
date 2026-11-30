@@ -2,6 +2,10 @@
 
 The Composer versions and what each changed. Back to the [docs index](README.md). Older entries are in the [changelog archive](changelog-archive.md).
 
+## Unreleased (phase P72)
+
+API 4.14 (R-808, P72 B1): `composer_api_combine` joins the segments of 2 to 4 motives into one motive: each part is a motive with an optional `segment` (a label or `{first, last}`) and `transpose` (-7 to 7 steps), read in the request's meter and key; a part starts where the one before ends ([combine.md](combine.md)). The segment cutter is `motive_cut_segment` (was `grow_segment_motive`). Every other output is as it was.
+
 ## Unreleased (phase P71)
 
 API 4.13 (R-795 to R-807, P71): a game loop section may have `connect` (`move`, `smoothness`), a connecting phrase that changes key at its half on the chords of its move ([connecting-phrases.md](connecting-phrases.md)), `accents` (its chords, bass and notes strike them, MIDI velocity 100, MusicXML accent, [accents.md](accents.md)), and a blueprint fill ([section-blueprints.md](section-blueprints.md)); a connecting phrase is drawn as a blueprint. A piece request and each section take `preferences` ([piece-request.md](piece-request.md)). The K6 entry `omt.relation.tritone` and `reached_by` (as `moves`); the vocabulary lists `connect_moves`, `connect_smoothness`; rows gain `connect`, `accents`, `blueprint`, `preferences`; a playback note carries `velocity`. The key check no longer asks keys to be close to home. Every other output is as it was.

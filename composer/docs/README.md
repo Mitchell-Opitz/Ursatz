@@ -25,6 +25,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 
 - [api.md](api.md): what every entry shares (versioning, memory, jobs, errors) and the entry index.
 - [api/motives.md](api/motives.md): export, motive requests, motive, MIDI, render, variants, recognize and random motive.
+- [combine.md](combine.md): `composer_api_combine`, a join of 2 to 4 motives' segments (API 4.14).
 - [api/theme-and-piece.md](api/theme-and-piece.md): theme, piece and piece variations.
 - [api/plan-workflow.md](api/plan-workflow.md): plan, fill, lock, regenerate, variations and harmonize.
 - [api/material-commands.md](api/material-commands.md): progression, counterpoint, develop and grow.
