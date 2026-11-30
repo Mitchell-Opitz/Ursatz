@@ -674,6 +674,8 @@ static PieceResult run_stage(Run *run, ComposeStage stage, bool again) {
             fidelity_context.cache = fidelity_cache;
             fidelity_context.minimum = NULL;
             fidelity_context.table = config->fidelity;
+            fidelity_context.sections = config->context.section_settings;
+            fidelity_context.section_count = config->context.section_setting_count;
             fill.checker = grow_fidelity_checker;
             fill.checker_context = &fidelity_context;
         }
@@ -697,6 +699,17 @@ static PieceResult run_stage(Run *run, ComposeStage stage, bool again) {
         if (attempt > 0 && !run->sentences) {
             melody.climax_position = CLIMAX_RETRIES[attempt];
         }
+        /* The sections with melody settings of their own (R-801) are filled with them, and the retries change their climax as they change this one's. */
+        MelodySectionParams section_melody[COMPOSE_SECTION_SETTINGS_MAX];
+        size_t section_melody_count = config->melody_section_count < COMPOSE_SECTION_SETTINGS_MAX ? config->melody_section_count : COMPOSE_SECTION_SETTINGS_MAX;
+        for (size_t i = 0; i < section_melody_count; i++) {
+            section_melody[i] = config->melody_sections[i];
+            if (attempt > 0 && !run->sentences) {
+                section_melody[i].params.climax_position = CLIMAX_RETRIES[attempt];
+            }
+        }
+        melody.sections = section_melody_count > 0 ? section_melody : NULL;
+        melody.section_count = section_melody_count;
         /* The structure stage reads the basic motive's features (the segments of a theme); the context outlives the registry. */
         GrowContext grow = config->context;
         grow.basic = run->motives.basic;

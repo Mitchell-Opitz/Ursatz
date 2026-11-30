@@ -33,6 +33,7 @@
 void api_piece_request_destroy(PieceSpec *request) {
     for (size_t i = 0; i <= PIECE_STRUCTURE_MAX_SECTIONS; i++) {
         free(request->section_motive[i]);
+        free(request->section_preferences[i]);
         plan_destroy(request->theme_plan[i]);
         free(request->sections[i].blueprint);
         free(request->connect_blueprint[i]);
@@ -284,6 +285,47 @@ static UrsatzStatus read_fill(PieceSpec *request, size_t index, const cJSON *fil
     return URSATZ_OK;
 }
 
+/*
+ * A section's own `preferences` (R-801): the melody and development groups, applied over the piece's settings for the notes and ideas of that section alone. The
+ * other groups belong to the piece and are refused at /request/sections/<i>/preferences/<group>.
+ */
+static UrsatzStatus read_section_preferences(PieceSpec *request, size_t index, const cJSON *item, const char *base, UrsatzError *error) {
+    const cJSON *given = cJSON_GetObjectItemCaseSensitive(item, "preferences");
+    char path[160];
+    if (!given || cJSON_IsNull(given)) {
+        return URSATZ_OK;
+    }
+    snprintf(path, sizeof path, "%s/preferences", base);
+    if (!cJSON_IsObject(given)) {
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "preferences must be an object");
+    }
+    for (const cJSON *group = given->child; group; group = group->next) {
+        if (strcmp(group->string, "melody") == 0 || strcmp(group->string, "development") == 0) {
+            continue;
+        }
+        snprintf(path, sizeof path, "%s/preferences/%.40s", base, group->string);
+        if (strcmp(group->string, "candidates") == 0 || strcmp(group->string, "critic") == 0 || strcmp(group->string, "blueprint") == 0) {
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "a piece composes one candidate: %s is a theme setting", group->string);
+        }
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "a section takes melody and development settings; give %.40s to the piece", group->string);
+    }
+    ComposerPreferences *own = malloc(sizeof(*own));
+    if (!own) {
+        return api_fail(error, URSATZ_ERR_ALLOC, base, "out of memory");
+    }
+    *own = request->preferences;
+    char where[COMPOSER_PREFERENCES_PATH_MAX / 2];
+    char message[COMPOSER_PREFERENCES_MESSAGE_MAX];
+    if (!composer_preferences_apply(given, own, where, sizeof where, message, sizeof message)) {
+        free(own);
+        snprintf(path, sizeof path, "%s/preferences%.100s", base, where);
+        return api_fail(error, URSATZ_ERR_REQUEST, path, "%s", message);
+    }
+    free(request->section_preferences[index]);
+    request->section_preferences[index] = own;
+    return URSATZ_OK;
+}
+
 static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *item, const char *base,
                                    const PlanMeter *meter, UrsatzError *error) {
     PieceSection *section = &request->sections[index];
@@ -316,10 +358,10 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
             return api_fail(error, URSATZ_ERR_ALLOC, base, "out of memory");
         }
     }
-    static const char *const SKIPPED[] = {"fill"};
+    static const char *const SKIPPED[] = {"fill", "preferences"};
     SectionDescription description;
     SectionError refused;
-    bool read = section_from_json(named, SECTION_USE_REQUEST, SKIPPED, 1, &description, &refused);
+    bool read = section_from_json(named, SECTION_USE_REQUEST, SKIPPED, 2, &description, &refused);
     cJSON_Delete(named);
     if (!read) {
         const char *member = part && strcmp(refused.path, "/role") == 0 ? "/part" : refused.path;
@@ -370,6 +412,10 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
         if (rational_mul_int(accent, 8 / meter->beat_unit, &on_grid) != RATIONAL_OK || on_grid.den != 1) {
             return api_fail(error, URSATZ_ERR_REQUEST, path, "accents: %s is not on an eighth", text);
         }
+    }
+    UrsatzStatus preferred = read_section_preferences(request, index, item, base, error);
+    if (preferred != URSATZ_OK) {
+        return preferred;
     }
     snprintf(path, sizeof path, "%s/fill", base);
     UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, meter, error);

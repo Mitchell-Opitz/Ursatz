@@ -132,7 +132,31 @@ void api_piece_make_config(const PieceSpec *request, bool check, unsigned long s
     }
 }
 
-void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, GrowSectionBlueprint storage[PIECE_STRUCTURE_MAX_SECTIONS], ComposeConfig *config) {
+void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, GrowSectionBlueprint storage[PIECE_STRUCTURE_MAX_SECTIONS],
+                                 ApiPieceSectionSettings *settings, ComposeConfig *config) {
+    size_t own = 0;
+    for (size_t i = 0; plan && i < request->request.section_count && i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
+        const ComposerPreferences *preferences = request->section_preferences[i];
+        NodeId node = plan_section_named(plan, request->sections[i].description.id);
+        if (!preferences || node == PLAN_NODE_NONE) {
+            continue;
+        }
+        settings->melody[own].section = node;
+        settings->melody[own].params = preferences->melody;
+        settings->melody[own].params.sections = NULL;
+        settings->melody[own].params.section_count = 0;
+        settings->development[own].section = node;
+        settings->development[own].continuation = preferences->continuation;
+        settings->development[own].basic_as_written = preferences->basic_as_written;
+        settings->development[own].contrast = preferences->contrast;
+        settings->development[own].functions = preferences->functions;
+        settings->development[own].fidelity = preferences->development;
+        own++;
+    }
+    config->melody_sections = own > 0 ? settings->melody : NULL;
+    config->melody_section_count = own;
+    config->context.section_settings = own > 0 ? settings->development : NULL;
+    config->context.section_setting_count = own;
     size_t count = 0;
     for (size_t i = 0; plan && i < request->request.section_count && i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
         const PieceSection *section = &request->sections[i];
@@ -157,8 +181,9 @@ void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, Gro
 static PieceResult compose_version(const PieceSpec *request, bool check, unsigned long seed, PieceVersion *version) {
     ComposeConfig config;
     GrowSectionBlueprint blueprints[PIECE_STRUCTURE_MAX_SECTIONS];
+    ApiPieceSectionSettings settings;
     api_piece_make_config(request, check, seed, &config);
-    api_piece_config_blueprints(request, version->plan, blueprints, &config);
+    api_piece_config_blueprints(request, version->plan, blueprints, &settings, &config);
     PieceResult result = compose_run(version->plan, &config, &version->outcome);
     version->composed = true;
     return result;

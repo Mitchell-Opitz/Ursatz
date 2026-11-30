@@ -258,13 +258,14 @@ UrsatzStatus api_piece_regenerate_loop(const PieceSpec *request, const PieceEdit
     char what[96];
     ComposeConfig config;
     GrowSectionBlueprint blueprints[PIECE_STRUCTURE_MAX_SECTIONS];
+    ApiPieceSectionSettings settings;
     api_piece_make_config(request, check, seed, &config);
     UrsatzStatus status = open_edit(request, edit, &plan, &targets, &count, what, sizeof(what), error);
     if (status != URSATZ_OK) {
         *result = PIECE_ERR_BAD_REQUEST;
         return status;
     }
-    api_piece_config_blueprints(request, plan, blueprints, &config);
+    api_piece_config_blueprints(request, plan, blueprints, &settings, &config);
     RegenerateResult ran = plan_regenerate_all(plan, targets, count, &config, &loop->outcome);
     free(targets);
     loop->plan = plan;

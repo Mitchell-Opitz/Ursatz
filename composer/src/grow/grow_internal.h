@@ -596,6 +596,8 @@ typedef struct {
     GrowFidelityCache *cache; /* NULL for none */
     const MotiveScore *minimum; /* NULL for the table's (grow_fidelity_minimum_in); else the minimum of every role, for tests */
     const GrowFidelityTable *table; /* NULL for the default table */
+    const GrowSectionSettings *sections; /* the sections with a table of their own (R-801); NULL for none */
+    size_t section_count;
 } GrowFidelityContext;
 
 /*

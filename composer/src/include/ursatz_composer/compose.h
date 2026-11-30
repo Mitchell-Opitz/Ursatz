@@ -73,6 +73,8 @@
  * measure outcome->style_distance holds. Without a style a run is byte for byte what it was.
  */
 
+#define COMPOSE_SECTION_SETTINGS_MAX 32
+
 typedef enum {
     COMPOSE_STAGE_INVENT,
     COMPOSE_STAGE_STRUCTURE,
@@ -106,6 +108,9 @@ typedef struct {
     const struct GrowPoolForm *pool; /* GrowConfig.pool; NULL for none; must outlive compose_run */
     size_t pool_count;
     const GrowFidelityTable *fidelity; /* GrowConfig.fidelity; NULL for the defaults; must outlive compose_run */
+    /* The melody settings of the sections that have their own (R-801), at most COMPOSE_SECTION_SETTINGS_MAX; their development settings are context.section_settings. Must outlive compose_run. */
+    const MelodySectionParams *melody_sections;
+    size_t melody_section_count;
     /* The theme sections heard and checked after the run (R-261); NULL is every section. A section out of scope is
        reported with ComposeHeard.in_scope false, adds nothing to the heard score and is not checked by the Analyzer. The
        returns, seam and key checks read the whole piece either way. plan_regenerate_all sets it to the sections that

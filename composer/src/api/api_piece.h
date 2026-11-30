@@ -54,6 +54,12 @@ size_t api_piece_version_names(const FormSpec *form, const char **names, const c
 /* The form of a version 1 piece request: the game loop, whose sections the request gives (forms/game-loop.json). */
 #define API_PIECE_FORM "game-loop"
 
+/* The settings of the sections that gave their own (R-801), as the compose config reads them; owned by the caller for the compose call. */
+typedef struct {
+    MelodySectionParams melody[PIECE_STRUCTURE_MAX_SECTIONS];
+    GrowSectionSettings development[PIECE_STRUCTURE_MAX_SECTIONS];
+} ApiPieceSectionSettings;
+
 /* The piece request, read: the request of the form, the brief, every motive and theme plan. */
 typedef struct {
     PieceRequest request; /* its form is form->name; the sections of a form that takes them from the request are in `sections` */
@@ -74,6 +80,7 @@ typedef struct {
     Rational weight;
     const char *without[PIECE_WITHOUT_MAX];
     size_t without_count;
+    ComposerPreferences *section_preferences[PIECE_STRUCTURE_MAX_SECTIONS + 1]; /* owned: a section's own settings over the piece's (R-801); NULL when it gave none */
     ComposerPreferences preferences; /* the request's settings (R-801); the defaults when has_preferences is false */
     bool has_preferences;
     struct GrowBlueprint *connect_blueprint[PIECE_STRUCTURE_MAX_SECTIONS + 1]; /* owned: the blueprint a connecting phrase is composed from (R-800), by section */
@@ -256,7 +263,8 @@ void api_piece_make_config(const PieceSpec *request, bool check, unsigned long s
  * Gives the config the blueprints of the request's blueprint sections, by their section nodes in `plan` (R-799): up to PIECE_STRUCTURE_MAX_SECTIONS entries
  * of `storage`, which must outlive the run. A section the plan does not have (an ending version's turnaround) is left out.
  */
-void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, GrowSectionBlueprint storage[PIECE_STRUCTURE_MAX_SECTIONS], ComposeConfig *config);
+void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, GrowSectionBlueprint storage[PIECE_STRUCTURE_MAX_SECTIONS],
+                                 ApiPieceSectionSettings *settings, ComposeConfig *config);
 PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed, PieceMade *piece);
 bool api_piece_cancelled(const PieceMade *piece);
 NodeId api_piece_sized_section_find(const Plan *plan, const char *name);

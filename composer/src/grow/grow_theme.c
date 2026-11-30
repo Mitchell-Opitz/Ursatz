@@ -286,6 +286,17 @@ static bool grow_generate(const Plan *plan, FillTarget target, FillRng *rng, voi
         request.functions = shared->functions;
         request.knowledge = shared->knowledge;
         request.motif = shared->motif;
+        /* A section with development settings of its own (R-801) is grown with them. */
+        for (size_t i = 0; i < shared->section_setting_count; i++) {
+            const GrowSectionSettings *own = &shared->section_settings[i];
+            if (own->section == request.section) {
+                request.continuation = own->continuation;
+                request.basic_as_written = own->basic_as_written;
+                request.contrast = own->contrast;
+                request.functions = own->functions;
+                break;
+            }
+        }
     }
     if (request.transition) {
         /* A transition liquidates its continuation (R-504); on the request copy only, so the context stays (R-405). */
