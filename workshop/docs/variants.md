@@ -162,6 +162,15 @@ form of this motif" makes the picked motif a form of this one; the variant tree 
 - `item.combine` (`name` required, 1 to 200 characters; `project_id` the first part's by default; `note` the derivation by default) saves it as a motif, not a variant: its `derived` is `{source_item, source_version` (the first part), `operations` (`[{op: "join", params: {parts}}]`), `seed: null`, `kind: "variant"`, `kept: []`, `changed`, `functions: ["beginning"]`, `flag: "unflagged"`, `standalone: true`, `sources}`. `sources` are the 2 to 4 `{item_id, version, segment, transpose}`, the first equal to the source; a record with `sources` must be standalone.
 - The version's envelope lineage is `derived_from` the first part and `combined_with` the others (`[{item_id, version}]`).
 
+## Families
+
+`item.family` (R-812, `items/family.c`) answers the family of a motif across a project: params `item_id` (a motif, else `only a motif has a family`) and `scope`, `project` (default) or `all`. The root is the end of the motif's `derived.source_item` links while it is a variant, at most 32 hops; a standalone motif (promoted, linked or combined) is its own root, so a variant's family is its root's.
+
+- The members, breadth first from the root, each once at its first place: (a) a motif whose `derived.source_item` is a member, or whose `derived.sources` names one (a combined motif is listed under the first source that is a member); (b) a theme whose body `derived.source_item` is a member (a preset theme); (c) a theme or piece whose current version's `uses` names a member. Analyzed pieces are not members (motive links: P79).
+- Answer `{root, project_id, members, elsewhere}`. A member is `{id, name, type, project_id, version (current), parent (null for the root), depth, variant, promoted, how}`; `variant` is a derived motif that is not standalone, `promoted` a standalone one with no `sources`.
+- `how`: a derived motif `{kind: "derived", operations, derivation_kind, kept, changed, flag}`; a combined motif `{kind: "combined", sources: [{item_id, name, segment, transpose}]}`; a preset theme `{kind: "preset", preset, preset_name}` (the snapshot's name or null); a use `{kind: "uses", version (the version used), behind (the member has a newer version), where}`, where a theme's places are its slots, ideas and `accompaniment` that name the member and a piece's are its section ids (a form piece's overlay names) and `piece`; the root is `{kind: "root"}` unless it has a derived record.
+- With `scope` `project` only items of the root's project are members and `elsewhere` counts the others found; with `all` it is 0.
+
 ## Motive-forms: harmony, functions and remoteness
 
 Every Composer call for a motif (`motive` on save, `variants`, render and

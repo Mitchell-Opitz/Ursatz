@@ -63,7 +63,7 @@ Names are `<family>.<what>`; params go in one JSON object. `id` names the thing 
 | Styles and links | `style.list`, `style.get`, `links.list`, `links.get`, `links.piece` |
 | Jobs | `job.get`, `job.list` (queued and running jobs, newest first) |
 | Journal | `journal.list` (`target`: a record's target, `limit`: 1 to 1000, default 20; the records newest first, each `{seq, id, command, actor, at, target, base_version, writes, removes}` with the final paths it wrote and removed) |
-| Projects and items | `project.list`, `project.get`, `item.list`, `item.get`, `item.version`, `item.view`, `item.export`, `item.score`, `item.playback`, `item.file`, `item.variation-file`, `item.variation-playback`, `item.op-checks`, `item.variant-tree`, `item.validate`, `item.variants`, `item.each-op` |
+| Projects and items | `project.list`, `project.get`, `item.list`, `item.get`, `item.version`, `item.view`, `item.export`, `item.score`, `item.playback`, `item.file`, `item.variation-file`, `item.variation-playback`, `item.op-checks`, `item.variant-tree`, `item.family`, `item.validate`, `item.variants`, `item.each-op` |
 | Subjects | `subject.list`, `subject.groups`, `subject.get` |
 | Ratings | `ratings.session` (`session`), `ratings.sessions`, `ratings.item` (`item_id`) ([ratings](ratings.md)) |
 | Settings | `settings.resolve` (`project_id`, `item_id`, `section_id`, `style_id`, `taste`, `settings`, `overrides`, `off`, `all`), `settings.scope` (`scope`), `settings.list`, `settings.keys` ([settings](settings.md)) |
