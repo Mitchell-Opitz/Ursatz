@@ -117,6 +117,22 @@ if(NOT before EQUAL after)
     message(FATAL_ERROR "a text with a mistake applied something: ${before} projects before, ${after} after")
 endif()
 
+# a motif assigned to a section (P72 B5, R-811): the object param written below the command, the version it makes
+file(WRITE "${WORK}/motive.txt" "section.set item:${PIECE}@v2 id s0\n  motive item_id mot-4ff8d7b3cd1fb440 version 1\n")
+ursatz(--data "${DATA}" apply "${WORK}/motive.txt")
+expect_status(0 "apply of section.set with a motive")
+expect_text("1  section.set  ${PIECE}  journal [0-9]+  v3" "apply of section.set with a motive")
+ursatz(--data "${DATA}" history --limit 1)
+expect_status(0 "history after a motive")
+expect_text("claude  section.set" "history after a motive")
+ursatz(--data "${DATA}" show "item:${PIECE}@v3" --view json)
+expect_status(0 "show of the version the motive made")
+expect_text("mot-4ff8d7b3cd1fb440" "show of the version the motive made")
+file(WRITE "${WORK}/motive-bad.txt" "section.set item:${PIECE}@v3 id s0\n  motive item_id mot-4ff8d7b3cd1fb440\n")
+ursatz(--data "${DATA}" apply "${WORK}/motive-bad.txt")
+expect_status(1 "apply of a motive with no version")
+expect_text("motive is [{]item_id, version[}]" "apply of a motive with no version")
+
 # a blueprint (P69b B7, R-747): the text shows as the theme request JSON, the JSON as the text, a mistake names its line
 ursatz(show "${BLUEPRINT}.txt" --view json)
 expect_status(0 "show of a blueprint text as json")
