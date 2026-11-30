@@ -745,6 +745,13 @@ ursatz_test(test_section_accents LIBS ursatz_composer_engine composer_test_suppo
 
 ursatz_test(test_connecting_phrases LIBS ursatz_composer_engine composer_test_support cjson)
 
+# Gate 2 of P71 (R-807): the connecting phrase cases and Michelle's tritone transition on seeds 1 to 10, every phrase checked in each piece that composes at its own seed. Slow: see
+# test_connecting_phrase_sweep.c; the smoke test runs seed 1 of the knight transition and tritone-chromatic.
+ursatz_test_executable(test_connecting_phrase_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+ursatz_test(test_connecting_phrase_sweep TARGET test_connecting_phrase_sweep LABELS slow)
+ursatz_test(test_connecting_phrase_sweep_smoke TARGET test_connecting_phrase_sweep ARGS fast)
+
 ursatz_test(test_piece_preferences LIBS ursatz_composer_engine composer_test_support cjson
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
