@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <theory/knowledge/knowledge_snapshot.h>
 #include <ursatz_composer/composer_api.h>
 
 #include "base/knowledge.h"
@@ -43,4 +44,32 @@ bool workshop_preset_entry_check(const cJSON *entry, char *path, size_t path_siz
     }
     composer_response_destroy(&response);
     return status == URSATZ_OK;
+}
+
+cJSON *workshop_presets_list(void) {
+    const KnowledgeSnapshot *snapshot = workshop_knowledge_snapshot();
+    cJSON *answer = cJSON_CreateObject();
+    cJSON *list = answer ? cJSON_AddArrayToObject(answer, "presets") : NULL;
+    for (size_t i = 0; list && snapshot && i < knowledge_snapshot_entry_count(snapshot); i++) {
+        const KnowledgeEntry *entry = knowledge_snapshot_entry_at(snapshot, i);
+        if (!entry || strcmp(entry->kind, "preset") != 0) {
+            continue;
+        }
+        const cJSON *json = knowledge_snapshot_entry_json(snapshot, entry->id);
+        const cJSON *content = cJSON_GetObjectItemCaseSensitive(json, "content");
+        cJSON *item = cJSON_CreateObject();
+        bool ok = item && cJSON_AddStringToObject(item, "id", entry->id) && cJSON_AddStringToObject(item, "name", entry->name) &&
+                  cJSON_AddItemToObject(item, "content", content ? cJSON_Duplicate(content, true) : cJSON_CreateObject()) &&
+                  cJSON_AddBoolToObject(item, "user", strncmp(entry->id, "user.", 5) == 0);
+        if (!ok || !cJSON_AddItemToArray(list, item)) {
+            cJSON_Delete(item);
+            cJSON_Delete(answer);
+            return NULL;
+        }
+    }
+    if (!list) {
+        cJSON_Delete(answer);
+        return NULL;
+    }
+    return answer;
 }

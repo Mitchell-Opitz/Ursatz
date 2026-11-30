@@ -119,6 +119,7 @@ WORKSHOP_HANDLER(workshop_q_knowledge_check);
 WORKSHOP_HANDLER(workshop_q_knowledge_extract);
 WORKSHOP_HANDLER(workshop_q_knowledge_patterns);
 WORKSHOP_HANDLER(workshop_q_knowledge_forms);
+WORKSHOP_HANDLER(workshop_q_knowledge_presets);
 
 /* projects and items (api_items.c, api_item_files.c, api_motifs.c) */
 WORKSHOP_HANDLER(workshop_q_project_list);

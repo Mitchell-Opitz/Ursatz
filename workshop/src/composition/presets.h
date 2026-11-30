@@ -18,4 +18,8 @@
  */
 bool workshop_preset_entry_check(const cJSON *entry, char *path, size_t path_size, char *message, size_t message_size);
 
+/* `{"presets": [{"id", "name", "content", "user"}]}`: every entry of kind `preset` of the workshop's snapshot, in id order; `user` is true for her own
+ * (user.preset.*). NULL on allocation failure; the caller deletes it. */
+cJSON *workshop_presets_list(void);
+
 #endif /* WORKSHOP_COMPOSITION_PRESETS_H */
