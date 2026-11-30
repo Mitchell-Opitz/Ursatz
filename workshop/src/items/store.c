@@ -611,7 +611,9 @@ static bool advance_item(cJSON *item, int number, const char *note) {
 static cJSON *lineage_of(const char *type, const cJSON *body) {
     cJSON *lineage = cJSON_CreateObject();
     const cJSON *derived =
-        strcmp(type, "motif") == 0 ? cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(body, "motif"), "derived") : NULL;
+        strcmp(type, "motif") == 0   ? cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(body, "motif"), "derived")
+        : strcmp(type, "theme") == 0 ? cJSON_GetObjectItemCaseSensitive(body, "derived")
+                                     : NULL;
     const char *source = common_json_string(derived, "source_item");
     long long version = 0;
     cJSON *from = NULL;
@@ -631,6 +633,12 @@ static cJSON *lineage_of(const char *type, const cJSON *body) {
         return NULL;
     }
     cJSON_AddItemToObject(lineage, "derived_from", from);
+    /* a theme made by applying a preset (R-810) records it */
+    const char *preset = strcmp(type, "theme") == 0 ? common_json_string(derived, "preset") : "";
+    if (preset[0] != '\0' && !cJSON_AddStringToObject(lineage, "preset", preset)) {
+        cJSON_Delete(lineage);
+        return NULL;
+    }
     /* a motif joined from several motifs records the others (R-808): the sources after the first */
     const cJSON *sources = cJSON_GetObjectItemCaseSensitive(derived, "sources");
     if (cJSON_IsArray(sources) && cJSON_GetArraySize(sources) > 1) {

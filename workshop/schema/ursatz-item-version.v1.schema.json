@@ -96,6 +96,10 @@
             }
           }
         },
+        "preset": {
+          "type": "string",
+          "description": "the id of the transformation preset a theme was made with (item.apply-preset)"
+        },
         "restored_from": {
           "type": "integer",
           "minimum": 1

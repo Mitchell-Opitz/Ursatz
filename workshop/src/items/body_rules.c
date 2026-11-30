@@ -342,6 +342,20 @@ static bool request_references_ok(const cJSON *node, int depth) {
     return true;
 }
 
+/* A theme body's derived (R-810): the motif or theme version a preset was applied to, and the preset's id. */
+static UrsatzStatus validate_theme_derived(const cJSON *derived, UrsatzError *error) {
+    const cJSON *source_item = cJSON_GetObjectItemCaseSensitive(derived, "source_item");
+    const cJSON *preset = cJSON_GetObjectItemCaseSensitive(derived, "preset");
+    if (!cJSON_IsObject(derived) || !cJSON_IsString(source_item) || !store_is_valid_id(source_item->valuestring) ||
+        !is_whole_number(cJSON_GetObjectItemCaseSensitive(derived, "source_version"), 1)) {
+        return store_invalid_body(error, "a theme's derived needs source_item and source_version");
+    }
+    if (!cJSON_IsString(preset) || preset->valuestring[0] == '\0' || utf8_length(preset->valuestring) > 96) {
+        return store_invalid_body(error, "a theme's derived preset is the id of a preset, up to 96 characters");
+    }
+    return URSATZ_OK;
+}
+
 /* A theme or piece body: the request the Composer reads (any object: a draft may hold any word, R-276), the brief the GUI keeps and
    what the last compose left; the store checks the references and the sizes. */
 static UrsatzStatus validate_request_body(const cJSON *body, const char *what, UrsatzError *error) {
@@ -358,6 +372,15 @@ static UrsatzStatus validate_request_body(const cJSON *body, const char *what, U
         char message[96];
         snprintf(message, sizeof(message), "%s brief needs scopes, piece_ids or style_ids within the limits", what);
         return store_invalid_body(error, message);
+    }
+    if (!store_is_absent_or_null(body, "derived")) {
+        if (strcmp(what, "theme") != 0) {
+            return store_invalid_body(error, "only a theme body has a derived record");
+        }
+        UrsatzStatus derived = validate_theme_derived(cJSON_GetObjectItemCaseSensitive(body, "derived"), error);
+        if (derived != URSATZ_OK) {
+            return derived;
+        }
     }
     const cJSON *result_member = cJSON_GetObjectItemCaseSensitive(body, "result");
     if (result_member && !cJSON_IsNull(result_member) && !cJSON_IsObject(result_member)) {
