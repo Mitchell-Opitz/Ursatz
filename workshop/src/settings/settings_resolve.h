@@ -29,6 +29,9 @@ typedef struct {
     int explore_distance;   /* 1 to 8, 0 for the resolved explore.distance */
 } WorkshopSettingsRequest;
 
+/* Sets the copy of value at the dotted key of a nested document, making the objects on the way ("melody.keep" is {"melody": {"keep": value}}). */
+bool workshop_settings_nest(cJSON *document, const char *key, const cJSON *value);
+
 /*
  * Resolves request and answers {taste, off, values: [{key, value, from}], overrides: [{rule, action, weight, from}], document} in *out
  * (the caller's). values lists the settings whose source is not "default", or every setting with `all`; document holds them nested by

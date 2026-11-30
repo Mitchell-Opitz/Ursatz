@@ -36,7 +36,7 @@ typedef struct {
   int count;     /* variations */
   int set;       /* choose */
   int index;     /* choose */
-  /* theme compose and explore: what the call adds to the settings (R-671, R-673), owned copies */
+  /* theme and piece compose, and explore: what the call adds to the settings (R-671, R-673, R-802), owned copies */
   cJSON *settings;
   cJSON *overrides;
   cJSON *off;

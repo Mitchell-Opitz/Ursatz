@@ -66,7 +66,7 @@ typedef struct {
     int distance;
 } WorkshopComposeSettings;
 
-/* settings is NULL for a piece (its settings come with the plan node scope, P71) and for a call with none; a theme resolves its settings either way. */
+/* settings is NULL for a call with none; a theme and a piece resolve their settings either way (a piece also reads its sections' scopes, R-802). */
 UrsatzStatus workshop_compose_item(const WorkshopComposeKind *kind, const char *id, bool has_seed,
                                              long long seed, bool update_uses, const WorkshopComposeSettings *settings,
                                              const UrsatzJob *job, cJSON **out_item, UrsatzError *error);

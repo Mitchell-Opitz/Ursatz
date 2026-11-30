@@ -373,14 +373,14 @@ UrsatzStatus workshop_piece_validate(const cJSON *body, bool *complete, cJSON **
     return result;
 }
 
-UrsatzStatus workshop_piece_compose(const char *id, bool has_seed, long long seed, bool update_uses,
+UrsatzStatus workshop_piece_compose(const char *id, bool has_seed, long long seed, bool update_uses, const WorkshopComposeSettings *settings,
                                                   const UrsatzJob *job, cJSON **out_item, UrsatzError *error) {
     if (out_item) {
         *out_item = NULL;
     }
     workshop_error_text(error, "");
     cJSON *item = NULL;
-    UrsatzStatus result = workshop_compose_item(&kPieceKind, id, has_seed, seed, update_uses, NULL, job, &item, error);
+    UrsatzStatus result = workshop_compose_item(&kPieceKind, id, has_seed, seed, update_uses, settings, job, &item, error);
     if (result == URSATZ_OK && out_item) {
         *out_item = item;
     } else {

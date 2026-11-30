@@ -59,6 +59,29 @@
         }
       }
     },
+    "sections": {
+      "type": "object",
+      "description": "A piece's sections that had a section scope (R-802): for each section id, the settings that came from its scope, key to value, and key to source.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "values",
+          "sources"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "values": {
+            "type": "object"
+          },
+          "sources": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
     "overrides": {
       "type": "array",
       "items": {

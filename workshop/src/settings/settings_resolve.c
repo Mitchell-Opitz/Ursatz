@@ -368,7 +368,7 @@ static UrsatzStatus explore(State *state, const char *kind, unsigned long long s
 /* --- the answer -------------------------------------------------------------------------------------------------------------------- */
 
 /* Sets the value at a dotted key of a nested document, making the objects on the way. */
-static bool nest(cJSON *document, const char *key, const cJSON *value) {
+bool workshop_settings_nest(cJSON *document, const char *key, const cJSON *value) {
     char part[96];
     cJSON *at = document;
     while (strchr(key, '.')) {
@@ -424,7 +424,7 @@ static UrsatzStatus answer(const State *state, const char *taste, const Switches
             break;
         }
         if (strcmp(slot->from, "default") != 0 && strncmp(key->key, "explore.", 8) != 0) {
-            ok = nest(document, key->key, slot->value);
+            ok = workshop_settings_nest(document, key->key, slot->value);
             document_keys++;
         }
     }

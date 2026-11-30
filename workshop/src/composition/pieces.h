@@ -32,12 +32,14 @@
  * the copy of that theme version's plan.json in the new version's folder, a progression fill as given, and the brief
  * built into the folder as brief.style.json. seed (when has_seed) wins over the body's seed.
  *
+ * settings (NULL for none) are what the call adds to the settings (R-802): the piece's resolved document is the request's `preferences`, a section's own scope its `preferences`.
+ *
  * On OK, *out_item is the new item.json, caller-owned. A new version holds the body as it was plus
  * result {seed, summary (the command's JSON), brief {piece_count, skipped}, loop {start, end}, files [names]}, with the
  * note "composed seed <n>". On any other result no version is written and no folder is left; message (when not NULL)
  * receives a one-line reason.
  */
-UrsatzStatus workshop_piece_compose(const char *id, bool has_seed, long long seed, bool update_uses,
+UrsatzStatus workshop_piece_compose(const char *id, bool has_seed, long long seed, bool update_uses, const WorkshopComposeSettings *settings,
                                                   const UrsatzJob *job, cJSON **out_item, UrsatzError *error);
 
 /*

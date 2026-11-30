@@ -321,6 +321,11 @@ WORKSHOP_HANDLER(workshop_c_settings_override) {
     } else if (!workshop_settings_rule_find(rule)) {
         TAKE(workshop_settings_override_check(rule, "off", NULL, "/params/rule", error));
     }
+    const WorkshopSettingRule *known = workshop_settings_rule_find(rule);
+    if (scope.kind == WORKSHOP_SCOPE_SECTION && known && !workshop_scope_key_ok(scope.kind, known->key)) {
+        cJSON_Delete(scope.file);
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/rule", "a section scope takes melody and development settings; give '%s' to the item", rule);
+    }
     /* one override to a rule: a new one replaces the old */
     cJSON *list = cJSON_GetObjectItemCaseSensitive(scope.file, "overrides");
     if (!cJSON_IsArray(list)) {
