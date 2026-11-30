@@ -281,6 +281,12 @@ typedef struct {
     bool contrast;
 } GrowFunctions;
 
+/* The blueprint of a section of a piece (R-799): the section's node and its blueprint, as the piece request gave it. */
+typedef struct {
+    NodeId section;
+    const struct GrowBlueprint *blueprint;
+} GrowSectionBlueprint;
+
 typedef struct {
     size_t candidates; /* the structures grow-theme proposes; 0 means 4 */
     GrowDevelopment development; /* the weights of the repetition, the fragments and the liquidation (grow_beginning.c, grow_ending.c) */
@@ -298,6 +304,9 @@ typedef struct {
     const Motive *basic;
     /* The theme's blueprint (GrowRequest.blueprint), NULL for none: grow-theme puts its climax, anchors and events on the melody spans. */
     const struct GrowBlueprint *blueprint;
+    /* The blueprints of the sections of a piece that a blueprint fills (R-799): a section found here gets its own marks when the shared `blueprint` is NULL. Must outlive the run. */
+    const GrowSectionBlueprint *section_blueprints;
+    size_t section_blueprint_count;
 } GrowContext;
 
 #define GROW_DEFAULT_CANDIDATES 4

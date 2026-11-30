@@ -118,9 +118,32 @@ void api_piece_make_config(const PieceSpec *request, bool check, unsigned long s
     config->block_voicing = request->request.accompaniment_voicing;
 }
 
+void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, GrowSectionBlueprint storage[PIECE_STRUCTURE_MAX_SECTIONS], ComposeConfig *config) {
+    size_t count = 0;
+    for (size_t i = 0; plan && i < request->request.section_count && i < PIECE_STRUCTURE_MAX_SECTIONS; i++) {
+        const PieceSection *section = &request->sections[i];
+        if (section->fill != PIECE_FILL_BLUEPRINT || !section->blueprint) {
+            continue;
+        }
+        for (NodeId node = 1; node <= plan_node_count(plan); node++) {
+            if (plan_has_node(plan, node) && plan_node_kind(plan, node) == PLAN_NODE_SECTION &&
+                strcmp(plan_node_name(plan, node), section->description.id) == 0) {
+                storage[count].section = node;
+                storage[count].blueprint = section->blueprint;
+                count++;
+                break;
+            }
+        }
+    }
+    config->context.section_blueprints = storage;
+    config->context.section_blueprint_count = count;
+}
+
 static PieceResult compose_version(const PieceSpec *request, bool check, unsigned long seed, PieceVersion *version) {
     ComposeConfig config;
+    GrowSectionBlueprint blueprints[PIECE_STRUCTURE_MAX_SECTIONS];
     api_piece_make_config(request, check, seed, &config);
+    api_piece_config_blueprints(request, version->plan, blueprints, &config);
     PieceResult result = compose_run(version->plan, &config, &version->outcome);
     version->composed = true;
     return result;

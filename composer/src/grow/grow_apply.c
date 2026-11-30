@@ -634,8 +634,12 @@ PlanResult grow_apply(Plan *plan, FillTarget target, const FillCandidate *candid
     result = grow_beginning_build(&build);
     result = result == PLAN_OK ? grow_ending_build(&build) : result;
     /* A blueprint's anchors, events and climax go on the melody spans that hold them, now that the spans are made (R-743). */
-    if (result == PLAN_OK && shared && shared->blueprint) {
-        result = grow_blueprint_place(plan, request.section, shared->blueprint);
+    if (result == PLAN_OK && shared) {
+        const struct GrowBlueprint *placed = shared->blueprint;
+        for (size_t i = 0; !placed && i < shared->section_blueprint_count; i++) {
+            placed = shared->section_blueprints[i].section == request.section ? shared->section_blueprints[i].blueprint : NULL;
+        }
+        result = placed ? grow_blueprint_place(plan, request.section, placed) : result;
     }
     return result;
 }

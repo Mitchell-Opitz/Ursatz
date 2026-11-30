@@ -243,6 +243,12 @@ UrsatzStatus api_piece_fail_cancelled(UrsatzError *error);
 size_t api_piece_version_count(const PieceSpec *request);
 const char *api_piece_version_name(const PieceSpec *request, size_t index);
 void api_piece_make_config(const PieceSpec *request, bool check, unsigned long seed, ComposeConfig *config);
+
+/*
+ * Gives the config the blueprints of the request's blueprint sections, by their section nodes in `plan` (R-799): up to PIECE_STRUCTURE_MAX_SECTIONS entries
+ * of `storage`, which must outlive the run. A section the plan does not have (an ending version's turnaround) is left out.
+ */
+void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, GrowSectionBlueprint storage[PIECE_STRUCTURE_MAX_SECTIONS], ComposeConfig *config);
 PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed, PieceMade *piece);
 bool api_piece_cancelled(const PieceMade *piece);
 NodeId api_piece_sized_section_find(const Plan *plan, const char *name);
