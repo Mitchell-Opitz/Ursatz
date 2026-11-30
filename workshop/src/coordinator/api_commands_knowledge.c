@@ -10,6 +10,7 @@
 #include "base/knowledge.h"
 #include "composition/composer_client.h"
 #include "composition/forms.h"
+#include "composition/presets.h"
 #include "coordinator/dispatch.h"
 #include "items/txn.h"
 
@@ -179,6 +180,14 @@ static UrsatzStatus store_entry(const WorkshopCall *call, WorkshopReply *reply, 
         snprintf(where, sizeof where, "/entry%s", form_path);
         cJSON_Delete(document);
         return workshop_call_fail(error, URSATZ_ERR_REQUEST, where, "%s", form_message);
+    }
+    char preset_path[128];
+    char preset_message[256];
+    if (!workshop_preset_entry_check(entry_param, preset_path, sizeof preset_path, preset_message, sizeof preset_message)) {
+        char where[160];
+        snprintf(where, sizeof where, "/entry%s", preset_path);
+        cJSON_Delete(document);
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, where, "%s", preset_message);
     }
     cJSON *entry = cJSON_Duplicate(entry_param, true);
     cJSON *entries = cJSON_GetObjectItemCaseSensitive(document, "entries");
