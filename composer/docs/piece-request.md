@@ -61,6 +61,8 @@ cannot be composed (the structure stage leaves it open). Sections that do not st
 a bar, are composed as free phrases ([piece-structure.md](piece-structure.md)). Any section that is not the loop's end can be
 of any length that composes; a sentence at the loop's end (nothing after it but the seam) is the hardest to compose.
 
+A free phrase with a motive of its own (R-811) is made from it, not from the piece's basic motive: a section of a game loop that is composed as a free phrase and whose `fill` is a `motif` or `blueprint` with a `motive` that is not the basic motive starts its melody from that motive (its first notes are the motive's); every other free phrase keeps the basic motive. The motive of a section is the motif a person assigns to it in the workshop (`section.set motive`, [workshop commands](../../workshop/docs/commands.md)).
+
 ### Fills
 
 | `kind` | Members | Meaning |
