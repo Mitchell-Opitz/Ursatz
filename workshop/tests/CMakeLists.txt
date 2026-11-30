@@ -86,6 +86,13 @@ ursatz_test(workshop_variants SOURCES test_variants.c LIBS ursatz_workshop_inter
 # The test creates its own materials_<pid>/ store in the build tree (URSATZ_GUI_TEST_STORE_DIR), saves a motif and three generations of
 # variants through the workshop functions, and removes it.
 
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_combine)
+ursatz_test(workshop_combine SOURCES test_combine.c LIBS ursatz_workshop_internal ursatz_test_support
+    DEFINITIONS URSATZ_GUI_TEST_STORE_DIR="${CMAKE_CURRENT_BINARY_DIR}/workshop_combine"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_combine)
+# The test creates its own materials_<pid>/ store in the build tree, saves the Knight, the Hornet, a motif in 3/4 and a rhythm, and joins
+# them through workshop_combine_preview and workshop_combine_save (R-808).
+
 # Every file the layout names, in the folder the migrated_routes test migrates and then writes into (the routes make a project, an item,
 # a version, a mark and a subject, and compose the theme again), against its schema in workshop/schema. Needs python3 with jsonschema
 # (cmake/UrsatzTools.cmake); it runs after migrated_routes.

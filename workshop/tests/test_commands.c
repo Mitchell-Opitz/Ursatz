@@ -246,6 +246,10 @@ static void test_projects_and_items(void) {
     check(run("item.promote", g_variant, params, variant_version, &reply) && journaled("item.promote", g_variant), "item.promote makes the variant a motif of its own");
     snprintf(g_promoted, sizeof(g_promoted), "%s", str(member(reply.json, "item"), "id"));
     workshop_reply_destroy(&reply);
+    snprintf(params, sizeof(params), "{\"parts\":[{\"item_id\":\"%s\"},{\"item_id\":\"%s\"}],\"name\":\"Source and its own\"}", g_motif, g_promoted);
+    check(run("item.combine", NULL, params, -1, &reply) && journaled("item.combine", NULL) && member(reply.json, "item") != NULL,
+          "item.combine joins two motifs into a motif of its own");
+    workshop_reply_destroy(&reply);
 
     /* The recognition of the motif in its promoted variant links the variant as a form of it: its next version has `derived`. */
     snprintf(params, sizeof(params), "{\"source\":{\"item\":\"%s\",\"version\":%d},\"target\":{\"item\":\"%s\",\"version\":%d}}", g_motif,
@@ -369,7 +373,7 @@ static void test_every_command_is_journaled(void) {
         "library.import", "library.update", "library.delete", "library.reanalyze", "collection.create", "collection.update", "collection.delete",
         "collection.add-pieces", "collection.remove-piece", "style.build", "style.rebuild", "style.delete", "links.run", "links.delete", "project.create",
         "project.update", "item.create", "item.update", "item.delete", "item.save", "item.reanalyze", "item.compose", "item.set-op-checks",
-        "item.save-variant", "item.flag", "item.promote", "item.reroll", "item.update-use", "item.link-form", "project.delete", "subject.create", "subject.update", "subject.delete",
+        "item.save-variant", "item.flag", "item.promote", "item.combine", "item.reroll", "item.update-use", "item.link-form", "project.delete", "subject.create", "subject.update", "subject.delete",
         "subject.link-item", "subject.unlink-item", "subject.link-piece", "subject.unlink-piece", "subject.relate", "subject.unrelate"};
     int missing = 0;
     for (size_t i = 0; i < sizeof(kJournaled) / sizeof(kJournaled[0]); i++) {
