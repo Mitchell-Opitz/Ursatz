@@ -424,10 +424,13 @@ function regionFromBody(region) {
   return emptyRegion();
 }
 
-/* The harmony of a state as the body keeps it: null, {progression, cells?}, {schema} or {chords: [{bar, text}]}; a chord with
- * no bar or no text is left out, and a kind that names nothing is none. */
+/* The harmony of a state as the body keeps it: null, {progression, cells?}, {schema}, {chords: [{bar, text}]} or a reference {"$item": ...} to a
+ * plan of the Harmony Lab (kind item, kept as it is); a chord with no bar or no text is left out, and a kind that names nothing is none. */
 function harmonyFromState(harmony) {
   const h = harmony && typeof harmony === "object" ? harmony : emptyHarmony();
+  if (h.kind === "item" && h.ref && typeof h.ref === "object") {
+    return JSON.parse(JSON.stringify(h.ref)); /* a harmony applied from the Harmony Lab stays as it is */
+  }
   if (h.kind === "progression" && text(h.numerals) !== "") {
     const out = { progression: text(h.numerals).split(/\s+/).join(" ") };
     const cells = wholeNumber(h.cells, 1, maxCells());
@@ -449,6 +452,9 @@ function harmonyFromState(harmony) {
 }
 
 function harmonyFromBody(harmony) {
+  if (harmony && typeof harmony === "object" && harmony.$item && typeof harmony.$item === "object") {
+    return { ...emptyHarmony(), kind: "item", ref: JSON.parse(JSON.stringify(harmony)) };
+  }
   if (harmony && typeof harmony === "object" && typeof harmony.progression === "string") {
     return {
       ...emptyHarmony(),

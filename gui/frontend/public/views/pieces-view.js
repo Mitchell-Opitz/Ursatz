@@ -305,6 +305,11 @@ function pieceHarmonyControl(owner, onChange) {
     owner.harmony = PiecesModel.emptyHarmony();
   }
   const harmony = owner.harmony;
+  if (harmony.kind === "item") {
+    /* a harmony applied from the Harmony Lab (R-610): shown, not edited here */
+    box.appendChild(element("div", "piece-list-status", "Harmony: from the Harmony Lab (applied there; change it there)."));
+    return box;
+  }
   const row = element("div", "upload-controls");
   const kinds = [
     { value: "none", label: "The Composer writes it" },
