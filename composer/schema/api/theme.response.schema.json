@@ -184,6 +184,73 @@
       "$ref": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/preferences.schema.json",
       "description": "The full settings document, present when the request had the member."
     },
+    "transform": {
+      "description": "Present when the request had a transform (API 4.14, R-809): its id (null for an inline one), the motives it was applied to with the steps as applied, and what it set.",
+      "type": "object",
+      "required": [
+        "id",
+        "motives",
+        "material",
+        "tempo",
+        "register",
+        "accompaniment"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "motives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "chain",
+              "derivation"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "chain": {
+                "type": "object",
+                "required": [
+                  "steps"
+                ]
+              },
+              "derivation": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "material": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tempo": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "register": {
+          "type": "integer"
+        },
+        "accompaniment": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    },
     "construction": {
       "type": "object",
       "description": "The construction as the request gave it.",

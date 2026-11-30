@@ -450,6 +450,75 @@
         "null"
       ],
       "description": "The name of a preset (R-754): settings of her listening, built in, which `preferences` apply over (the vocabulary's presets). Its accompaniment pattern is the theme's when the request gives none."
+    },
+    "transform": {
+      "description": "A transformation preset (API 4.14, R-809): the id of a K14 entry of kind preset and subtype transformation, its content, or null. The request is rewritten by it before it is read.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "operations": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "required": [
+                  "op"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "op": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "mode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tempo": {
+              "type": "integer",
+              "minimum": 20,
+              "maximum": 400
+            },
+            "register": {
+              "type": "integer",
+              "minimum": -2,
+              "maximum": 2
+            },
+            "preferences": {
+              "type": "object"
+            },
+            "accompaniment": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "voicing": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "description": "A transformation preset's content (K14, R-809)."
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "$defs": {

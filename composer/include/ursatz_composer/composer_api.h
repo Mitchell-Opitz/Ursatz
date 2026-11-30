@@ -60,7 +60,7 @@
  * (a theme names the seed it composed at); accompaniment pattern steps by chord role.
  * 4.13 (P71, R-795 to R-797): a game loop section's `connect` (a connecting phrase: its move and smoothness) and its row's `connect`; the vocabulary's
  * `connect_moves`, `connect_smoothness` and each tonal relation's `moves`.
- * 4.14 (P72, R-808): composer_api_combine, a join of 2 to 4 motives' segments.
+ * 4.14 (P72, R-808): composer_api_combine, a join of 2 to 4 motives' segments; the theme request's transform and the validate kind preset (R-809).
  */
 
 #define COMPOSER_API_VERSION_MAJOR 4
