@@ -6,6 +6,7 @@
 #include <common/json.h>
 
 #include "composition/restore.h"
+#include "composition/forms.h"
 #include "coordinator/dispatch.h"
 #include "settings/settings_resolve.h"
 
@@ -73,13 +74,24 @@ WORKSHOP_HANDLER(workshop_c_item_create) {
     const char *name = workshop_param_string(call->params, "name", &bad);
     const char *project_id = workshop_param_string(call->params, "project_id", &bad);
     const char *note = workshop_param_string(call->params, "note", &bad);
+    const char *form = workshop_param_string(call->params, "form", &bad);
     const cJSON *params_body = cJSON_GetObjectItemCaseSensitive(call->params, "body");
     if (bad || !type || !name || !project_id || !cJSON_IsObject(params_body)) {
-        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params", "type, name, project_id and an object body are required; note is a string");
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params", "type, name, project_id and an object body are required; note and form are strings");
+    }
+    if (form && form[0] != '\0' && strcmp(type, "piece") != 0) {
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/form", "only a piece is made from a form");
     }
     cJSON *version_body = cJSON_Duplicate(params_body, true);
     if (!version_body) {
         return workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    if (form && form[0] != '\0') {
+        char form_message[160];
+        if (!workshop_form_apply(form, version_body, form_message, sizeof form_message)) {
+            cJSON_Delete(version_body);
+            return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/params/form", "%s", form_message);
+        }
     }
     char analysis_error[WORKSHOP_MOTIF_ANALYSIS_ERROR_SIZE];
     char refusal[512] = "";

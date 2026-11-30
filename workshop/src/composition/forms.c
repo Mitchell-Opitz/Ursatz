@@ -187,3 +187,80 @@ bool workshop_form_content_from_request(const cJSON *request, cJSON **content, c
     *content = made;
     return true;
 }
+
+bool workshop_form_apply(const char *id, cJSON *body, char *message, size_t message_size) {
+    const KnowledgeSnapshot *snapshot = workshop_knowledge_snapshot();
+    const cJSON *entry = snapshot ? knowledge_snapshot_entry_json(snapshot, id) : NULL;
+    const cJSON *content = cJSON_GetObjectItemCaseSensitive(entry, "content");
+    if (!cJSON_IsObject(entry) || strcmp(word_of(entry, "kind"), "form") != 0 || strcmp(word_of(entry, "subtype"), "loop") != 0 ||
+        !cJSON_IsArray(cJSON_GetObjectItemCaseSensitive(content, "sections"))) {
+        snprintf(message, message_size, "'%.80s' is not a form of hers", id);
+        return false;
+    }
+    cJSON *request = cJSON_GetObjectItemCaseSensitive(body, "request");
+    if (!cJSON_IsObject(request)) {
+        cJSON_DeleteItemFromObjectCaseSensitive(body, "request");
+        request = cJSON_AddObjectToObject(body, "request");
+    }
+    cJSON *sections = cJSON_Duplicate(cJSON_GetObjectItemCaseSensitive(content, "sections"), true);
+    cJSON *section = NULL;
+    bool ok = request && sections;
+    cJSON *to_fill = ok ? sections : NULL;
+    cJSON_ArrayForEach(section, to_fill) {
+        cJSON *fill = cJSON_CreateObject();
+        ok = fill && cJSON_AddStringToObject(fill, "kind", "empty") && cJSON_AddItemToObject(section, "fill", fill);
+        if (!ok) {
+            cJSON_Delete(fill);
+        }
+    }
+    cJSON_DeleteItemFromObjectCaseSensitive(request, "form");
+    cJSON_DeleteItemFromObjectCaseSensitive(request, "schema_version");
+    cJSON_DeleteItemFromObjectCaseSensitive(request, "meter");
+    cJSON_DeleteItemFromObjectCaseSensitive(request, "sections");
+    cJSON_DeleteItemFromObjectCaseSensitive(body, "form_entry");
+    ok = ok && cJSON_AddNumberToObject(request, "schema_version", 1) && cJSON_AddStringToObject(request, "meter", word_of(content, "meter")) &&
+         cJSON_AddItemToObject(request, "sections", sections) && cJSON_AddStringToObject(body, "form_entry", id);
+    if (!ok) {
+        if (sections && !cJSON_GetObjectItemCaseSensitive(request, "sections")) {
+            cJSON_Delete(sections);
+        }
+        snprintf(message, message_size, "out of memory");
+    }
+    return ok;
+}
+
+cJSON *workshop_form_list(void) {
+    const KnowledgeSnapshot *snapshot = workshop_knowledge_snapshot();
+    cJSON *list = cJSON_CreateArray();
+    for (size_t i = 0; list && snapshot && i < knowledge_snapshot_entry_count(snapshot); i++) {
+        const KnowledgeEntry *entry = knowledge_snapshot_entry_at(snapshot, i);
+        if (!entry || strcmp(entry->kind, "form") != 0) {
+            continue;
+        }
+        const cJSON *json = knowledge_snapshot_entry_json(snapshot, entry->id);
+        const cJSON *content = cJSON_GetObjectItemCaseSensitive(json, "content");
+        cJSON *item = cJSON_CreateObject();
+        cJSON *rows = item ? cJSON_AddArrayToObject(item, "sections") : NULL;
+        bool ok = rows && cJSON_AddStringToObject(item, "id", entry->id) && cJSON_AddStringToObject(item, "name", entry->name) &&
+                  cJSON_AddStringToObject(item, "meter", word_of(content, "meter"));
+        const cJSON *section;
+        const cJSON *source = ok ? cJSON_GetObjectItemCaseSensitive(content, "sections") : NULL;
+        cJSON_ArrayForEach(section, source) {
+            const cJSON *bars = cJSON_GetObjectItemCaseSensitive(section, "bars");
+            const cJSON *letter = cJSON_GetObjectItemCaseSensitive(section, "letter");
+            cJSON *row = cJSON_CreateObject();
+            ok = row && cJSON_AddStringToObject(row, "id", word_of(section, "id")) && cJSON_AddStringToObject(row, "role", word_of(section, "role")) &&
+                 cJSON_AddItemToObject(row, "letter", letter ? cJSON_Duplicate(letter, true) : cJSON_CreateNull()) &&
+                 cJSON_AddItemToObject(row, "bars", bars ? cJSON_Duplicate(bars, true) : cJSON_CreateNull()) && cJSON_AddItemToArray(rows, row);
+            if (!ok) {
+                cJSON_Delete(row);
+            }
+        }
+        if (!ok || !cJSON_AddItemToArray(list, item)) {
+            cJSON_Delete(item);
+            cJSON_Delete(list);
+            return NULL;
+        }
+    }
+    return list;
+}

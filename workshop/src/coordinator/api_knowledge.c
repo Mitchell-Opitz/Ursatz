@@ -8,6 +8,7 @@
 #include <ursatz_analyzer/analyzer_api.h>
 
 #include "base/knowledge.h"
+#include "composition/forms.h"
 #include "coordinator/dispatch.h"
 #include "items/library_pieces.h"
 
@@ -291,6 +292,20 @@ WORKSHOP_HANDLER(workshop_q_knowledge_patterns) {
     }
     cJSON *object = ok ? workshop_reply_object(reply) : NULL;
     if (object == NULL || !cJSON_AddItemToObject(object, "patterns", list)) {
+        if (object == NULL) {
+            cJSON_Delete(list);
+        }
+        return workshop_call_fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    return URSATZ_OK;
+}
+
+/* knowledge.forms: her forms (kind form), in id order, as {"forms": [{id, name, meter, sections: [{id, role, letter, bars}]}]} (R-804). */
+WORKSHOP_HANDLER(workshop_q_knowledge_forms) {
+    (void)call;
+    cJSON *list = workshop_form_list();
+    cJSON *object = list ? workshop_reply_object(reply) : NULL;
+    if (object == NULL || !cJSON_AddItemToObject(object, "forms", list)) {
         if (object == NULL) {
             cJSON_Delete(list);
         }

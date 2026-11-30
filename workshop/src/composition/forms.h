@@ -26,4 +26,14 @@ bool workshop_form_entry_check(const cJSON *entry, char *path, size_t path_size,
  */
 bool workshop_form_content_from_request(const cJSON *request, cJSON **content, char *path, size_t path_size, char *message, size_t message_size);
 
+/*
+ * Makes a piece body out of her form (R-804): the request of `body` (made when it has none) gets the form's `meter` and its sections, each with the fill
+ * {"kind": "empty"}, `schema_version` 1 and no `form`; the body's `form_entry` names the form, which the version's lineage then records as `form`. The id must be a
+ * form entry of the snapshot (kind form, subtype loop). False with the reason in message otherwise.
+ */
+bool workshop_form_apply(const char *id, cJSON *body, char *message, size_t message_size);
+
+/* The forms of the snapshot in id order: [{id, name, meter, sections: [{id, role, letter, bars}]}], bars null for a section given in beats. NULL when out of memory. */
+cJSON *workshop_form_list(void);
+
 #endif

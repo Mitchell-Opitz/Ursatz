@@ -43,6 +43,7 @@ static const QueryEntry kQueries[] = {
     {"knowledge.check", workshop_q_knowledge_check},
     {"knowledge.extract", workshop_q_knowledge_extract},
     {"knowledge.patterns", workshop_q_knowledge_patterns},
+    {"knowledge.forms", workshop_q_knowledge_forms},
     {"style.list", workshop_q_style_list},
     {"style.get", workshop_q_style_get},
     {"links.list", workshop_q_links_list},
