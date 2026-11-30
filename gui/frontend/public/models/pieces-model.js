@@ -1294,6 +1294,8 @@ function versionView(version, meter, options) {
       skeleton: section.figure && Array.isArray(section.figure.skeleton) ? section.figure.skeleton.join(" ") : "",
       /* The part of a larger form a section is (P51, R-510): the Composer's sentence; "" for a row that has none. */
       function: (section.function && section.function.text) || "",
+      /* The blueprint a section was composed from (R-799, R-800), as realized; null for a row that has none. */
+      blueprint: section.blueprint && typeof section.blueprint === "object" && Array.isArray(section.blueprint.bars) ? section.blueprint : null,
     };
   });
   const seam = v.seam && typeof v.seam === "object" ? v.seam : null;
@@ -1323,6 +1325,95 @@ function versionView(version, meter, options) {
       ? Object.keys(distance).filter((label) => Number.isFinite(distance[label])).map((label) => ({ label, value: distance[label].toFixed(4) }))
       : [],
   };
+}
+
+/* --- a section's blueprint as a table (R-806) ---------------------------------------------------------------------- */
+
+const BLUEPRINT_CELLS = ["chords", "rhythm", "job", "anchors", "events"];
+
+/* The pairs of a bar's anchors or events as text: "<at> <pitch>" or "<at> <type>", joined by commas. */
+function pairsText(list, second) {
+  return (Array.isArray(list) ? list : [])
+    .filter((entry) => entry && typeof entry === "object")
+    .map((entry) => `${text(String(entry.at))} ${text(String(entry[second]))}`)
+    .join(", ");
+}
+
+/* The pairs of a text back into [{at, <second>}]: each pair is an onset and a word; a pair with no second word keeps it empty, and the Composer refuses it. */
+function pairsFrom(value, second) {
+  return String(value || "")
+    .split(/[,;]/)
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+    .map((part) => {
+      const words = part.split(/\s+/);
+      return { at: words[0], [second]: words.slice(1).join(" ") };
+    });
+}
+
+/*
+ * One row for each bar of a composed section row's blueprint: {bar, chords, rhythm, job, anchors, events, rest}. A cell is the text of its member ("" when the bar has none, so it is
+ * open); `rest` holds every member of the bar the table does not edit, which blueprintFromRows writes back as it was.
+ */
+function blueprintRows(row) {
+  const bars = row && row.blueprint && Array.isArray(row.blueprint.bars) ? row.blueprint.bars : [];
+  return bars.map((bar, at) => {
+    const source = bar && typeof bar === "object" ? bar : {};
+    const rest = {};
+    for (const name of Object.keys(source)) {
+      if (!BLUEPRINT_CELLS.includes(name)) {
+        rest[name] = source[name];
+      }
+    }
+    return {
+      bar: at + 1,
+      chords: typeof source.chords === "string" ? source.chords : "",
+      rhythm: typeof source.rhythm === "string" ? source.rhythm : "",
+      job: typeof source.job === "string" ? source.job : "",
+      anchors: pairsText(source.anchors, "pitch"),
+      events: pairsText(source.events, "type"),
+      rest,
+    };
+  });
+}
+
+/* The blueprint of the rows as the request holds it: {bars: [...]} with every empty cell left out, so the bar is open there. */
+function blueprintFromRows(rows) {
+  const bars = (Array.isArray(rows) ? rows : []).map((row) => {
+    const bar = { ...(row && row.rest && typeof row.rest === "object" ? JSON.parse(JSON.stringify(row.rest)) : {}) };
+    for (const name of ["chords", "rhythm", "job"]) {
+      if (text(row && row[name]) !== "") {
+        bar[name] = text(row[name]);
+      }
+    }
+    const anchors = pairsFrom(row && row.anchors, "pitch");
+    if (anchors.length > 0) {
+      bar.anchors = anchors;
+    }
+    const events = pairsFrom(row && row.events, "type");
+    if (events.length > 0) {
+      bar.events = events;
+    }
+    return bar;
+  });
+  return { bars };
+}
+
+/* The command that keeps a blueprint as a section's own: section.set with `blueprint`, over the version the page read (base). */
+function keepBlueprintCommand(item, base, sectionId, blueprint) {
+  const request = commandRequest("section.set", { target: item, params: { id: sectionId, blueprint } });
+  if (Number.isInteger(base) && base > 0) {
+    const command = JSON.parse(request.body);
+    command.base_version = base;
+    request.body = JSON.stringify(command);
+  }
+  return request;
+}
+
+/* The row and member a refusal at /params/blueprint/bars/<n>/<member> names, as {bar (from 1), member}; null for any other path. */
+function blueprintCellOfPath(path) {
+  const found = /^\/params\/blueprint\/bars\/(\d+)(?:\/(chords|rhythm|job|anchors|events))?/.exec(typeof path === "string" ? path : "");
+  return found ? { bar: Number(found[1]) + 1, member: found[2] || "" } : null;
 }
 
 /* A time "n/d" as a number of whole notes, or null. */
@@ -1498,6 +1589,10 @@ const api = {
   newSection,
   addSection,
   connectAfter,
+  blueprintRows,
+  blueprintFromRows,
+  keepBlueprintCommand,
+  blueprintCellOfPath,
   sectionIndexOfPath,
   accentsOf,
   insertIndex,

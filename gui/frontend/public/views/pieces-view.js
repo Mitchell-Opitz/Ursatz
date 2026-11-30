@@ -406,8 +406,61 @@ function pieceTable(headers, rows) {
   return table;
 }
 
+/*
+ * The blueprint a composed section was written from (R-799, R-800) as a table, a row for each bar and a text cell for each member (chords, rhythm, job, anchors as
+ * "<at> <pitch>" pairs, events as "<at> <type>" pairs). An empty cell leaves the bar open there. "Keep this blueprint" sends it as the section's own (section.set) and the page
+ * reloads the new version; a refusal at /params/blueprint/bars/<n>/<member> marks that cell. context: {id, version, statusEl, saved(answer)}.
+ */
+function pieceBlueprintTable(row, context) {
+  const box = element("div", "piece-blueprint");
+  box.appendChild(element("h3", "section-title", `Blueprint of section ${row.letter || row.id}`));
+  const rows = PiecesModel.blueprintRows(row);
+  const table = element("table", "piece-table");
+  const head = element("tr");
+  for (const label of ["Bar", "Chords", "Rhythm", "Job", "Anchors", "Events"]) {
+    head.appendChild(element("th", "", label));
+  }
+  table.appendChild(head);
+  const cells = new Map();
+  rows.forEach((entry) => {
+    const tr = element("tr");
+    tr.appendChild(element("td", "", String(entry.bar)));
+    for (const name of ["chords", "rhythm", "job", "anchors", "events"]) {
+      const td = element("td");
+      const input = themeInput(name, entry[name]);
+      input.addEventListener("input", () => {
+        entry[name] = input.value;
+      });
+      cells.set(`${entry.bar}:${name}`, input);
+      td.appendChild(input);
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  });
+  const keep = themeButton("Keep this blueprint", async () => {
+    for (const input of cells.values()) {
+      input.classList.remove("field-invalid");
+    }
+    const answer = await sendMaterialsRequest(PiecesModel.keepBlueprintCommand(context.id, context.version, row.id, PiecesModel.blueprintFromRows(rows)));
+    if (answer.ok) {
+      context.statusEl.classList.remove("error");
+      context.saved(answer);
+      return;
+    }
+    context.statusEl.classList.add("error");
+    context.statusEl.textContent = MaterialsModel.errorText(answer.data, "Could not keep the blueprint");
+    const at = PiecesModel.blueprintCellOfPath(answer.data && answer.data.path);
+    const marked = at ? cells.get(`${at.bar}:${at.member}`) : null;
+    if (marked) {
+      marked.classList.add("field-invalid");
+    }
+  });
+  box.append(table, keep);
+  return box;
+}
+
 /* One version of a piece result: its section rows, seam rules, score, Analyzer check and style distance. */
-function pieceVersionTables(view, heading, check, sized, performed, modulating) {
+function pieceVersionTables(view, heading, check, sized, performed, modulating, blueprints) {
   const box = element("div", "piece-version");
   box.appendChild(element("h3", "section-title", heading));
   /* The Construction column is there only when a section has one (P47). */
@@ -481,6 +534,11 @@ function pieceVersionTables(view, heading, check, sized, performed, modulating) 
           view.rows.map((row) => [row.id, row.partLabel, row.letter, row.start, row.length, row.cadence, row.heard, row.fill, ...(withFunction ? [row.function] : []), row.source, ...extra(row)]),
         ),
   );
+  for (const row of blueprints ? view.rows : []) {
+    if (row.blueprint) {
+      box.appendChild(pieceBlueprintTable(row, blueprints));
+    }
+  }
   box.appendChild(
     themeFacts([
       ["Score", view.score ? view.score.label : ""],
@@ -628,11 +686,12 @@ export function buildPieceResult(ctx) {
       ["Brief", view.pieces],
     ]),
   );
-  for (const version of view.versions) {
+  const editable = ctx.statusEl && ctx.saved && !PiecesModel.isSized(PiecesModel.formOf(state.form)) ? { id: ctx.id, version: ctx.version, statusEl: ctx.statusEl, saved: ctx.saved } : null;
+  view.versions.forEach((version, at) => {
     section.appendChild(
-      pieceVersionTables(version.view, version.label, ctx.piece.check === true, PiecesModel.isSized(PiecesModel.formOf(state.form)), PiecesModel.isPerformed(PiecesModel.formOf(state.form)), PiecesModel.isModulating(PiecesModel.formOf(state.form))),
+      pieceVersionTables(version.view, version.label, ctx.piece.check === true, PiecesModel.isSized(PiecesModel.formOf(state.form)), PiecesModel.isPerformed(PiecesModel.formOf(state.form)), PiecesModel.isModulating(PiecesModel.formOf(state.form)), at === 0 ? editable : null),
     );
-  }
+  });
   const downloads = element("div", "upload-controls");
   for (const version of view.versions) {
     for (const [label, name] of [
