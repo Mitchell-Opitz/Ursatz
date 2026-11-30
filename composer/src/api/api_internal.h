@@ -189,6 +189,14 @@ typedef struct {
 UrsatzStatus api_read_transform(const cJSON *request, const KnowledgeSnapshot *knowledge, cJSON **content_out, ApiTransform *out,
                                 UrsatzError *error);
 
+/*
+ * Rewrites a theme request in place by its "transform", before the request is read (R-809): material set to the preset's mode (a "mode"
+ * member goes), tempo set, the preset's preferences over the request's member by member, the melody's range moved by the register (12
+ * semitones an octave, refused at /transform/register outside MIDI 36 to 108), the accompaniment set (blueprint.accompaniment when the
+ * request has a blueprint). Every other member stays. *out is what api_read_transform read; it is not given for a request with no transform.
+ */
+UrsatzStatus api_theme_transform(cJSON *request, const KnowledgeSnapshot *knowledge, ApiTransform *out, UrsatzError *error);
+
 /* The motive and its analysis as the motive entry's document, parsed. NULL on failure; caller deletes. */
 cJSON *api_motive_document(const Motive *motive);
 /* The GROW_FUNCTION_* bits a form's "functions" list names. */

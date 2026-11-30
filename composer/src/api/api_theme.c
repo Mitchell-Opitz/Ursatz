@@ -54,6 +54,7 @@ typedef struct {
     const char *idea_motive_id[GROW_IDEA_COUNT];
     size_t idea_motive_index[GROW_IDEA_COUNT];
     const cJSON *accompaniment_motive; /* the "motive" member of an accompaniment of pattern "motive" */
+    ApiTransform transform;            /* the request's transformation preset (R-809), as api_theme_transform read it */
 } ThemeRequest;
 
 
@@ -276,9 +277,68 @@ static UrsatzStatus refuse_idea_beside_part(const GrowMaterial *material, const 
     return URSATZ_OK;
 }
 
+/*
+ * The transformation preset applied to one motive the request gave (R-809): its operations through the registry's chain at the run's seed,
+ * then its register in whole octaves. The steps as applied go into the echo's "motives". A refusal is at /transform/operations.
+ */
+static UrsatzStatus transform_motive(const ApiTransform *transform, unsigned long seed, const char *id, Motive *motive, cJSON *echo_motives,
+                                       UrsatzError *error) {
+    if (!transform->given) {
+        return URSATZ_OK;
+    }
+    cJSON *entry = cJSON_CreateObject();
+    cJSON *chain = NULL;
+    const char *derivation = "";
+    cJSON *record_json = NULL;
+    if (!entry) {
+        return api_fail_alloc(error);
+    }
+    if (transform->has_chain) {
+        Motive moved;
+        VariantRecord record;
+        VariantResult result = variant_apply_chain(motive, &transform->chain, seed, &moved, &record);
+        if (result != VARIANT_OK) {
+            cJSON_Delete(entry);
+            return api_fail(error, URSATZ_ERR_REQUEST, "/transform/operations", "%s refuses motive '%s': %s",
+                            transform->id[0] ? transform->id : "the transform", id, variant_result_name(result));
+        }
+        *motive = moved;
+        char *text = variant_record_to_json(&record);
+        record_json = text ? cJSON_Parse(text) : NULL;
+        free(text);
+        chain = record_json ? cJSON_DetachItemFromObjectCaseSensitive(record_json, "chain") : NULL;
+        const cJSON *words = record_json ? cJSON_GetObjectItemCaseSensitive(record_json, "derivation") : NULL;
+        derivation = cJSON_IsString(words) ? words->valuestring : "";
+    }
+    if (transform->register_octaves != 0) {
+        for (size_t i = 0; i < motive->note_count; i++) {
+            if (motive->notes[i].pitch != MOTIVE_SKETCH_PITCH_UNKNOWN) {
+                motive->notes[i].pitch += 12 * transform->register_octaves;
+            }
+        }
+    }
+    if (!chain) {
+        chain = cJSON_CreateObject();
+        if (chain) {
+            cJSON_AddItemToObject(chain, "steps", cJSON_CreateArray());
+        }
+    }
+    bool ok = chain && cJSON_AddStringToObject(entry, "id", id) && cJSON_AddItemToObject(entry, "chain", chain) &&
+              cJSON_AddStringToObject(entry, "derivation", derivation);
+    if (ok) {
+        chain = NULL;
+        ok = cJSON_AddItemToArray(echo_motives, entry);
+        entry = ok ? NULL : entry;
+    }
+    cJSON_Delete(chain);
+    cJSON_Delete(entry);
+    cJSON_Delete(record_json);
+    return ok ? URSATZ_OK : api_fail_alloc(error);
+}
+
 /* Fills the motives of the material once the key and the meter are known (the style has given the mode). */
 static UrsatzStatus load_material(GrowMaterial *material, const ThemeRequest *theme, const cJSON *request,
-                                    const GrowSetup *setup, UrsatzError *error) {
+                                    const GrowSetup *setup, cJSON *echo_motives, UrsatzError *error) {
     char what[96];
     char path[48];
     UrsatzStatus status;
@@ -296,6 +356,10 @@ static UrsatzStatus load_material(GrowMaterial *material, const ThemeRequest *th
         if (target->accompaniment) {
             return api_fail(error, URSATZ_ERR_REQUEST, path, "%s is of the accompaniment role; a slot takes a melodic motive",
                             what);
+        }
+        status = transform_motive(&theme->transform, setup->seed, theme->slot_motive_id[s], target, echo_motives, error);
+        if (status != URSATZ_OK) {
+            return status;
         }
         material->has_slot[s] = s != GROW_SLOT_BASIC;
     }
@@ -317,6 +381,10 @@ static UrsatzStatus load_material(GrowMaterial *material, const ThemeRequest *th
         if (material->idea_motives[idea].accompaniment) {
             return api_fail(error, URSATZ_ERR_REQUEST, path, "%s is of the accompaniment role; an idea takes a melodic motive",
                             what);
+        }
+        status = transform_motive(&theme->transform, setup->seed, theme->idea_motive_id[idea], &material->idea_motives[idea], echo_motives, error);
+        if (status != URSATZ_OK) {
+            return status;
         }
         material->has_idea[idea] = true;
     }
@@ -586,6 +654,7 @@ typedef struct {
     bool ran;
     bool implicit_blueprint;  /* the request named no development and is written as a blueprint (R-756): a theme that cannot be, is balanced */
     GrowBlueprint *blueprint; /* the request's blueprint, NULL for none */
+    cJSON *transform_echo;    /* the response's "transform" (R-809), NULL for a request without one */
 } ThemeState;
 
 /*
@@ -688,6 +757,28 @@ static UrsatzStatus read_blueprint(ThemeState *state, const cJSON *blueprint, Ur
                                       basic && !cJSON_IsNull(basic), error);
 }
 
+/* The response's "transform": the preset's id, the motives it was applied to (filled as they are read), and what it set. */
+static cJSON *make_transform_echo(const ApiTransform *transform, const cJSON *request) {
+    cJSON *echo = cJSON_CreateObject();
+    const cJSON *blueprint = cJSON_GetObjectItemCaseSensitive(request, "blueprint");
+    const cJSON *holder = cJSON_IsObject(blueprint) ? blueprint : request;
+    const cJSON *accompaniment = transform->has_accompaniment ? cJSON_GetObjectItemCaseSensitive(holder, "accompaniment") : NULL;
+    bool ok = echo && (transform->id[0] ? cJSON_AddStringToObject(echo, "id", transform->id) != NULL : cJSON_AddNullToObject(echo, "id") != NULL) &&
+              cJSON_AddArrayToObject(echo, "motives") &&
+              (transform->has_mode ? cJSON_AddStringToObject(echo, "material", transform->mode) != NULL
+                                   : cJSON_AddNullToObject(echo, "material") != NULL) &&
+              (transform->has_tempo ? cJSON_AddNumberToObject(echo, "tempo", (double)transform->tempo) != NULL
+                                    : cJSON_AddNullToObject(echo, "tempo") != NULL) &&
+              cJSON_AddNumberToObject(echo, "register", transform->register_octaves) &&
+              (accompaniment ? cJSON_AddItemToObject(echo, "accompaniment", cJSON_Duplicate(accompaniment, true))
+                             : cJSON_AddNullToObject(echo, "accompaniment") != NULL);
+    if (!ok) {
+        cJSON_Delete(echo);
+        return NULL;
+    }
+    return echo;
+}
+
 static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOutputOptions *outputs, UrsatzError *error) {
     const cJSON *request = state->request;
     const char *schema;
@@ -702,9 +793,16 @@ static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOu
         return api_fail(error, URSATZ_ERR_REQUEST, "/schema_version",
                         "the request must have \"schema_version\": 2 (see docs/theme-request.md)");
     }
+    UrsatzStatus status = api_theme_transform(state->request, state->setup.knowledge, &state->theme.transform, error);
+    if (status != URSATZ_OK) {
+        return status;
+    }
+    if (state->theme.transform.given && !(state->transform_echo = make_transform_echo(&state->theme.transform, request))) {
+        return api_fail_alloc(error);
+    }
     const cJSON *blueprint = cJSON_GetObjectItemCaseSensitive(request, "blueprint");
     blueprint = blueprint && !cJSON_IsNull(blueprint) ? blueprint : NULL;
-    UrsatzStatus status = blueprint ? refuse_beside_blueprint(request, error) : URSATZ_OK;
+    status = blueprint ? refuse_beside_blueprint(request, error) : URSATZ_OK;
     if (status == URSATZ_OK && !api_read_preset_name(request, &state->brief.preset, error)) {
         status = URSATZ_ERR_REQUEST;
     }
@@ -839,7 +937,8 @@ static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOu
     if (!state->material) {
         return api_fail_alloc(error);
     }
-    status = load_material(state->material, &state->theme, request, setup, error);
+    status = load_material(state->material, &state->theme, request, setup,
+                           state->transform_echo ? cJSON_GetObjectItemCaseSensitive(state->transform_echo, "motives") : NULL, error);
     if (status != URSATZ_OK) {
         return status;
     }
@@ -909,6 +1008,13 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
             !cJSON_AddItemToObject(document, "preferences", composer_preferences_write(&state.preferences))) {
             status = api_fail_alloc(&out->error);
         }
+        if (status == URSATZ_OK && state.transform_echo) {
+            if (cJSON_AddItemToObject(document, "transform", state.transform_echo)) {
+                state.transform_echo = NULL;
+            } else {
+                status = api_fail_alloc(&out->error);
+            }
+        }
         if (status == URSATZ_OK) {
             status = render_first(context->knowledge, &state.run.themes[0], &outputs, document, out);
         }
@@ -924,6 +1030,7 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
     free(state.material);
     free(state.blueprint);
     composer_style_destroy(state.style);
+    cJSON_Delete(state.transform_echo);
     cJSON_Delete(state.request);
     if (status != URSATZ_OK) {
         UrsatzError error = out->error;
@@ -961,6 +1068,7 @@ UrsatzStatus api_theme_validate(const KnowledgeSnapshot *knowledge, const Common
     free(state.material);
     free(state.blueprint);
     composer_style_destroy(state.style);
+    cJSON_Delete(state.transform_echo);
     cJSON_Delete(state.request);
     return status;
 }

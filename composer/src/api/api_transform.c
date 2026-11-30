@@ -151,3 +151,144 @@ UrsatzStatus api_read_transform(const cJSON *request, const KnowledgeSnapshot *k
     *content_out = cJSON_Duplicate(content, true);
     return *content_out ? URSATZ_OK : api_fail_alloc(error);
 }
+
+/* --- the rewrite ----------------------------------------------------------- */
+
+#define REGISTER_LOW_MIN 36
+#define REGISTER_HIGH_MAX 108
+
+static bool set_member(cJSON *object, const char *name, cJSON *value) {
+    cJSON_DeleteItemFromObjectCaseSensitive(object, name);
+    if (!value || !cJSON_AddItemToObject(object, name, value)) {
+        cJSON_Delete(value);
+        return false;
+    }
+    return true;
+}
+
+/* The object member of an object, made when it is not one. NULL on allocation failure. */
+static cJSON *object_member(cJSON *object, const char *name) {
+    cJSON *member = cJSON_GetObjectItemCaseSensitive(object, name);
+    if (cJSON_IsObject(member)) {
+        return member;
+    }
+    cJSON *made = cJSON_CreateObject();
+    return set_member(object, name, made) ? made : NULL;
+}
+
+/* The content's preferences over the request's, member by member: a group or key the content gives replaces the request's. */
+static bool merge_preferences(cJSON *request, const cJSON *content) {
+    cJSON *preferences = object_member(request, "preferences");
+    const cJSON *group = NULL;
+    if (!preferences) {
+        return false;
+    }
+    cJSON_ArrayForEach(group, content) {
+        if (!cJSON_IsObject(group)) {
+            if (!set_member(preferences, group->string, cJSON_Duplicate(group, true))) {
+                return false;
+            }
+            continue;
+        }
+        cJSON *target = object_member(preferences, group->string);
+        const cJSON *key = NULL;
+        if (!target) {
+            return false;
+        }
+        cJSON_ArrayForEach(key, group) {
+            if (!set_member(target, key->string, cJSON_Duplicate(key, true))) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/* A refusal of the preferences reader moved under /transform when the preset gave preferences. */
+static void under_transform(UrsatzError *error) {
+    size_t length = strlen(error->path);
+    if (strncmp(error->path, "/preferences", 12) == 0 && length + 10 < sizeof error->path) {
+        memmove(error->path + 10, error->path, length + 1);
+        memcpy(error->path, "/transform", 10);
+    }
+}
+
+static bool blueprint_has_inner_voices(const cJSON *request) {
+    const cJSON *blueprint = cJSON_GetObjectItemCaseSensitive(request, "blueprint");
+    const cJSON *bars = cJSON_IsObject(blueprint) ? cJSON_GetObjectItemCaseSensitive(blueprint, "bars") : NULL;
+    const cJSON *first = cJSON_IsArray(bars) ? cJSON_GetArrayItem(bars, 0) : NULL;
+    const cJSON *inner = first ? cJSON_GetObjectItemCaseSensitive(first, "inner") : NULL;
+    return inner && !cJSON_IsNull(inner);
+}
+
+UrsatzStatus api_theme_transform(cJSON *request, const KnowledgeSnapshot *knowledge, ApiTransform *out, UrsatzError *error) {
+    cJSON *content = NULL;
+    UrsatzStatus status = api_read_transform(request, knowledge, &content, out, error);
+    if (status != URSATZ_OK || !out->given) {
+        return status;
+    }
+    const cJSON *preferences = cJSON_GetObjectItemCaseSensitive(content, "preferences");
+    const cJSON *accompaniment = cJSON_GetObjectItemCaseSensitive(content, "accompaniment");
+    bool ok = true;
+    if (out->has_mode) {
+        cJSON_DeleteItemFromObjectCaseSensitive(request, "mode");
+        ok = set_member(request, "material", cJSON_CreateString(out->mode));
+    }
+    if (ok && out->has_tempo) {
+        ok = set_member(request, "tempo", cJSON_CreateNumber((double)out->tempo));
+    }
+    if (ok && preferences) {
+        ok = merge_preferences(request, preferences);
+    }
+    if (!ok) {
+        cJSON_Delete(content);
+        return api_fail_alloc(error);
+    }
+    if (preferences || out->register_octaves != 0) {
+        /* The rewritten request's preferences must read; the melody's range moves by the register. */
+        ComposerPreferences scratch;
+        bool present;
+        if (!api_read_preferences_with_preset(request, &scratch, &present, NULL, 0, error)) {
+            if (preferences) {
+                under_transform(error);
+            }
+            cJSON_Delete(content);
+            return URSATZ_ERR_REQUEST;
+        }
+        if (out->register_octaves != 0) {
+            int low = scratch.melody.range_low + 12 * out->register_octaves;
+            int high = scratch.melody.range_high + 12 * out->register_octaves;
+            if (low < REGISTER_LOW_MIN || high > REGISTER_HIGH_MAX) {
+                cJSON_Delete(content);
+                return api_fail(error, URSATZ_ERR_REQUEST, "/transform/register",
+                                "register %d moves the melody's range to %d-%d; the range lies within %d to %d", out->register_octaves, low,
+                                high, REGISTER_LOW_MIN, REGISTER_HIGH_MAX);
+            }
+            cJSON *prefs = object_member(request, "preferences");
+            cJSON *melody = prefs ? object_member(prefs, "melody") : NULL;
+            cJSON *range = cJSON_CreateObject();
+            ok = melody && range && cJSON_AddNumberToObject(range, "low", low) && cJSON_AddNumberToObject(range, "high", high) &&
+                 set_member(melody, "range", range);
+            if (!ok) {
+                cJSON_Delete(content);
+                return api_fail_alloc(error);
+            }
+        }
+    }
+    if (out->has_accompaniment) {
+        if (blueprint_has_inner_voices(request)) {
+            cJSON_Delete(content);
+            return api_fail(error, URSATZ_ERR_REQUEST, "/transform/accompaniment",
+                            "the accompaniment composes the inner voices: the blueprint gives them, so a preset cannot set an accompaniment");
+        }
+        cJSON *blueprint = cJSON_GetObjectItemCaseSensitive(request, "blueprint");
+        cJSON *holder = cJSON_IsObject(blueprint) ? blueprint : request;
+        ok = set_member(holder, "accompaniment", cJSON_Duplicate(accompaniment, true));
+        if (!ok) {
+            cJSON_Delete(content);
+            return api_fail_alloc(error);
+        }
+    }
+    cJSON_Delete(content);
+    return URSATZ_OK;
+}
