@@ -9,6 +9,7 @@
 #include <ursatz_composer/harmony_phrase.h>
 #include <plan/plan_json.h>
 
+#include "piece/connect_build.h"
 #include "api_construction.h"
 #include "api_internal.h"
 #include "api_vocabulary.h"
@@ -1037,8 +1038,9 @@ UrsatzStatus api_piece_read_request(PieceSpec *request, const KnowledgeSnapshot 
     }
     bool asks_for_regions = false;
     for (size_t i = 0; i < piece->section_count; i++) {
-        asks_for_regions = asks_for_regions || (piece->sections[i].description.key_end.kind != SECTION_REGION_NONE &&
-                                                piece->sections[i].description.key_end.kind != SECTION_REGION_HOME);
+        asks_for_regions = asks_for_regions || piece->sections[i].description.has_connect ||
+                           (piece->sections[i].description.key_end.kind != SECTION_REGION_NONE &&
+                            piece->sections[i].description.key_end.kind != SECTION_REGION_HOME);
     }
     if (asks_for_regions) {
         PieceRegion regions[PIECE_STRUCTURE_MAX_SECTIONS];
@@ -1048,6 +1050,16 @@ UrsatzStatus api_piece_read_request(PieceSpec *request, const KnowledgeSnapshot 
             char at[160];
             snprintf(at, sizeof(at), "%s/sections/%zu/region", base, refused);
             return api_fail(error, URSATZ_ERR_REQUEST, at, "%s", why);
+        }
+        /* A connecting phrase is planned here too (R-797): a refused move is a request error, not a stuck run. */
+        for (size_t i = 0; i < piece->section_count; i++) {
+            ConnectPlan plan;
+            if (piece->sections[i].description.has_connect &&
+                piece_connect_chords(piece, regions, i, knowledge, &plan, why, sizeof(why)) != PIECE_OK) {
+                char at[160];
+                snprintf(at, sizeof(at), "%s/sections/%zu/connect", base, i);
+                return api_fail(error, URSATZ_ERR_REQUEST, at, "%s", why);
+            }
         }
     }
     status = check_theme_fills(request, base, error);
