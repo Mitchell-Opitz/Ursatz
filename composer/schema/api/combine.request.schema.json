@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/combine.request.schema.json",
+  "title": "composer_api_combine request",
+  "description": "A join of 2 to 4 motives' segments, every part read in the request's meter and key.",
+  "type": "object",
+  "required": [
+    "meter",
+    "parts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "api_version": {
+      "type": "integer"
+    },
+    "meter": {
+      "type": "string"
+    },
+    "key": {
+      "type": "string"
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "input"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "type": "object",
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "format": {
+                "enum": [
+                  "auto",
+                  "notes",
+                  "degrees",
+                  "rhythm",
+                  "contour",
+                  "json",
+                  "musicxml"
+                ]
+              },
+              "form": {
+                "enum": [
+                  "full",
+                  "rhythm",
+                  "contour"
+                ]
+              }
+            }
+          },
+          "pickup": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "harmony": {
+            "type": "string"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8
+          },
+          "segment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8
+              },
+              {
+                "type": "object",
+                "required": [
+                  "first",
+                  "last"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "first": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "last": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            ]
+          },
+          "transpose": {
+            "type": "integer",
+            "minimum": -7,
+            "maximum": 7
+          }
+        }
+      }
+    },
+    "detail": {
+      "type": "boolean"
+    }
+  }
+}

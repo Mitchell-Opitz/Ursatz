@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/combine.response.schema.json",
+  "title": "composer_api_combine response",
+  "description": "The joined motive with its analysis, where each part starts, and how the join was made.",
+  "type": "object",
+  "required": [
+    "motive",
+    "parts",
+    "derivation"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "motive": {
+      "type": "object",
+      "required": [
+        "motive",
+        "analysis"
+      ],
+      "properties": {
+        "motive": {
+          "type": "object"
+        },
+        "analysis": {
+          "type": "object"
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "segment",
+          "first",
+          "last",
+          "transpose",
+          "start",
+          "notes"
+        ],
+        "properties": {
+          "segment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "first": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "transpose": {
+            "type": "integer"
+          },
+          "start": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "derivation": {
+      "type": "string"
+    }
+  }
+}
