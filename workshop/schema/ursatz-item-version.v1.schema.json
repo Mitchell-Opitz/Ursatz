@@ -73,6 +73,29 @@
             }
           ]
         },
+        "combined_with": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "the other motifs a combined motif was joined from (derived.sources after the first)",
+          "items": {
+            "type": "object",
+            "required": [
+              "item_id",
+              "version"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "item_id": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
         "restored_from": {
           "type": "integer",
           "minimum": 1

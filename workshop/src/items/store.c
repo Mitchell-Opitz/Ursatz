@@ -631,6 +631,28 @@ static cJSON *lineage_of(const char *type, const cJSON *body) {
         return NULL;
     }
     cJSON_AddItemToObject(lineage, "derived_from", from);
+    /* a motif joined from several motifs records the others (R-808): the sources after the first */
+    const cJSON *sources = cJSON_GetObjectItemCaseSensitive(derived, "sources");
+    if (cJSON_IsArray(sources) && cJSON_GetArraySize(sources) > 1) {
+        cJSON *others = cJSON_AddArrayToObject(lineage, "combined_with");
+        for (int i = 1; others && i < cJSON_GetArraySize(sources); i++) {
+            const cJSON *source_entry = cJSON_GetArrayItem(sources, i);
+            long long other_version = 0;
+            cJSON *other = cJSON_CreateObject();
+            if (!other || !common_json_long(source_entry, "version", &other_version) ||
+                !cJSON_AddStringToObject(other, "item_id", common_json_string(source_entry, "item_id")) ||
+                !cJSON_AddNumberToObject(other, "version", (double)other_version)) {
+                cJSON_Delete(other);
+                cJSON_Delete(lineage);
+                return NULL;
+            }
+            cJSON_AddItemToArray(others, other);
+        }
+        if (!others) {
+            cJSON_Delete(lineage);
+            return NULL;
+        }
+    }
     /* a piece made from her form records it (R-804) */
     const char *form = strcmp(type, "piece") == 0 ? common_json_string(body, "form_entry") : "";
     if (form[0] != '\0' && !cJSON_AddStringToObject(lineage, "form", form)) {
