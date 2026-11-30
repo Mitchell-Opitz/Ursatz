@@ -14,6 +14,7 @@
 #include "structure/form_record.h"
 #include "piece/piece_internal.h"
 #include "motive/motive_internal.h"
+#include "piece/connect_build.h"
 #include "structure/plan_util.h"
 #include "util/util.h"
 #include <model/pitch/pitch_arithmetic.h>
@@ -559,6 +560,47 @@ typedef struct {
 } KeyRun;
 
 /*
+ * Gives a connecting phrase its planned chords (R-797), the bars before its half in the key before it and the rest in its own region's key,
+ * and records the move and smoothness the plan used in the section.
+ */
+static PieceResult give_connect(Plan *plan, const PieceRequest *request, const PieceRegion *regions, size_t index, NodeId id) {
+    ConnectPlan connect;
+    char why[192];
+    PieceResult result = piece_connect_chords(request, regions, index, request->knowledge, &connect, why, sizeof(why));
+    if (result != PIECE_OK) {
+        return result;
+    }
+    ComposerChords tones;
+    const ComposerChords *chords = request->knowledge != NULL && composer_chords_init(&tones, request->knowledge, NULL, 0) ? &tones : NULL;
+    SectionHarmony halves[2];
+    memset(halves, 0, sizeof(halves));
+    for (size_t h = 0; h < 2; h++) {
+        halves[h].kind = SECTION_HARMONY_CHORDS;
+    }
+    size_t half_bars = connect.bars / 2;
+    for (size_t bar = 0; bar < connect.bars; bar++) {
+        SectionHarmony *half = &halves[bar < half_bars ? 0 : 1];
+        half->chords[half->chord_count].bar = (unsigned)bar + 1;
+        snprintf(half->chords[half->chord_count].text, sizeof(half->chords[0].text), "%s", connect.chords[bar]);
+        half->chord_count++;
+    }
+    result = piece_give_harmony_in(plan, chords, id, &halves[0], &request->meter, &regions[index - 1].key, NULL, 0);
+    if (result == PIECE_OK) {
+        result = piece_give_harmony_in(plan, chords, id, &halves[1], &request->meter, &regions[index].key, NULL, 0);
+    }
+    if (result == PIECE_OK) {
+        SectionDescription recorded = *plan_node_section(plan, id);
+        recorded.has_connect = true;
+        recorded.connect.has_move = true;
+        recorded.connect.move = (SectionMove)connect.move;
+        recorded.connect.has_smoothness = true;
+        recorded.connect.smoothness = (SectionSmoothness)connect.smoothness;
+        result = piece_result_of_plan(plan_node_set_section(plan, id, &recorded));
+    }
+    return result;
+}
+
+/*
  * The key lane, Given: one span over the sections and the material when every section is in the home key, as it always was; else a
  * span for each run of sections in one key, the seam in the first body section's key and the material in the home key (R-610). A
  * span reached by a relation is named by it and its anchor.
@@ -584,6 +626,21 @@ static PieceResult add_key_lane(Plan *plan, const FormSpec *form, NodeId form_id
             continue;
         }
         Rational length = beats_of(&request->meter, request->sections[i].description.beats);
+        if (count > 0 && request->sections[i].description.has_connect && !spelled_key_equals(&keys[count - 1], &regions[i].key)) {
+            /* A connecting phrase changes key at its half: its first half is in the key before it, its second in its own (R-797). */
+            Rational half, mid;
+            result = piece_result_of_plan(plan_result_of_rational(rational_div_int(length, 2, &half)));
+            result = result == PIECE_OK ? piece_result_of_plan(plan_result_of_rational(rational_add(runs[count - 1].span.length, half, &runs[count - 1].span.length))) : result;
+            result = result == PIECE_OK ? piece_result_of_plan(plan_result_of_rational(rational_add(at, half, &mid))) : result;
+            if (result == PIECE_OK) {
+                runs[count].span.start = mid;
+                runs[count].span.length = half;
+                runs[count].region = &regions[i];
+                keys[count++] = regions[i].key;
+                result = piece_result_of_plan(plan_result_of_rational(rational_add(at, length, &at)));
+            }
+            continue;
+        }
         if (count > 0 && spelled_key_equals(&keys[count - 1], &regions[i].key)) {
             result = piece_result_of_plan(plan_result_of_rational(rational_add(runs[count - 1].span.length, length, &runs[count - 1].span.length)));
         } else {
@@ -677,8 +734,9 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
     memset(section_ids, 0, sizeof(section_ids));
     bool regional = false;
     for (size_t i = 0; i < copy.section_count; i++) {
-        regional = regional || (copy.sections[i].description.key_end.kind != SECTION_REGION_NONE &&
-                                copy.sections[i].description.key_end.kind != SECTION_REGION_HOME);
+        regional = regional || copy.sections[i].description.has_connect ||
+                   (copy.sections[i].description.key_end.kind != SECTION_REGION_NONE &&
+                    copy.sections[i].description.key_end.kind != SECTION_REGION_HOME);
     }
     if (regional) {
         size_t refused;
@@ -802,6 +860,10 @@ PieceResult form_build_request_plan(const FormSpec *form, const PieceRequest *re
             ComposerChords tones;
             const ComposerChords *chords = request->knowledge != NULL && composer_chords_init(&tones, request->knowledge, NULL, 0) ? &tones : NULL;
             result = piece_give_harmony_in(plan, chords, id, &copy.sections[i].description.harmony, &request->meter, &regions[i].key, NULL, 0);
+        }
+        /* A connecting phrase's chords are its move's (R-796): the first half in the key before it, the second in its own. */
+        if (result == PIECE_OK && !from_loop && copy.sections[i].description.has_connect) {
+            result = give_connect(plan, &copy, regions, i, id);
         }
         if (result == PIECE_OK && !loop_plan && is_held(form, &copy, i, cells)) {
             SectionDescription held = *plan_node_section(plan, id);
