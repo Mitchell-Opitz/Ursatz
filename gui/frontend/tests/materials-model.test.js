@@ -335,7 +335,7 @@ check(isCommand(M.buildRestoreRequest("mot-1", 2), "item.restore", "mot-1") && p
 check(M.composerAvailable({ ok: true, data: { available: true } }) && !M.composerAvailable({ ok: true, data: { available: false } }) && !M.composerAvailable({ ok: false }), "the Composer counts as available only when the status says so");
 
 /* The motif tabs, the single Save and the Used by table (P18 B3). */
-check(same(M.MOTIF_TABS.map((t) => t.label), ["Motif", "Variants", "Used by", "Other"]), "four motif tabs in order");
+check(same(M.MOTIF_TABS.map((t) => t.label), ["Motif", "Variants", "Family", "Used by", "Other"]), "five motif tabs in order");
 check(M.readMotifTab() === "motif", "the motif tab falls back to Motif without storage");
 global.localStorage = { getItem: () => "other", setItem: () => {} };
 check(M.readMotifTab() === "other", "a remembered tab is read");
