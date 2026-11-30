@@ -267,6 +267,27 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
         snprintf(path, sizeof path, "%s/pickup", base);
         return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': the pickup is not a number of beats; write 0, 1 or 1/2", id);
     }
+    /* The accents are onsets within a bar, on the eighth grid (R-798). */
+    for (size_t k = 0; k < section->description.accent_count; k++) {
+        const Rational accent = section->description.accents[k];
+        char text[48];
+        if (accent.den == 1) {
+            snprintf(text, sizeof text, "%lld", accent.num);
+        } else {
+            snprintf(text, sizeof text, "%lld/%lld", accent.num, accent.den);
+        }
+        snprintf(path, sizeof path, "%s/accents", base);
+        if (meter->beat_unit <= 0 || meter->beats_per_bar <= 0 || 8 % meter->beat_unit != 0) {
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "accents: the meter has no eighth grid");
+        }
+        Rational on_grid;
+        if (rational_cmp(accent, (Rational){meter->beats_per_bar, 1}) >= 0) {
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "accents: %s is past the bar of %d/%d", text, meter->beats_per_bar, meter->beat_unit);
+        }
+        if (rational_mul_int(accent, 8 / meter->beat_unit, &on_grid) != RATIONAL_OK || on_grid.den != 1) {
+            return api_fail(error, URSATZ_ERR_REQUEST, path, "accents: %s is not on an eighth", text);
+        }
+    }
     snprintf(path, sizeof path, "%s/fill", base);
     UrsatzStatus filled = read_fill(request, index, cJSON_GetObjectItemCaseSensitive(item, "fill"), path, error);
     if (filled == URSATZ_OK && section->fill == PIECE_FILL_THEME && section->description.harmony.kind != SECTION_HARMONY_NONE) {

@@ -279,6 +279,22 @@ bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *comp
         return false;
     }
     out->beat = beat_length.value;
+    if (constraint.params.accompaniment.pattern == PLAN_ACCOMPANIMENT_HITS) {
+        /* The accompaniment of an accented section: its figure is a chord on each accent, written as an entry's figure is. */
+        NodeId section = plan_section_of(plan, out->owner);
+        const SectionDescription *accented = section != PLAN_NODE_NONE ? plan_node_section(plan, section) : NULL;
+        if (!accented || accented->accent_count == 0) {
+            return false;
+        }
+        memset(&out->hits_entry, 0, sizeof(out->hits_entry));
+        out->hits_entry.id = "accent-hits";
+        out->hits_entry.name = "accent hits";
+        if (!accent_hits_figure(&out->meter, accented->accents, accented->accent_count, &out->hits_entry.accompaniment)) {
+            return false;
+        }
+        out->entry = &out->hits_entry;
+        out->pattern = PLAN_ACCOMPANIMENT_ENTRY;
+    }
     if (plan_lane_find(plan, PLAN_LANE_METER, 0, out->span, meters, 2) != 1) {
         return false;
     }

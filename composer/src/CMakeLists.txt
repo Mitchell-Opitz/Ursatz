@@ -178,6 +178,7 @@ add_library(ursatz_composer_engine STATIC
     structure/depend.c
     piece/regenerate.c
     texture/accompaniment.c
+    texture/accent_hits.c
     texture/accompaniment_pattern.c
     texture/accompaniment_hear.c
     texture/voicing.c

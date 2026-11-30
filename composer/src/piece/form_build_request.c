@@ -504,6 +504,9 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
         description.has_function = true;
         description.function.function = transition ? SECTION_FUNCTION_TRANSITION : SECTION_FUNCTION_CODA;
     }
+    /* The accents the section asks for are in its plan section: the accompaniment, the bass and the marks read them there (R-798). */
+    description.accent_count = section->description.accent_count;
+    memcpy(description.accents, section->description.accents, sizeof(description.accents));
     snprintf(description.letter, sizeof(description.letter), "%s", section->description.letter);
     description.has_role = true;
     description.role = (SectionRole)(SECTION_ROLE_INTRO + (int)piece_section_part(section));
@@ -518,13 +521,22 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
         constraint.params.region = *key; /* the section's own region, else the home key */
         result = piece_add_constraint(plan, *out, &constraint);
     }
-    if (result == PIECE_OK && request->has_accompaniment) {
+    /* An accented section's accompaniment is a chord on each accent, in place of the request's accompaniment and voicing (R-798). */
+    const bool accented = section->description.accent_count > 0;
+    if (result == PIECE_OK && accented) {
+        memset(&constraint, 0, sizeof(constraint));
+        constraint.kind = PLAN_CONSTRAINT_ACCOMPANIMENT;
+        constraint.params.accompaniment.pattern = PLAN_ACCOMPANIMENT_HITS;
+        constraint.params.accompaniment.texture = -1;
+        result = piece_add_constraint(plan, *out, &constraint);
+    }
+    if (result == PIECE_OK && !accented && request->has_accompaniment) {
         memset(&constraint, 0, sizeof(constraint));
         constraint.kind = PLAN_CONSTRAINT_ACCOMPANIMENT;
         constraint.params.accompaniment = request->accompaniment;
         result = piece_add_constraint(plan, *out, &constraint);
     }
-    if (result == PIECE_OK && request->has_voicing) {
+    if (result == PIECE_OK && !accented && request->has_voicing) {
         memset(&constraint, 0, sizeof(constraint));
         constraint.kind = PLAN_CONSTRAINT_VOICING;
         constraint.params.voicing = request->voicing;
