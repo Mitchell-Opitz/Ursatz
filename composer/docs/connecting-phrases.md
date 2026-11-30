@@ -1,6 +1,6 @@
 # Connecting phrases
 
-A connecting phrase joins two keys (R-796, R-797). It is a 4 or 8 bar section whose first half reads in the key before it and whose second half reads in its own key. This page holds the planner that writes its chords; the request member that uses it is B3 of P71.
+A connecting phrase joins two keys (R-796, R-797). It is a 4 or 8 bar section whose first half reads in the key before it and whose second half reads in its own key. This page holds the planner that writes its chords; the request member that uses it is below.
 
 ## The planner
 
@@ -33,3 +33,16 @@ Voice motion is the least sum of semitone steps over the orders of Y's root, thi
 ## The reference
 
 `phases/P71-measure/connect_move.py` in Claude Master computes the same chords; `test_connect_move` pins its rows (C major and F# major both ways with every move and smoothness, and the cases of the reference README).
+
+## In a game loop
+
+A section of a [piece request](piece-request.md) with `connect` is a connecting phrase (API 4.13): an intro or body section of 4 or 8 bars, a transition by its function. `connect` is `{"move": "pivot" | "common-tone" | "chromatic" | "direct", "smoothness": "smooth" | "abrupt"}`, each member optional: the move is the first of the `reached_by` of the region's relation that plans (`connect_move_default`), else `pivot`, `chromatic`, `direct`; the smoothness is smooth. The section's `region` is the key it reaches; the key before it is the region of the section before. It takes no `harmony` (its chords are its move's) and no coda function.
+
+- The key lane changes at the section's half: the first half is in the key before, the second in the section's own key.
+- Its chords are the planner's, Given in each half's key (`piece_connect_chords`); the last chord is the dominant seventh of the key it reaches and the next section opens on I there.
+- A request the planner refuses is refused at `/request/sections/<i>/connect` with its message: `a connecting phrase needs a section before it`, `'t' connects C major to C major`, `C major and F# major share no chord`.
+- The key check of a game loop (`piece_check_keys_in` with `loop`) does not ask the keys to be closely related to home, and counts a change into the key the seam takes as a modulation: the way home is a connecting body section.
+- The plan's section records the move and smoothness used. The row has `connect` (`move`, `smoothness`, `from`, `to`, `chords`: `bar 1: I, bar 2: I, bar 3: IV, bar 4: V7`) and the function text `a connecting phrase from C major to F# major by a chromatic move, liquidating to the upbeat chord`. `ursatz show <plan> --view summary` adds `move C major->F# major chromatic smooth`.
+- The vocabulary lists `connect_moves`, `connect_smoothness` and each tonal relation's `moves`.
+
+Measured (`phases/P71-measure/make_cases.py --connect` in Claude Master, seeds 1 to 10): each of the nine cases (the tritone with the chromatic, abrupt chromatic, common-tone and abrupt direct moves, 8 bars, the dominant by pivot, the mediant by common tone, A minor to E flat minor in 3/4, and the knight shape with B in IV) composes at its own seed on 10 of 10.
