@@ -58,3 +58,8 @@ A connecting phrase is a [blueprint section](section-blueprints.md) whose bluepr
 The marks are placed on the melody spans when the section grows. A bar that restates the motif exactly (the presentation's second bar of a 4-bar sentence) keeps the motif's pitch, so there the anchor holds only where melody-fill writes the bar (the note at the half, in the 4-bar case). A transition liquidates its fragments (R-504), so the idea motives of the first and second fragment (the accents' rhythm of the half bar) are not attached: those bars' melodies are the liquidated motif's.
 
 The row's `blueprint` is the drawn one (the written chords, and the accents' rhythm in the bars after the presentation) and `blueprint_sources` says where each bar's rhythm came from; `connect` is kept. A blueprint fill on a connecting section is merged: a bar it gives keeps its rhythm, chords and anchors, and the planner fills the rest. To edit a drawn phrase, copy its row's `blueprint` back as the section's `fill`.
+
+## The sweep (gate 2, R-807)
+
+`test_connecting_phrase_sweep` composes the eight cases of `fixtures/piece/connect` and Michelle's tritone transition (`fixtures/piece/knight-transition.json`) on seeds 1 to 10 ([testing/connecting-phrases.md](testing/connecting-phrases.md)). In every piece that composes at its own seed each connecting phrase has its key spans split at its half, the planner's chords, V7 of the key it reaches as its last chord and I there as the next section's first. In the transition the melody, the bass and the top accompaniment voice strike 0, 3/2 and 3 of every bar of T, each note there accented in the layers and velocity 100 in the MIDI file. All nine compose at 10 of 10 seeds (the pins: 9 for each case, 10 for the transition).
+

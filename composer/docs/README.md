@@ -83,11 +83,12 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [scherzo.md](scherzo.md): the built-in scherzo and scherzo and trio forms after Schoenberg ch. XVI (P49): a ternary with a modulating middle, sequences of a pattern, a liquidation and an extended return, the planned keys, and what was measured.
 - [piece-structure.md](piece-structure.md): the game loop, a game track as data: intro, body, turnaround and ending.
 - [loop-seam.md](loop-seam.md): how the end of a loop leads back into its start.
-- [form-performance.md](form-performance.md): a section that leads into the next and its connective (P48); repeats and parts as they are added.
+- [form-performance.md](form-performance.md): a section that leads into the next, its connective (P48).
 - [regenerate.md](regenerate.md): locking and regenerating nodes of a plan.
 - [form-hear.md](form-hear.md): hearing the phrase form of a plan.
 - [testing/span-hearing.md](testing/span-hearing.md): the Composer baselines heard on harmonic spans, for P41.
-- [testing/theme-quality.md](testing/theme-quality.md): the theme quality sweep and measure of the formal function settings, for P67.
+- [testing/theme-quality.md](testing/theme-quality.md): the theme quality sweep and the formal function settings, P67.
+- [testing/connecting-phrases.md](testing/connecting-phrases.md): the connecting phrase sweep, P71.
 - [analyzer-check.md](analyzer-check.md): the Analyzer check of a composed section.
 - [explain.md](explain.md): why each candidate was chosen or rejected.
 
