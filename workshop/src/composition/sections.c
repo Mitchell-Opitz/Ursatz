@@ -113,6 +113,55 @@ static bool put_fill(cJSON *object, const char *kind) {
     return cJSON_AddItemToObject(object, "fill", fill);
 }
 
+/* The fill as a bare fill of `kind`, whatever it was. */
+static bool put_fill_kind(cJSON *object, const char *kind) {
+    cJSON *fill = cJSON_CreateObject();
+    if (!fill || !cJSON_AddStringToObject(fill, "kind", kind)) {
+        cJSON_Delete(fill);
+        return false;
+    }
+    if (cJSON_GetObjectItemCaseSensitive(object, "fill")) {
+        cJSON_ReplaceItemInObjectCaseSensitive(object, "fill", fill);
+        return true;
+    }
+    return cJSON_AddItemToObject(object, "fill", fill);
+}
+
+/* `motive` ({item_id, version}) makes the fill take the motif: its motive is the reference `{"$item": {item_id, version}}`; an empty or missing fill becomes a
+   motif fill, a motif or blueprint fill keeps its kind and takes the motive, any other fill is refused; the word `none` takes the motive away (R-811). */
+static UrsatzStatus put_motive(cJSON *section, const cJSON *value, UrsatzError *error) {
+    cJSON *fill = cJSON_GetObjectItemCaseSensitive(section, "fill");
+    if (cJSON_IsString(value) && strcmp(value->valuestring, "none") == 0) {
+        if (cJSON_IsObject(fill)) {
+            cJSON_DeleteItemFromObjectCaseSensitive(fill, "motive");
+        }
+        return URSATZ_OK;
+    }
+    const cJSON *item_id = cJSON_GetObjectItemCaseSensitive(value, "item_id");
+    const cJSON *version = cJSON_GetObjectItemCaseSensitive(value, "version");
+    if (!cJSON_IsObject(value) || !cJSON_IsString(item_id) || item_id->valuestring[0] == '\0' || !cJSON_IsNumber(version) || version->valuedouble < 1 ||
+        version->valuedouble != (double)(int)version->valuedouble) {
+        return fail(error, URSATZ_ERR_REQUEST, "/params/motive", "motive is {item_id, version}, a motif version, or the word none");
+    }
+    const cJSON *kind = cJSON_GetObjectItemCaseSensitive(fill, "kind");
+    if (cJSON_IsString(kind) && strcmp(kind->valuestring, "motif") != 0 && strcmp(kind->valuestring, "blueprint") != 0 && strcmp(kind->valuestring, "empty") != 0) {
+        return fail(error, URSATZ_ERR_REQUEST, "/params/motive", "the section is filled by a %s; set fill motif first", kind->valuestring);
+    }
+    if ((!cJSON_IsString(kind) || strcmp(kind->valuestring, "empty") == 0) && !put_fill_kind(section, "motif")) {
+        return fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    fill = cJSON_GetObjectItemCaseSensitive(section, "fill");
+    cJSON *reference = cJSON_CreateObject();
+    cJSON *inner = reference ? cJSON_AddObjectToObject(reference, "$item") : NULL;
+    if (!inner || !cJSON_AddStringToObject(inner, "item_id", item_id->valuestring) || !cJSON_AddNumberToObject(inner, "version", version->valuedouble) ||
+        !put(fill, "motive", reference)) {
+        cJSON_Delete(reference);
+        return fail(error, URSATZ_ERR_ALLOC, "", "out of memory");
+    }
+    cJSON_Delete(reference);
+    return URSATZ_OK;
+}
+
 /* Sets (or, for the word `none` / `home`, removes) a member whose value is an object or a word. */
 static bool put_object_or_word(cJSON *object, const char *name, const cJSON *value, const char *remove_word) {
     if (cJSON_IsString(value) && strcmp(value->valuestring, remove_word) == 0) {
@@ -210,11 +259,14 @@ static UrsatzStatus put_structure(cJSON *section, const cJSON *params, UrsatzErr
     if (status == URSATZ_OK && given(params, "blueprint")) {
         status = put_blueprint(section, cJSON_GetObjectItemCaseSensitive(params, "blueprint"), error);
     }
+    if (status == URSATZ_OK && given(params, "motive")) {
+        status = put_motive(section, cJSON_GetObjectItemCaseSensitive(params, "motive"), error);
+    }
     return status == URSATZ_OK ? check_blueprint(section, error) : status;
 }
 
 /* The members of `params` the section.set command writes, in the order it lists them. */
-static const char *const kSetMembers[] = {"role", "letter", "function", "cadence", "pickup", "fill", "region", "harmony", "move", "smoothness", "accents", "blueprint"};
+static const char *const kSetMembers[] = {"role", "letter", "function", "cadence", "pickup", "fill", "region", "harmony", "move", "smoothness", "accents", "blueprint", "motive"};
 
 static bool set_members(cJSON *section, const cJSON *params, bool loop, char *list, size_t size) {
     bool ok = true;
@@ -225,7 +277,8 @@ static bool set_members(cJSON *section, const cJSON *params, bool loop, char *li
         if (!given(params, name)) {
             continue;
         }
-        if (strcmp(name, "move") == 0 || strcmp(name, "smoothness") == 0 || strcmp(name, "accents") == 0 || strcmp(name, "blueprint") == 0) {
+        if (strcmp(name, "move") == 0 || strcmp(name, "smoothness") == 0 || strcmp(name, "accents") == 0 || strcmp(name, "blueprint") == 0 ||
+            strcmp(name, "motive") == 0) {
             used += (size_t)snprintf(list + used, used < size ? size - used : 0, "%s%s", used ? ", " : "", name); /* written by put_structure */
             continue;
         }
@@ -281,7 +334,7 @@ UrsatzStatus workshop_sections_edit(const char *command, const cJSON *request, c
     }
     bool loop = is_loop(request);
     bool is_set = strcmp(command, "section.set") == 0;
-    bool form_member = given(params, "region") || given(params, "harmony") || given(params, "fill");
+    bool form_member = given(params, "region") || given(params, "harmony") || given(params, "fill") || given(params, "motive");
     bool other_member = given(params, "role") || given(params, "letter") || given(params, "function") || given(params, "cadence") ||
                         given(params, "pickup") || given(params, "move") || given(params, "smoothness") || given(params, "accents") ||
                         given(params, "blueprint");
