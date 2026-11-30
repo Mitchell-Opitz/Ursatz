@@ -13,7 +13,7 @@ A section of a game loop may name the onsets its notes are accented on (API 4.13
 - **Marks.** A note inside the section that starts on an accent is accented: `RenderedPlan.accents`, `LineNote.accent` and `PerformerNote.accent`, written as MIDI velocity 100 and a MusicXML accent ([realization.md](../../library/docs/modules/realization.md)); every other note stays at 64.
 - **Row and view.** The section's row has `accents` (the onsets as given) and `ursatz show --view summary` adds `accents 0 3/2 3`.
 
-A section without `accents` is as it was: no pattern, split or mark changes, and every file is byte for byte as before. The melody's rhythm on the accents is the blueprint's job: a section's blueprint bars take the accents' rhythm when they give none.
+A section without `accents` is as it was: no pattern, split or mark changes, and every file is byte for byte as before. The melody's rhythm on the accents is the blueprint's job: a section's blueprint bars take the accents' rhythm when they give none ([section-blueprints.md](section-blueprints.md)).
 
 ## Measured
 

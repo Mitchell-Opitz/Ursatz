@@ -55,6 +55,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [accompaniment.md](accompaniment.md): the accompaniment operator.
 - [connecting-phrases.md](connecting-phrases.md): connecting moves.
 - [accents.md](accents.md): section accents.
+- [section-blueprints.md](section-blueprints.md): blueprint fill.
 - [voicing.md](voicing.md): the four-part voicing operator.
 - [counterpoint.md](counterpoint.md): the counter-melody operator.
 - [grow.md](grow.md): growing a theme from a motive: request, slots, stages and structure.
