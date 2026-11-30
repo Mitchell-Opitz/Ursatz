@@ -151,6 +151,10 @@ ursatz_test(workshop_harmony_items SOURCES test_harmony_items.c LIBS ursatz_work
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_knowledge_commands)
 ursatz_test(workshop_knowledge_commands SOURCES test_knowledge_commands.c LIBS ursatz_workshop_internal ursatz_test_support
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_knowledge_commands TIMEOUT 300)
+# The family of a motif (R-812): item.family over derived, joined, preset and used items, in one project and in all.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_family)
+ursatz_test(workshop_family SOURCES test_family.c LIBS ursatz_workshop_internal ursatz_test_support
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_family TIMEOUT 300)
 # Her transformation presets (R-809, R-810): knowledge.add and knowledge.presets, the refusals, item.apply-preset on a motif and a theme, and a compose.
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_presets)
 ursatz_test(workshop_presets SOURCES test_presets.c LIBS ursatz_workshop_internal ursatz_test_support
