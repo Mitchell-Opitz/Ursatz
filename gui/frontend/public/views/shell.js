@@ -25,7 +25,7 @@ const TOOLS = [
   { id: "corpus", label: "Collections", active: false, render: renderCorpusView },
   { id: "motifs", label: "Motifs", active: false, render: () => renderMaterialsView("motif") },
   { id: "themes", label: "Themes", active: false, render: () => renderMaterialsView("theme") },
-  { id: "pieces", label: "Pieces", active: false, render: () => renderMaterialsView("piece") },
+  { id: "pieces", label: "Work", active: false, render: () => renderMaterialsView("piece") },
   { id: "harmony", label: "Harmony Lab", active: false, render: renderHarmonyLabView },
   { id: "patterns", label: "Patterns", active: false, render: renderPatternsView },
   { id: "subjects", label: "Subjects", active: false, render: renderSubjectsView },
