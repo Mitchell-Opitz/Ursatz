@@ -260,6 +260,11 @@ ursatz_test(workshop_compose_settings SOURCES test_compose_settings.c LIBS ursat
     DEFINITIONS SETTINGS_TASTE_NONE="${URSATZ_FIXTURES_DIR}/settings/taste-none.json"
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_compose_settings)
 
+# The section settings scope (P71 B9, R-802): a section's melody and development settings in a piece's request.json, the refusals, the resolution's source, the list.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_section_settings)
+ursatz_test(workshop_section_settings SOURCES test_section_settings.c LIBS ursatz_workshop_internal ursatz_test_support
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_section_settings)
+
 # The critic's judgments in the data folder (P68 B6, R-723): a composed theme critiqued, a verdict, the refusals, the settings param and a theme
 # composed with critic.rank on. Its folder is one of workshop_formats' (the file the commands leave validates).
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/workshop_critiques)
