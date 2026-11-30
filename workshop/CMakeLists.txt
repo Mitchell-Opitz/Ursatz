@@ -36,6 +36,7 @@ add_library(ursatz_workshop_engine STATIC
     src/items/library_metadata.c
     src/items/store.c
     src/items/references.c
+    src/items/family.c
     src/items/body_rules.c
     src/items/body_migrate.c
     src/items/body_requests.c
