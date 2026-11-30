@@ -29,6 +29,7 @@ function pieceLane(part, entries, total, state, selected, onSelect, onAdd) {
     const block = themeButton(label, () => onSelect(entry.id));
     block.classList.add("piece-block");
     block.classList.toggle("selected", entry.id === selected);
+    block.classList.toggle("connecting", entry.connecting === true);
     block.title = label;
     block.style.flex = `0 0 ${(entry.beats / total) * 100}%`;
     track.appendChild(block);
@@ -924,6 +925,59 @@ export function buildPieceEditor(ctx) {
     drawSectionEditor();
   }
 
+  /*
+   * The connecting move and smoothness of an intro or body section (R-797) and its accents (R-798): one toggle for each eighth of the bar, written as the onset
+   * in beats ("3/2"). It edits section.connect and section.accents in place and draws the strip again; null for a section of another part.
+   */
+  function drawStructureControls(section) {
+    if (section.part !== "intro" && section.part !== "body") {
+      return null;
+    }
+    const box = element("div", "piece-structure");
+    box.appendChild(element("h3", "section-title", "Connection and accents"));
+    const row = element("div", "upload-controls");
+    const moves = [{ value: "", label: "No connecting move" }, ...Vocabulary.list("connect_moves").map((entry) => ({ value: entry.name, label: entry.label }))];
+    const smoothness = [{ value: "", label: "Default" }, ...Vocabulary.list("connect_smoothness").map((entry) => ({ value: entry.name, label: entry.label }))];
+    const move = themeField(row, "Connecting move", themeSelect(moves, (section.connect && section.connect.move) || ""));
+    const smooth = themeField(row, "Smoothness", themeSelect(smoothness, (section.connect && section.connect.smoothness) || ""));
+    const syncConnect = () => {
+      section.connect = move.value !== "" || smooth.value !== "" ? { move: move.value, smoothness: smooth.value } : null;
+      drawStrip();
+    };
+    move.addEventListener("input", syncConnect);
+    smooth.addEventListener("input", syncConnect);
+    box.appendChild(row);
+    const toggles = element("div", "accent-toggles");
+    const eighths = (Vocabulary.meterBeats(state.meter) * 8) / Vocabulary.meterUnit(state.meter);
+    const unit = Vocabulary.meterUnit(state.meter);
+    const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+    const accents = new Set(Array.isArray(section.accents) ? section.accents : []);
+    for (let i = 0; i < eighths; i++) {
+      const divisor = gcd(i * unit, 8) || 8;
+      const onset = i === 0 ? "0" : i * unit % 8 === 0 ? String((i * unit) / 8) : `${(i * unit) / divisor}/${8 / divisor}`;
+      const toggle = element("button", "accent-toggle", onset);
+      toggle.type = "button";
+      toggle.title = `Accent at beat ${onset}`;
+      toggle.setAttribute("aria-pressed", accents.has(onset) ? "true" : "false");
+      toggle.classList.toggle("on", accents.has(onset));
+      toggle.addEventListener("click", () => {
+        const on = !accents.has(onset);
+        if (on) {
+          accents.add(onset);
+        } else {
+          accents.delete(onset);
+        }
+        toggle.setAttribute("aria-pressed", on ? "true" : "false");
+        toggle.classList.toggle("on", on);
+        section.accents = PiecesModel.accentsOf(accents);
+        drawStrip();
+      });
+      toggles.appendChild(toggle);
+    }
+    box.append(element("div", "piece-list-status", "Accents: the beats of the bar that the section's notes strike louder."), toggles);
+    return box;
+  }
+
   function drawSectionEditor() {
     editorEl.innerHTML = "";
     const index = state.sections.findIndex((section) => section.id === selected);
@@ -1000,6 +1054,7 @@ export function buildPieceEditor(ctx) {
       control.addEventListener("input", syncSection);
     }
     controls.append(lengthEl, list);
+    const structureBox = drawStructureControls(section);
     const actions = element("div", "upload-controls");
     const left = themeButton("Move left", () => {
       state.sections = PiecesModel.moveSection(state, section.id, -1).sections;
@@ -1018,6 +1073,9 @@ export function buildPieceEditor(ctx) {
     right.disabled = index === state.sections.length - 1 || state.sections[index + 1].part !== section.part;
     actions.append(left, right, remove);
     editorEl.append(controls, actions);
+    if (structureBox) {
+      editorEl.appendChild(structureBox);
+    }
 
     /* The fill */
     const fillBox = element("div", "piece-fill");

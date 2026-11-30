@@ -2365,6 +2365,39 @@ button.button-danger:disabled {
   outline: 2px solid currentColor;
 }
 
+/* A connecting phrase (R-797) in the strip: a dashed border and a tint of the accent color. */
+.piece-block.connecting {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--accent, #4a7bd0) 18%, transparent);
+}
+
+/* The accent toggles of a section (R-798): one for each eighth of the bar. */
+.accent-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.accent-toggle {
+  min-width: 2.2rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--border, #888);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.accent-toggle.on {
+  background: var(--accent, #4a7bd0);
+  color: var(--accent-text, #fff);
+  font-weight: bold;
+}
+
+.piece-section-actions {
+  margin-top: 0.5rem;
+}
+
 .piece-editor .upload-controls,
 .theme-construction .upload-controls {
   flex-wrap: wrap;

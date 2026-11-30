@@ -378,6 +378,11 @@ function accentsFromState(accents) {
   return sorted.length > 0 ? sorted : null;
 }
 
+/* The accents of a set of onsets, sorted by their place in the bar. */
+function accentsOf(onsets) {
+  return accentsFromState([...onsets]) || [];
+}
+
 function accentsFromBody(accents) {
   return (Array.isArray(accents) ? accents : []).filter((accent) => typeof accent === "string" || Number.isFinite(accent)).map((accent) => String(accent));
 }
@@ -916,6 +921,9 @@ function sectionTimeline(state) {
   return (Array.isArray(state && state.sections) ? state.sections : []).map((section) => {
     const beats = Number.isFinite(Number(section.beats)) ? Number(section.beats) : 0;
     const entry = { id: section.id, part: section.part, letter: section.letter, start, beats };
+    if (connectFromState(section.connect) !== null) {
+      entry.connecting = true; /* a connecting phrase (R-797): the strip colors it */
+    }
     start += beats;
     return entry;
   });
@@ -1430,6 +1438,7 @@ const api = {
   newSection,
   addSection,
   connectAfter,
+  accentsOf,
   insertIndex,
   removeSection,
   moveSection,
