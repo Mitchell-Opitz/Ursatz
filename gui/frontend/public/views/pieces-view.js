@@ -6,6 +6,7 @@ import Vocabulary from "../core/vocabulary.js";
 import { attachFormValidation, buildMaterialExport, materialsState, sendMaterialsRequest } from "./materials-common.js";
 import { buildConstructionBlock, buildThemeAccompanimentSection, buildThemeBriefSection, buildThemeMotifPicker, buildThemePoolSection, themeButton, themeFacts, themeField, themeInput, themeMountScore, themeSelect } from "./themes-view.js";
 import { shell } from "./shell-context.js";
+import { buildSettingsSection } from "./settings-panel.js";
 import { queryResult } from "../core/api.js";
 
 /* The Pieces view's editor (P17, R-169, R-174): the header, the structure strip and the section editor of a piece,
@@ -1313,6 +1314,10 @@ export function buildPieceEditor(ctx) {
     sectionFields["section.harmony"] = harmonyBox;
     placeBox.append(regionBox, harmonyBox);
     editorEl.appendChild(placeBox);
+    /* The section's own melody and development settings (R-802, R-806), for a piece the workshop holds. */
+    if (ctx.id) {
+      editorEl.appendChild(buildSettingsSection({ id: ctx.id, sectionId: section.id, label: section.letter || section.id }));
+    }
   }
 
   /* The overlays of a sized form (R-610): for each section of the size a region, a harmony and a fill of its own, kept only when

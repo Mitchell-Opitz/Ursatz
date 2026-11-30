@@ -23,6 +23,9 @@ function sourceLabel(from) {
   if (text.startsWith("item:")) {
     return "this theme";
   }
+  if (text.startsWith("section:")) {
+    return "this section";
+  }
   if (text === "request") {
     return "this request";
   }
@@ -84,4 +87,38 @@ function withTaste(off, on) {
   return on ? ["taste", ...kept] : kept;
 }
 
-export default { sourceLabel, valueText, settingsRows, overrideRows, tasteIsOff, tasteLine, withTaste };
+/* The scope of one section of a piece (R-802): "section:<item id>/<section id>". */
+function sectionScope(itemId, sectionId) {
+  return `section:${itemId}/${sectionId}`;
+}
+
+/* The keys of a settings.keys answer that a section scope takes (R-802): the melody and development settings, as [{key, type, words}]. */
+function sectionKeys(answer) {
+  const keys = answer && Array.isArray(answer.keys) ? answer.keys : [];
+  return keys
+    .filter((entry) => entry && typeof entry.key === "string" && (entry.key.startsWith("melody.") || entry.key.startsWith("development.")) && entry.type !== "plan")
+    .map((entry) => ({ key: entry.key, type: entry.type, words: Array.isArray(entry.words) ? entry.words : [] }));
+}
+
+/* A value typed for a key of type integer, boolean, words (a list: words separated by commas or spaces) or ratio (the text n/d); null when it does not fit. */
+function valueFromText(type, value) {
+  const typed = String(value === undefined || value === null ? "" : value).trim();
+  if (type === "integer") {
+    return /^-?\d+$/.test(typed) ? Number(typed) : null;
+  }
+  if (type === "boolean") {
+    return /^(true|on|yes)$/i.test(typed) ? true : /^(false|off|no)$/i.test(typed) ? false : null;
+  }
+  if (type === "words") {
+    return typed === "" ? [] : typed.split(/[\s,]+/).filter((word) => word !== "");
+  }
+  return typed === "" ? null : typed;
+}
+
+/* Rows {key, value, from, own} of a section's resolution: `own` is true for a setting that came from the section's scope (it can be unset). */
+function sectionRows(resolution, scope) {
+  const values = resolution && Array.isArray(resolution.values) ? resolution.values : [];
+  return values.map((row) => ({ key: row.key, value: valueText(row.value), from: sourceLabel(row.from), own: row.from === scope }));
+}
+
+export default { sourceLabel, valueText, settingsRows, overrideRows, tasteIsOff, tasteLine, withTaste, sectionScope, sectionKeys, valueFromText, sectionRows };
