@@ -31,6 +31,7 @@ typedef struct {
     int staff; /* 1 to the part's staff count */
     int voice; /* from 1 */
     NoteDerivation derivation;
+    bool accent;   /* the note is accented (R-798); scoring copies it from the line note */
     bool edited;   /* a person changed the note: scoring keeps it */
     bool detached; /* a person cut the note from its line: scoring keeps it */
     bool review;   /* scoring found the note differs from what its source now gives */

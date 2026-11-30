@@ -150,6 +150,13 @@ static bool read_spelling_member(Reader *r, const cJSON *object, const char *pat
     return true;
 }
 
+/* The optional `accent` member of a note: false when absent, else true or false. */
+static bool read_accent_member(Reader *r, const cJSON *object, const char *path, bool *out) {
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, "accent");
+    *out = false;
+    return item == NULL || common_json_require_bool(&r->json, object, path, "accent", out);
+}
+
 static bool read_derivation_member(Reader *r, const cJSON *object, const char *path, NoteDerivation *out) {
     memset(out, 0, sizeof(*out));
     const cJSON *item = common_json_require(&r->json, object, path, "derivation");
@@ -504,7 +511,7 @@ static bool read_line(Reader *r, const cJSON *item, const char *path, Movement *
             !read_time_member(r, note, note_at, "onset", false, NULL, &value.onset) ||
             !read_duration_member(r, note, note_at, "duration", &value.duration) || !read_int_member(r, note, note_at, "midi", 0, 127, &value.midi) ||
             !read_spelling_member(r, note, note_at, &value.spelled, &value.letter, &value.accidental) ||
-            !read_derivation_member(r, note, note_at, &value.derivation)) {
+            !read_derivation_member(r, note, note_at, &value.derivation) || !read_accent_member(r, note, note_at, &value.accent)) {
             ok = false;
             break;
         }
@@ -606,7 +613,8 @@ static bool read_part(Reader *r, const cJSON *item, const char *path, Movement *
             !read_duration_member(r, note, note_at, "duration", &value.duration) || !read_int_member(r, note, note_at, "midi", 0, 127, &value.midi) ||
             !read_spelling_member(r, note, note_at, &value.spelled, &value.letter, &value.accidental) ||
             !read_int_member(r, note, note_at, "staff", 1, 4, &value.staff) || !read_int_member(r, note, note_at, "voice", 1, 1000, &value.voice) ||
-            !read_derivation_member(r, note, note_at, &value.derivation) || !common_json_require_bool(&r->json, note, note_at, "edited", &value.edited) ||
+            !read_derivation_member(r, note, note_at, &value.derivation) || !read_accent_member(r, note, note_at, &value.accent) ||
+            !common_json_require_bool(&r->json, note, note_at, "edited", &value.edited) ||
             !common_json_require_bool(&r->json, note, note_at, "detached", &value.detached) || !common_json_require_bool(&r->json, note, note_at, "review", &value.review)) {
             ok = false;
             break;

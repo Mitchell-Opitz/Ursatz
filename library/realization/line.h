@@ -49,6 +49,7 @@ typedef struct {
     PitchLetter letter;
     int accidental;
     NoteDerivation derivation;
+    bool accent; /* the note is accented (R-798): written with a louder MIDI velocity and a MusicXML accent */
 } LineNote;
 
 typedef enum {

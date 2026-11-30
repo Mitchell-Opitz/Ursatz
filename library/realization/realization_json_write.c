@@ -207,6 +207,9 @@ static cJSON *line_item(Writer *w, const Line *line) {
         put(w, item, "midi", number_item(note->midi));
         put(w, item, "spelling", spelling_item(w, note->spelled, note->letter, note->accidental));
         put(w, item, "derivation", derivation_item(w, &note->derivation));
+        if (note->accent) {
+            put(w, item, "accent", cJSON_CreateTrue());
+        }
         push(w, notes, item);
     }
     put(w, object, "notes", notes);
@@ -265,6 +268,9 @@ static cJSON *part_item(Writer *w, const PerformerPart *part) {
         put(w, item, "staff", number_item(note->staff));
         put(w, item, "voice", number_item(note->voice));
         put(w, item, "derivation", derivation_item(w, &note->derivation));
+        if (note->accent) {
+            put(w, item, "accent", cJSON_CreateTrue());
+        }
         put(w, item, "edited", cJSON_CreateBool(note->edited));
         put(w, item, "detached", cJSON_CreateBool(note->detached));
         put(w, item, "review", cJSON_CreateBool(note->review));

@@ -192,7 +192,8 @@
               "duration": { "$ref": "#/$defs/time" },
               "midi": { "$ref": "#/$defs/midi" },
               "spelling": { "$ref": "#/$defs/spelling" },
-              "derivation": { "$ref": "#/$defs/derivation" }
+              "derivation": { "$ref": "#/$defs/derivation" },
+              "accent": { "type": "boolean" }
             }
           }
         }
@@ -264,6 +265,7 @@
               "staff": { "type": "integer", "minimum": 1, "maximum": 4 },
               "voice": { "type": "integer", "minimum": 1 },
               "derivation": { "$ref": "#/$defs/derivation" },
+              "accent": { "type": "boolean" },
               "edited": { "type": "boolean" },
               "detached": { "type": "boolean" },
               "review": { "type": "boolean" }
