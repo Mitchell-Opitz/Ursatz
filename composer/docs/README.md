@@ -91,6 +91,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [testing/span-hearing.md](testing/span-hearing.md): the Composer baselines heard on harmonic spans, for P41.
 - [testing/theme-quality.md](testing/theme-quality.md): the theme quality sweep and the formal function settings, P67.
 - [testing/connecting-phrases.md](testing/connecting-phrases.md): the connecting phrase sweep, P71.
+- [testing/p72-sweeps.md](testing/p72-sweeps.md): the purpose preset and joined motif sweeps, P72.
 - [analyzer-check.md](analyzer-check.md): the Analyzer check of a composed section.
 - [explain.md](explain.md): why each candidate was chosen or rejected.
 
