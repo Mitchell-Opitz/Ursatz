@@ -356,6 +356,7 @@ static bool refuse_others(const SectionDescription *d, SectionUse use, SectionEr
         {d->function.lyric, "/lyric", 0},
         {d->free_phrase, "/free_phrase", 0},
         {d->has_connect, "/connect", SECTION_USE_REQUEST},
+        {d->accent_count != 0, "/accents", SECTION_USE_REQUEST},
     };
     for (size_t i = 0; i < COUNT_OF(ROWS); i++) {
         if (ROWS[i].present && !(ROWS[i].allowed & (unsigned)use)) {
@@ -407,6 +408,9 @@ static bool check_use(const SectionDescription *d, SectionUse use, SectionError 
         }
         if (d->has_connect) {
             return fail(error, "/connect", "\"connect\" is not given here");
+        }
+        if (d->accent_count != 0) {
+            return fail(error, "/accents", "\"accents\" is not given here");
         }
         if ((d->layers & ~(SECTION_LAYER_BIT(SECTION_LANE_BASS) | SECTION_LAYER_BIT(SECTION_LANE_INNER_VOICE) |
                            SECTION_LAYER_BIT(SECTION_LANE_MELODY))) &&

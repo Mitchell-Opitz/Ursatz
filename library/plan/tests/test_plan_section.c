@@ -251,6 +251,7 @@ static void test_round_trips(void) {
         "{\"id\":\"p4\",\"role\":\"transition\",\"keys\":{\"start\":\"first\",\"end\":{\"relation\":\"dominant\",\"anchor\":"
         "\"previous\"}},\"layers\":\"all\",\"function\":\"transition\",\"independent\":true,\"harmony\":{\"chords\":[{\"bar\":1,"
         "\"text\":\"I\"},{\"bar\":3,\"text\":\"V7\"}]}}",
+        "{\"id\":\"p7\",\"role\":\"theme\",\"accents\":[0,\"1/2\"]}",
         "{\"id\":\"p6\",\"role\":\"transition\",\"function\":\"transition\",\"connect\":{\"move\":\"chromatic\",\"smoothness\":\"smooth\"}}",
         "{\"id\":\"p5\",\"role\":\"return\",\"keys\":{\"end\":{\"relation\":\"mediant\",\"anchor\":\"p1\"}},\"returns\":\"p1\","
         "\"variation\":\"setting\",\"setting\":\"oom-pah\"}",
@@ -265,6 +266,7 @@ static void test_round_trips(void) {
         "{\"id\":\"t\",\"role\":\"body\",\"bars\":4,\"region\":{\"relation\":\"tritone\"},\"function\":\"transition\","
         "\"connect\":{\"move\":\"common-tone\",\"smoothness\":\"abrupt\"}}",
         "{\"id\":\"u\",\"role\":\"intro\",\"bars\":8,\"function\":\"transition\",\"connect\":{}}",
+        "{\"id\":\"v\",\"role\":\"body\",\"bars\":4,\"accents\":[0,\"3/2\",3]}",
     };
     static const char *const OVERLAYS[] = {
         "{\"name\":\"o\",\"region\":{\"relation\":\"mediant\",\"anchor\":\"previous\"},\"harmony\":{\"progression\":\"vi IV\"}}",
@@ -357,7 +359,7 @@ static void test_members_by_use(void) {
             expect_refused(USES[u], text, path, message);
         }
     }
-    CHECK(section_json_member_count() == 32 && section_json_member_name(32) == NULL && section_json_member_uses(32) == 0);
+    CHECK(section_json_member_count() == 33 && section_json_member_name(33) == NULL && section_json_member_uses(33) == 0);
     expect_refused(SECTION_USE_FORM, "{\"nonsense\":1}", "/nonsense", "unknown member \"nonsense\"");
     expect_refused(SECTION_USE_FORM, "{\"a/b~c\":1}", "/a~1b~0c", "unknown member");
     expect_refused(SECTION_USE_PLAN, "[]", "", "must be an object");
@@ -414,6 +416,9 @@ static void test_writer_by_use(void) {
     d.connect.move = SECTION_MOVE_CHROMATIC;
     d.connect.has_smoothness = true;
     d.connect.smoothness = SECTION_SMOOTH;
+    d.accent_count = 2;
+    d.accents[0] = (Rational){0, 1};
+    d.accents[1] = (Rational){3, 2};
     d.harmony.kind = SECTION_HARMONY_SCHEMA;
     snprintf(d.harmony.schema, sizeof(d.harmony.schema), "s");
     for (size_t u = 0; u < USE_COUNT; u++) {
@@ -606,6 +611,15 @@ static const Refusal REFUSALS[] = {
      "unknown smoothness \"rough\""},
     {R, "{\"id\":\"t\",\"role\":\"body\",\"bars\":4,\"connect\":[]}", "/connect", "must be an object"},
     {F, THEME ",\"connect\":{}}", "/connect", "\"connect\" is not given here"},
+    /* accents (R-798): 1 to 8 onsets, ascending from 0 */
+    {F, THEME ",\"accents\":[0]}", "/accents", "\"accents\" is not given here"},
+    {R, "{\"id\":\"a\",\"role\":\"body\",\"bars\":4,\"accents\":[]}", "/accents", "must hold 1 to 8 onsets"},
+    {R, "{\"id\":\"a\",\"role\":\"body\",\"bars\":4,\"accents\":[0,1,2,3,4,5,6,7,8]}", "/accents", "must hold 1 to 8 onsets"},
+    {R, "{\"id\":\"a\",\"role\":\"body\",\"bars\":4,\"accents\":\"0\"}", "/accents", "must be a list of onsets"},
+    {R, "{\"id\":\"a\",\"role\":\"body\",\"bars\":4,\"accents\":[0,\"1/2\",\"1/2\"]}", "/accents/2", "the onsets ascend from 0"},
+    {R, "{\"id\":\"a\",\"role\":\"body\",\"bars\":4,\"accents\":[1,0]}", "/accents/1", "the onsets ascend from 0"},
+    {R, "{\"id\":\"a\",\"role\":\"body\",\"bars\":4,\"accents\":[-1]}", "/accents/0", "must be a whole number or a fraction"},
+    {R, "{\"id\":\"a\",\"role\":\"body\",\"bars\":4,\"accents\":[\"x\"]}", "/accents/0", "must be a whole number or a fraction"},
     {R, "{\"id\":\"i\",\"role\":\"intro\",\"bars\":2,\"harmony\":{}}", "/harmony", "give a progression, a schema or chords"},
     {R, "{\"id\":\"i\",\"role\":\"intro\",\"bars\":2,\"harmony\":{\"schema\":\"s\",\"progression\":\"I\"}}", "/harmony",
      "give a progression, a schema or chords"},

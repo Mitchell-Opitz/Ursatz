@@ -283,6 +283,9 @@ typedef struct {
     size_t chord_count;
 } SectionHarmony;
 
+/* The most accents a section holds: the onsets within a bar its notes are accented on (R-798). */
+#define SECTION_ACCENTS_MAX 8
+
 /* ------------------------------------------------------------- the description */
 
 typedef struct {
@@ -324,6 +327,8 @@ typedef struct {
     SectionHarmony harmony;
     bool has_connect;
     SectionConnect connect;
+    size_t accent_count; /* the onsets within a bar the section's notes are accented on (R-798), 0 for none */
+    Rational accents[SECTION_ACCENTS_MAX];
 } SectionDescription;
 
 /* What a description is used for; it decides which members it needs and which it may hold. */
