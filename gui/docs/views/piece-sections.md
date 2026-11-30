@@ -24,6 +24,10 @@ overlays: `{name, region?, harmony?, fill?}`, `name` a section of the size the p
 each once. A fill is a motif with a motive of its own, a theme, or none. A theme fill names the copy of its plan by the section's name
 (`theme-<name>.plan.json`). The request holds them as `sections` of a piece request with a form; a piece without overlays sends none.
 
+## Blueprint fill
+
+A section of a game loop can be filled by a blueprint: `{kind: "blueprint", blueprint, motive?}` in the request, where `blueprint` is the bars the section is composed from (kept as the workshop holds it, written by `section.set` with `blueprint` or by Keep this blueprint) and `motive` the motif the section starts from (`{"$item": {item_id, version}}`; `section.set` with `motive` writes it). The editor keeps both: `fillFromRequest` reads them as `{kind: "blueprint", blueprint, item_id?, version?}`, `fillFromBody` and `fillFromState` keep that form, and `fillToRequest` writes `{kind: "blueprint", blueprint, motive}` (`motive` null when it has none). Fill with Blueprint starts from the section's own blueprint (null when it has none, which the Composer refuses at the section's field) and passes a motif fill's motif on, as `section.set` does; the motif picker is shown for it. An overlay of a sized form takes no blueprint, so Blueprint leaves an overlay's fill empty.
+
 ## Result
 
 The result's section table has a Region column (the key each section is in) and a Harmony column (given or found).
