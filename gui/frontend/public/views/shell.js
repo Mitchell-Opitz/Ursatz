@@ -13,6 +13,7 @@ import { openSubject, renderSubjectsView } from "./subjects-view.js";
 import { reloadMotiveLinkRuns, renderMotiveLinksView } from "./motive-links-view.js";
 import { refreshHarmonyLab, renderHarmonyLabView } from "./harmony-lab-view.js";
 import { refreshPatterns, renderPatternsView } from "./patterns-view.js";
+import { refreshPresets, renderPresetsView } from "./presets-view.js";
 import { setShell } from "./shell-context.js";
 import { fetchJsonResult } from "../core/api.js";
 
@@ -28,6 +29,7 @@ const TOOLS = [
   { id: "pieces", label: "Work", active: false, render: () => renderMaterialsView("piece") },
   { id: "harmony", label: "Harmony Lab", active: false, render: renderHarmonyLabView },
   { id: "patterns", label: "Patterns", active: false, render: renderPatternsView },
+  { id: "presets", label: "Presets", active: false, render: renderPresetsView },
   { id: "subjects", label: "Subjects", active: false, render: renderSubjectsView },
   { id: "motive-links", label: "Motive links", active: false, render: renderMotiveLinksView },
 ];
@@ -190,6 +192,7 @@ function startFollowingEvents() {
     });
   const reloadHarmony = () => later("harmony", () => activeToolId() === "harmony" && refreshHarmonyLab());
   const reloadPatterns = () => later("patterns", () => activeToolId() === "patterns" && refreshPatterns());
+  const reloadPresets = () => later("presets", () => activeToolId() === "presets" && refreshPresets());
   const reloadLinks = () => later("links", () => activeToolId() === "motive-links" && reloadMotiveLinkRuns && reloadMotiveLinkRuns());
   Events.on("library-changed", reloadLibrary);
   Events.on("item-changed", reloadMaterials);
@@ -198,6 +201,8 @@ function startFollowingEvents() {
   Events.on("item-removed", reloadHarmony);
   Events.on("item-changed", reloadPatterns);
   Events.on("item-removed", reloadPatterns);
+  Events.on("item-changed", reloadPresets);
+  Events.on("item-removed", reloadPresets);
   Events.on("collection-changed", reloadCollections);
   Events.on("subject-changed", reloadSubjects);
   Events.on("links-changed", reloadLinks);
@@ -206,6 +211,7 @@ function startFollowingEvents() {
     reloadMaterials();
     reloadHarmony();
     reloadPatterns();
+    reloadPresets();
     reloadCollections();
     reloadSubjects();
     reloadLinks();
