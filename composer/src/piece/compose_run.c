@@ -1020,6 +1020,10 @@ static PieceResult run_once(Plan *plan, const ComposeConfig *config, unsigned ch
         }
         result = run_stage(&run, stage, false);
     }
+    /* An accented section's bass is struck on its accents (R-798): the notes that sound across one are split there. */
+    if (result == PIECE_OK && accent_hits_split_bass(plan) != PLAN_OK) {
+        result = PIECE_ERR_ALLOC;
+    }
     /* The sections that return an earlier one are given its material now it is written, then what they reopened is. */
     if (result == PIECE_OK && returns_pending(plan, themes, theme_count)) {
         result = run_returns(&run);
@@ -1027,6 +1031,9 @@ static PieceResult run_once(Plan *plan, const ComposeConfig *config, unsigned ch
     /* The loop's end, held until now, is filled against the bar it leads into. */
     if (result == PIECE_OK) {
         result = run_seam(&run);
+    }
+    if (result == PIECE_OK && accent_hits_split_bass(plan) != PLAN_OK) {
+        result = PIECE_ERR_ALLOC;
     }
     if (result == PIECE_OK) {
         /* The plan is written: it is rendered once, and the form, the returns and every later check hear that render. */
