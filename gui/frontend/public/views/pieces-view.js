@@ -895,6 +895,28 @@ export function buildPieceEditor(ctx) {
         ),
       );
     }
+    drawSectionActions();
+  }
+
+  /* Add before, Add after and Add connecting phrase after for the selected section (R-805): the new section is selected. */
+  function drawSectionActions() {
+    const section = state.sections.find((entry) => entry.id === selected);
+    if (!section) {
+      return;
+    }
+    const actions = element("div", "upload-controls piece-section-actions");
+    const known = new Set(state.sections.map((entry) => entry.id));
+    const take = (next) => {
+      state.sections = next.sections;
+      selected = state.sections.find((entry) => !known.has(entry.id)).id;
+      redraw();
+    };
+    actions.append(
+      themeButton("Add before", () => take(PiecesModel.addSection(state, section.part, { before: section.id }))),
+      themeButton("Add after", () => take(PiecesModel.addSection(state, section.part, { after: section.id }))),
+      themeButton("Add connecting phrase after", () => take(PiecesModel.connectAfter(state, section.id))),
+    );
+    stripEl.appendChild(actions);
   }
 
   function redraw() {

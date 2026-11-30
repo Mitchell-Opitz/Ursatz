@@ -292,26 +292,94 @@ function newSection(state, part) {
     function: "",
     region: emptyRegion(),
     harmony: emptyHarmony(),
+    connect: null,
+    accents: [],
   };
 }
 
-/* The index to insert a section of part at: after the last section of that part or an earlier one. */
-function insertIndex(sections, part, form) {
+/*
+ * The index to insert a section of part at: after the last section of that part or an earlier one. With a position ({before: id} or {after: id}) it is
+ * next to that section, kept inside the part's order: never before a section of an earlier part, never after one of a later part.
+ */
+function insertIndex(sections, part, form, position) {
   const at = partIndex(part, form);
-  let index = 0;
+  let last = 0;
+  let first = 0;
   sections.forEach((section, i) => {
     if (partIndex(section.part, form) <= at) {
-      index = i + 1;
+      last = i + 1;
+    }
+    if (partIndex(section.part, form) < at) {
+      first = i + 1;
     }
   });
-  return index;
+  const anchor = position && (position.before || position.after);
+  const found = anchor ? sections.findIndex((section) => section.id === anchor) : -1;
+  if (found < 0) {
+    return last;
+  }
+  const wanted = position.before ? found : found + 1;
+  return Math.min(last, Math.max(first, wanted));
 }
 
-function addSection(state, part) {
+function addSection(state, part, position) {
   const next = JSON.parse(JSON.stringify(state));
   const section = newSection(next, part);
-  next.sections.splice(insertIndex(next.sections, part, formOf(next.form)), 0, section);
+  next.sections.splice(insertIndex(next.sections, part, formOf(next.form), position), 0, section);
   return next;
+}
+
+/* The state with a connecting phrase after section id (R-797): a 4-bar body section with a smooth connect, in the region of the section after it (home when
+ * there is none), so it leads into that section. */
+function connectAfter(state, id) {
+  const next = JSON.parse(JSON.stringify(state));
+  const at = next.sections.findIndex((section) => section.id === id);
+  if (at < 0) {
+    return next;
+  }
+  const section = newSection(next, "body");
+  section.beats = barBeats(next.meter) * 4;
+  section.connect = { move: "", smoothness: "smooth" };
+  const after = next.sections[at + 1];
+  section.region = after && after.region ? JSON.parse(JSON.stringify(after.region)) : emptyRegion();
+  next.sections.splice(insertIndex(next.sections, "body", formOf(next.form), { after: id }), 0, section);
+  return next;
+}
+
+/* The connect member of a section as the body keeps it: {move?, smoothness?}, or null when it names neither. */
+function connectFromState(connect) {
+  if (!connect || typeof connect !== "object") {
+    return null;
+  }
+  const out = {};
+  if (text(connect.move) !== "") {
+    out.move = text(connect.move);
+  }
+  if (text(connect.smoothness) !== "") {
+    out.smoothness = text(connect.smoothness);
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function connectFromBody(connect) {
+  return connect && typeof connect === "object" && !Array.isArray(connect)
+    ? { move: typeof connect.move === "string" ? connect.move : "", smoothness: typeof connect.smoothness === "string" ? connect.smoothness : "" }
+    : null;
+}
+
+/* The accents of a section as the body keeps them: onsets in beats as whole numbers or fractions ("3/2"), in order, none repeated; null when there are none. */
+function accentsFromState(accents) {
+  const list = (Array.isArray(accents) ? accents : []).map((accent) => text(String(accent))).filter((accent) => /^\d+(\/\d+)?$/.test(accent));
+  const value = (accent) => {
+    const [num, den] = accent.split("/").map(Number);
+    return num / (den || 1);
+  };
+  const sorted = [...new Set(list)].sort((a, b) => value(a) - value(b));
+  return sorted.length > 0 ? sorted : null;
+}
+
+function accentsFromBody(accents) {
+  return (Array.isArray(accents) ? accents : []).filter((accent) => typeof accent === "string" || Number.isFinite(accent)).map((accent) => String(accent));
 }
 
 function removeSection(state, id) {
@@ -543,6 +611,15 @@ function sectionFromState(section, meter) {
   if (harmony !== null) {
     out.harmony = harmony;
   }
+  /* A section without a connect or accents has no such member, so a piece saved before P71 is unchanged (R-797, R-798). */
+  const connect = connectFromState(section.connect);
+  if (connect !== null) {
+    out.connect = connect;
+  }
+  const accents = accentsFromState(section.accents);
+  if (accents !== null) {
+    out.accents = accents;
+  }
   return out;
 }
 
@@ -631,7 +708,7 @@ function requestBodyOf(uses, piece) {
       entry.beats = present(section.beats) ? section.beats : null;
       entry.pickup = typeof section.pickup === "string" ? section.pickup : "0";
       entry.cadence = present(section.cadence) ? section.cadence : null;
-      copyMembers(section, entry, ["function", "region", "harmony"]);
+      copyMembers(section, entry, ["function", "region", "harmony", "connect", "accents"]);
       entry.fill = fill;
     }
     sections.push(entry);
@@ -785,6 +862,8 @@ function stateFromBody(body, id) {
       function: functionKept(section.function, section.part),
       region: regionFromBody(section.region),
       harmony: harmonyFromBody(section.harmony),
+      connect: connectFromBody(section.connect),
+      accents: accentsFromBody(section.accents),
     }));
   if (piece.motive && typeof piece.motive === "object" && text(piece.motive.item_id)) {
     state.motive = { item_id: piece.motive.item_id, version: Number(piece.motive.version) };
@@ -1350,6 +1429,8 @@ const api = {
   barBeats,
   newSection,
   addSection,
+  connectAfter,
+  insertIndex,
   removeSection,
   moveSection,
   bodyFromState,
