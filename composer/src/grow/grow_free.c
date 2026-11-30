@@ -121,6 +121,24 @@ static bool lay_ideas(const GrowThemeRequest *theme, Rational meter_start, FreeR
     return true;
 }
 
+/* A section with a motive of its own (R-811: a motif assigned to it, given by the request as a sibling of m0) is made from it,
+   as grow-theme makes a section of 4 or 8 bars from it (grow_theme.c:197-209); from m0 otherwise. */
+static void take_own_motive(const Plan *plan, NodeId section, GrowThemeRequest *theme) {
+    NodeId m0 = theme->source;
+    for (size_t i = 0; i < plan_node_constraint_count(plan, section); i++) {
+        const PlanConstraint *constraint = plan_node_constraint_at(plan, section, i);
+        if (constraint->kind != PLAN_CONSTRAINT_MOTIVE_REF) {
+            continue;
+        }
+        NodeId own = constraint->params.motive.motive;
+        if (!constraint->params.motive.has_step && own != m0 && plan_has_node(plan, own) && plan_node_kind(plan, own) == PLAN_NODE_MOTIVE &&
+            plan_node_parent(plan, own) == plan_node_parent(plan, m0) && plan_node_state(plan, own) == PLAN_STATE_GIVEN) {
+            theme->source = own;
+        }
+        return;
+    }
+}
+
 static bool read_free(const Plan *plan, FillTarget target, FreeRequest *out) {
     FreeRequest request;
     GrowThemeRequest *theme = &request.theme;
@@ -134,8 +152,11 @@ static bool read_free(const Plan *plan, FillTarget target, FreeRequest *out) {
         return false;
     }
     Rational meter_start;
-    if (!grow_read_section_target(plan, target, theme, &meter_start) ||
-        (theme->cadence != CADENCE_TYPE_PERFECT_AUTHENTIC && theme->cadence != CADENCE_TYPE_IMPERFECT_AUTHENTIC &&
+    if (!grow_read_section_target(plan, target, theme, &meter_start)) {
+        return false;
+    }
+    take_own_motive(plan, target.id, theme);
+    if ((theme->cadence != CADENCE_TYPE_PERFECT_AUTHENTIC && theme->cadence != CADENCE_TYPE_IMPERFECT_AUTHENTIC &&
          theme->cadence != CADENCE_TYPE_HALF) ||
         theme->has_start_change || theme->has_end_change || !lay_ideas(theme, meter_start, &request)) {
         return false;
