@@ -51,6 +51,7 @@ Items: the motifs, themes and pieces of a project, their versions and compositio
 | `item.update-use` | `item:<id>@v<n>` | `source_id string` | Move an item's use of a source to the source's current version |
 | `item.apply-harmony` | `item:<id>@v<n>` | `harmony string version int [section string] [note string]` | Apply a composed harmony plan to a theme or a piece section |
 | `item.combine` | none | `parts list name string [project_id string] [note string]` | Make a motif from the segments of two to four motifs |
+| `item.apply-preset` | `item:<id>@v<n>` | `preset string [version int] [name string] [into sentence\|period] [bars int] [note string]` | Make a theme from a motif or a theme with a transformation preset |
 
 ## Job
 
