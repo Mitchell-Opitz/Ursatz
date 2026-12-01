@@ -146,6 +146,85 @@ static void test_contrast(void) {
     assert(is(vector.distance[CONTRAST_ASPECT_CONTOUR], 1, 1) && is(vector.distance[CONTRAST_ASPECT_RHYTHM], 1, 1));
 }
 
+static DimensionNote marked(long long onset_num, long long onset_den, long long length_num, long long length_den, int pitch, int dynamic,
+                            bool percussion) {
+    DimensionNote result = note(onset_num, onset_den, length_num, length_den, pitch);
+    result.dynamic = dynamic;
+    result.percussion = percussion;
+    return result;
+}
+
+/* Dynamics (R-843): the mean level, an unmarked note counted 3 (mp). */
+static void test_dynamics(void) {
+    const DimensionNote notes[3] = {marked(0, 1, 1, 4, 60, 3, false), marked(1, 4, 1, 4, 62, 5, false), marked(1, 2, 1, 4, 64, 0, false)};
+    DimensionSpan span = {notes, 3, q(3, 4), q(1, 4)};
+    Rational value = q(0, 1);
+    assert(strcmp(dimension_name(DIMENSION_DYNAMICS), "dynamics") == 0 && strcmp(dimension_name(DIMENSION_INTENSITY), "intensity") == 0);
+    assert(dimension_measure(DIMENSION_DYNAMICS, &span, &value) == DIMENSION_OK && is(value, 11, 3));
+    const DimensionNote plain[2] = {note(0, 1, 1, 4, 60), note(1, 4, 1, 4, 62)};
+    DimensionSpan unmarked = {plain, 2, q(1, 2), q(1, 4)};
+    assert(dimension_measure(DIMENSION_DYNAMICS, &unmarked, &value) == DIMENSION_OK && is(value, 3, 1));
+}
+
+/* Percussion notes: density and dynamics count them; register, brightness and tension leave them out (R-843). */
+static void test_percussion(void) {
+    const DimensionNote notes[5] = {marked(0, 1, 1, 4, 60, 4, false), marked(1, 4, 1, 4, 60, 4, false), marked(1, 2, 1, 4, 60, 4, false),
+                                    marked(3, 4, 1, 4, 60, 4, false), marked(0, 1, 1, 4, 36, 0, true)};
+    DimensionSpan span = {notes, 5, q(1, 1), q(1, 1), true, 0, NULL};
+    Rational value = q(0, 1);
+    assert(dimension_measure(DIMENSION_REGISTER, &span, &value) == DIMENSION_OK && is(value, 60, 1));
+    assert(dimension_measure(DIMENSION_DENSITY, &span, &value) == DIMENSION_OK && is(value, 5, 1));
+    assert(dimension_measure(DIMENSION_DYNAMICS, &span, &value) == DIMENSION_OK && is(value, 19, 5));
+    assert(dimension_measure(DIMENSION_BRIGHTNESS, &span, &value) == DIMENSION_OK && is(value, 4, 1)); /* no degree sounds: 1 + 6 halves */
+    const DimensionNote drums[2] = {marked(0, 1, 1, 4, 36, 0, true), marked(1, 4, 1, 4, 38, 0, true)};
+    DimensionSpan only_drums = {drums, 2, q(1, 2), q(1, 4)};
+    assert(dimension_measure(DIMENSION_REGISTER, &only_drums, &value) == DIMENSION_ERR_INVALID_INPUT);
+    assert(dimension_measure(DIMENSION_DENSITY, &only_drums, &value) == DIMENSION_OK && is(value, 1, 1));
+    assert(dimension_measure(DIMENSION_TENSION, &only_drums, &value) == DIMENSION_ERR_INVALID_INPUT);
+}
+
+/* Intensity (R-843): the weighted mean of the shares, a refused dimension left out, the refusals. */
+static void test_intensity(void) {
+    const DimensionNote notes[4] = {marked(0, 1, 1, 4, 60, 4, false), marked(1, 4, 1, 4, 60, 4, false), marked(1, 2, 1, 4, 60, 4, false),
+                                    marked(3, 4, 1, 4, 60, 4, false)};
+    Rational value = q(0, 1);
+    /* four quarter notes at MIDI 60, mf, with a whole-note beat: register 24/48, density 4/8, dynamics 3/5, mean 8/15 */
+    DimensionSpan whole_beat = {notes, 4, q(1, 1), q(1, 1)};
+    assert(dimension_measure(DIMENSION_INTENSITY, &whole_beat, &value) == DIMENSION_OK && is(value, 8, 15));
+    /* with a quarter beat the same notes are 1 a beat: density 1/8, mean (1/2 + 1/8 + 3/5) / 3 */
+    DimensionSpan quarter_beat = {notes, 4, q(1, 1), q(1, 4)};
+    assert(dimension_measure(DIMENSION_INTENSITY, &quarter_beat, &value) == DIMENSION_OK && is(value, 49, 120));
+    /* a share is clamped: a note above C6 is 1, one below C2 is 0 */
+    const DimensionNote high[1] = {marked(0, 1, 1, 4, 100, 6, false)};
+    const DimensionNote low[1] = {marked(0, 1, 1, 4, 20, 1, false)};
+    DimensionSpan loud = {high, 1, q(1, 4), q(1, 4)};
+    DimensionSpan quiet = {low, 1, q(1, 4), q(1, 4)};
+    const unsigned register_dynamics[DIMENSION_COUNT] = {1, 0, 0, 0, 1, 0};
+    loud.weights = register_dynamics;
+    quiet.weights = register_dynamics;
+    assert(dimension_measure(DIMENSION_INTENSITY, &loud, &value) == DIMENSION_OK && is(value, 1, 1));
+    assert(dimension_measure(DIMENSION_INTENSITY, &quiet, &value) == DIMENSION_OK && is(value, 0, 1));
+    /* a weight of 3 counts three times: (3 * 1/2 + 3/5) / 4 */
+    const unsigned tripled[DIMENSION_COUNT] = {3, 0, 0, 0, 1, 0};
+    whole_beat.weights = tripled;
+    assert(dimension_measure(DIMENSION_INTENSITY, &whole_beat, &value) == DIMENSION_OK && is(value, 21, 40));
+    /* brightness weighted with no center is left out: the others' mean */
+    const unsigned with_brightness[DIMENSION_COUNT] = {1, 0, 1, 0, 0, 0};
+    whole_beat.weights = with_brightness;
+    assert(dimension_measure(DIMENSION_INTENSITY, &whole_beat, &value) == DIMENSION_OK && is(value, 1, 2));
+    /* tension weighted alone over a span with no triad, and all-zero weights, are refused */
+    const unsigned tension_only[DIMENSION_COUNT] = {0, 0, 0, 1, 0, 0};
+    const unsigned none[DIMENSION_COUNT] = {0, 0, 0, 0, 0, 0};
+    whole_beat.weights = tension_only;
+    assert(dimension_measure(DIMENSION_INTENSITY, &whole_beat, &value) == DIMENSION_ERR_INVALID_INPUT);
+    whole_beat.weights = none;
+    assert(dimension_measure(DIMENSION_INTENSITY, &whole_beat, &value) == DIMENSION_ERR_INVALID_INPUT);
+    /* the intensity's own weight is not read */
+    const unsigned own[DIMENSION_COUNT] = {0, 0, 0, 0, 0, 9};
+    whole_beat.weights = own;
+    assert(dimension_measure(DIMENSION_INTENSITY, &whole_beat, &value) == DIMENSION_ERR_INVALID_INPUT);
+}
+
 static void test_refusals(void) {
     const DimensionNote notes[1] = {note(0, 1, 1, 4, 60)};
     DimensionSpan good = {notes, 1, q(1, 4), q(1, 4)};
@@ -177,6 +256,9 @@ int main(void) {
     test_brightness();
     test_tension();
     test_contrast();
+    test_dynamics();
+    test_percussion();
+    test_intensity();
     test_refusals();
     printf("test_dimension: ok\n");
     return 0;
