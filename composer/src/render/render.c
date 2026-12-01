@@ -68,6 +68,8 @@ void rendered_plan_destroy(RenderedPlan *rendered) {
     }
     free(rendered->sections);
     free(rendered->form_name);
+    free(rendered->chords);
+    free(rendered->accompaniments);
     memset(rendered, 0, sizeof(*rendered));
 }
 
@@ -639,6 +641,61 @@ static PlanRenderResult tuning_create(TuningSystem **out) {
     return PLAN_RENDER_OK;
 }
 
+static int compare_span_start(const TimeSpan *a, const TimeSpan *b) {
+    return rational_cmp(a->start.value, b->start.value);
+}
+
+static int compare_chords(const void *left, const void *right) {
+    return compare_span_start(left, right);
+}
+
+static int compare_accompaniments(const void *left, const void *right) {
+    return compare_span_start(&((const RenderedAccompaniment *)left)->span, &((const RenderedAccompaniment *)right)->span);
+}
+
+/* The span of a lane span as the pedal reads it, from the start of the render. */
+static bool pedal_span(const PlanSpan *range, PlanSpan span, TimeSpan *out) {
+    Rational end;
+    if (plan_span_end(span, &end) != PLAN_OK) {
+        return false;
+    }
+    out->start = musical_time_of(from_range_start(span.start, range));
+    out->end = musical_time_of(from_range_start(end, range));
+    return true;
+}
+
+/* Notes a harmony span as a chord of the render, and an inner voice span with an accompaniment constraint as an accompaniment (R-832):
+   what the pedal of a keyboard part is written from. The arrays are made on first use, with room for every lane span. */
+static PlanRenderResult collect_pedal_source(const Plan *plan, LaneSpanId id, PlanLaneKind lane, const PlanSpan *range, size_t span_count,
+                                             RenderedPlan *out) {
+    TimeSpan span;
+    if (!pedal_span(range, plan_lane_span_span(plan, id), &span)) {
+        return PLAN_RENDER_OK;
+    }
+    if (lane == PLAN_LANE_HARMONY) {
+        if (!out->chords && !(out->chords = calloc(span_count + 1, sizeof(TimeSpan)))) {
+            return PLAN_RENDER_ERR_ALLOC;
+        }
+        out->chords[out->chord_count++] = span;
+        return PLAN_RENDER_OK;
+    }
+    for (size_t c = 0; c < plan_lane_span_constraint_count(plan, id); c++) {
+        const PlanConstraint *constraint = plan_lane_span_constraint_at(plan, id, c);
+        if (constraint->kind != PLAN_CONSTRAINT_ACCOMPANIMENT) {
+            continue;
+        }
+        if (!out->accompaniments && !(out->accompaniments = calloc(span_count + 1, sizeof(RenderedAccompaniment)))) {
+            return PLAN_RENDER_ERR_ALLOC;
+        }
+        RenderedAccompaniment *item = &out->accompaniments[out->accompaniment_count++];
+        item->span = span;
+        item->pattern = constraint->params.accompaniment.pattern;
+        snprintf(item->pattern_id, sizeof(item->pattern_id), "%s", constraint->params.accompaniment.pattern_id);
+        break;
+    }
+    return PLAN_RENDER_OK;
+}
+
 static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, RenderedPlan *out) {
     size_t span_count = plan_lane_span_count(plan);
     size_t skipped_capacity = 0;
@@ -674,6 +731,10 @@ static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, Ren
             harmonies[harmony_count].harmony = &plan_lane_span_payload(plan, id)->harmony;
             harmony_count++;
         }
+        if (result == PLAN_RENDER_OK && (lane == PLAN_LANE_HARMONY || lane == PLAN_LANE_INNER_VOICE) &&
+            !node_is_material(plan, plan_lane_span_owner(plan, id)) && !node_is_seam(plan, plan_lane_span_owner(plan, id))) {
+            result = collect_pedal_source(plan, id, lane, range, span_count, out);
+        }
         if (!in_range(plan_lane_span_span(plan, id), lane, range)) {
             continue;
         }
@@ -706,6 +767,15 @@ static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, Ren
         } else if (plan_is_note_lane(lane)) {
             note_spans[note_span_count++] = id;
             note_count += plan_lane_span_payload(plan, id)->notes.note_count;
+        }
+    }
+
+    if (result == PLAN_RENDER_OK) {
+        if (out->chord_count > 1) {
+            qsort(out->chords, out->chord_count, sizeof(TimeSpan), compare_chords);
+        }
+        if (out->accompaniment_count > 1) {
+            qsort(out->accompaniments, out->accompaniment_count, sizeof(RenderedAccompaniment), compare_accompaniments);
         }
     }
 
@@ -986,6 +1056,10 @@ static PlanRenderResult render_checked(const Plan *plan, const PlanSpan *range, 
         if (plan_scoring(plan) != NULL) {
             out->has_scoring = true;
             out->scoring = *plan_scoring(plan);
+        }
+        if (plan_keyboard(plan) != NULL) {
+            out->has_keyboard = true;
+            out->keyboard = *plan_keyboard(plan);
         }
     }
     if (result != PLAN_RENDER_OK) {

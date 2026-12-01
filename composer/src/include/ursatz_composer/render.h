@@ -7,7 +7,9 @@
 #include <model/pitch/pitch_numeric_value.h>
 #include <model/time/meter_map.h>
 #include <model/time/musical_time.h>
+#include <model/time/time_span.h>
 
+#include <plan/plan_constraint.h>
 #include <plan/plan_lanes.h>
 #include <plan/plan_lines.h>
 #include <plan/plan.h>
@@ -75,6 +77,14 @@ typedef struct {
     MusicalTime position;  /* from the start of the render */
 } RenderedSection;
 
+/* The accompaniment an inner voice span was written as (R-832): its span and the pattern word of its constraint, with the K11 entry id of
+   the pattern ENTRY ("" for the other patterns: `plan_accompaniment_entry_id` names the four words'). */
+typedef struct {
+    TimeSpan span;
+    PlanAccompanimentPattern pattern;
+    char pattern_id[PLAN_PATTERN_ID_MAX];
+} RenderedAccompaniment;
+
 typedef enum {
     RENDER_SKIP_NOT_REALIZED,   /* the span is Constrained */
     RENDER_SKIP_LANE_NOT_RENDERED, /* the lane makes no sound yet (harmony) */
@@ -113,6 +123,12 @@ typedef struct {
     PlanLines lines;                  /* the plan's lines table (R-818): count 0 when the plan has none */
     bool has_scoring;                 /* the plan has a scoring (R-819) */
     PlanScoring scoring;              /* the plan's scoring, when has_scoring */
+    TimeSpan *chords;                 /* owned; the span of each harmony lane span outside material and the seam, in start order (the pedal's chords, R-832) */
+    size_t chord_count;
+    RenderedAccompaniment *accompaniments; /* owned; each inner voice span outside material and the seam with an accompaniment constraint, in start order */
+    size_t accompaniment_count;
+    bool has_keyboard;                /* the plan has keyboard choices (R-832) */
+    PlanKeyboard keyboard;            /* the plan's keyboard choices, when has_keyboard */
 } RenderedPlan;
 
 /* Renders plan into *out, which the caller destroys. On failure *out is empty and safe to destroy. */
