@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <cJSON.h>
+
 #include <ursatz_analyzer_internal/input_pipeline.h>
 #include <ursatz_analyzer/analyzer_api.h>
 #include <io/imported_score.h>
@@ -17,6 +19,7 @@
  *     JSON of tests/snapshots/gui/<stem>.playback.json byte for byte; with
  *     URSATZ_UPDATE_GOLDENS=1 the files are rewritten (and the run exits 2),
  *   - the numbers behind the JSON hold: tempo from 0 in time order, MIDI numbers 0 to 127, the end the latest note end,
+ *   - each part holds the program the import read, and a channel 10 part is marked percussion (R-825),
  *   - a value scale of 2 multiplies the tempo regions by 2 (and a MIDI file's region positions), as the GUI did,
  *   - the argument errors.
  *
@@ -121,6 +124,52 @@ static void check_velocity(void) {
     imported_score_destroy(&notes);
 }
 
+/* The program and the percussion of each part (R-825): a file with the programs 56 and 73 on two channels and a note on channel 10 writes the programs
+   56 and 73 and 0 for the drums, and "percussion": true on the drum part alone. */
+static void check_programs(void) {
+    static const unsigned char SMF[] = {
+        0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xE0, /* format 0, one track, 480 */
+        0x4D, 0x54, 0x72, 0x6B, 0x00, 0x00, 0x00, 0x25,                                   /* the track, 37 bytes */
+        0x00, 0xC0, 0x38,                                                                 /* channel 1: program 56 */
+        0x00, 0xC1, 0x49,                                                                 /* channel 2: program 73 */
+        0x00, 0x90, 0x3C, 0x64, 0x83, 0x60, 0x80, 0x3C, 0x00,                             /* C4 on channel 1 */
+        0x00, 0x91, 0x40, 0x64, 0x83, 0x60, 0x81, 0x40, 0x00,                             /* E4 on channel 2 */
+        0x00, 0x99, 0x24, 0x64, 0x83, 0x60, 0x89, 0x24, 0x00,                             /* key 36 on channel 10 */
+        0x00, 0xFF, 0x2F, 0x00};
+    ImportedScore notes;
+    CHECKF(imported_score_import_buffer(SMF, sizeof(SMF), IMPORTED_FORMAT_MIDI, &notes, NULL) == IMPORTED_SCORE_OK, "programs: cannot import");
+    AnalyzerPlayback playback;
+    char *json = NULL;
+    CHECKF(analyzer_playback_build(&notes, &playback) == URSATZ_OK && playback.note_count == 3, "programs: build");
+    CHECKF(analyzer_playback_to_json(&playback, &notes, &json) == URSATZ_OK && json != NULL, "programs: json");
+    if (json) {
+        cJSON *document = cJSON_Parse(json);
+        const cJSON *parts = cJSON_GetObjectItemCaseSensitive(document, "parts");
+        CHECKF(cJSON_GetArraySize(parts) == 3, "programs: %d parts", cJSON_GetArraySize(parts));
+        bool seen[128] = {false};
+        int drums = 0;
+        const cJSON *part = NULL;
+        cJSON_ArrayForEach(part, parts) {
+            const cJSON *program = cJSON_GetObjectItemCaseSensitive(part, "program");
+            const cJSON *percussion = cJSON_GetObjectItemCaseSensitive(part, "percussion");
+            int number = cJSON_IsNumber(program) ? (int)program->valuedouble : -1;
+            CHECKF(number >= 0 && number <= 127, "programs: program %d", number);
+            if (number >= 0 && number <= 127) {
+                seen[number] = true;
+            }
+            if (percussion) {
+                CHECKF(cJSON_IsTrue(percussion) && number == 0, "programs: the drum part is program %d", number);
+                drums++;
+            }
+        }
+        CHECKF(seen[56] && seen[73] && seen[0] && drums == 1, "programs: 56 %d, 73 %d, 0 %d, %d drum parts", seen[56], seen[73], seen[0], drums);
+        cJSON_Delete(document);
+    }
+    free(json);
+    analyzer_playback_destroy(&playback);
+    imported_score_destroy(&notes);
+}
+
 static double round_to_milli(double value) {
     return floor(value * 1000.0 + 0.5) / 1000.0;
 }
@@ -212,6 +261,7 @@ int main(int argc, char **argv) {
     }
     check_scale();
     check_velocity();
+    check_programs();
     check_arguments();
     const char *name = smoke ? "test_playback_smoke" : "test_playback";
     return update ? test_goldens_updated(name) : test_finish(name);

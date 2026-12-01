@@ -64,6 +64,47 @@ check(!ctx.log.some((row) => row[1] === "start"), "a key that is not decoded yet
 await new Promise((resolve) => setTimeout(resolve, 5));
 check(fetched.includes("data:c4") && globalThis.MIDI.Soundfont.acoustic_grand_piano.Ab5 === undefined, "a pitch with no sample in the font stays silent without a failure");
 
+/* Each source has its own script, buffers and decoding: the trumpet and the drum kit load their own globals and never share a key (R-825). */
+fetched.length = 0;
+globalThis.MIDI.Soundfont.trumpet = { C5: "data:trumpet-c5", C4: "data:trumpet-c4" };
+globalThis.MIDI.Soundfont.percussion = { C2: "data:kick", D2: "data:snare", E2: "data:drum-e2" };
+const trumpetCtx = recorder();
+await registry.sourceForProgram(56).load(trumpetCtx, { pitches: [72] });
+await registry.sourceForPart(3, { program: 0, percussion: true }).load(trumpetCtx, { pitches: [36, 38] });
+check(same(fetched.sort(), ["data:kick", "data:snare", "data:trumpet-c5"]), "the trumpet and the drum kit each fetch their own keys");
+trumpetCtx.log.length = 0;
+registry.sourceForProgram(56).start(trumpetCtx, { kind: "bus" }, { pitch: 72, velocity: 0.7, when: 2, duration: 0.5 });
+check(trumpetCtx.log.some((row) => row[0] === "sample" && row[1] === "start"), "a loaded trumpet key plays");
+trumpetCtx.log.length = 0;
+registry.sourceForProgram(0).start(trumpetCtx, { kind: "bus" }, { pitch: 72, velocity: 0.7, when: 2, duration: 0.5 });
+check(!trumpetCtx.log.some((row) => row[1] === "start"), "the piano did not decode the trumpet's key: a note of another source's cache is skipped");
+
+/* The percussion source plays only the keys 35 to 81 of the kit and skips any other. */
+const drums = SoundSources.gmPercussion;
+trumpetCtx.log.length = 0;
+drums.start(trumpetCtx, { kind: "bus" }, { pitch: 38, velocity: 0.7, when: 2, duration: 0.01 });
+check(trumpetCtx.log.some((row) => row[0] === "sample" && row[1] === "start" && row[2] === 2), "a drum key of the kit plays its sample");
+check(trumpetCtx.log.some((row) => row[0] === "sample.rate" && row[2] === 1), "at its own rate, never shifted");
+trumpetCtx.log.length = 0;
+fetched.length = 0;
+drums.start(trumpetCtx, { kind: "bus" }, { pitch: 30, velocity: 0.7, when: 2, duration: 0.01 });
+drums.start(trumpetCtx, { kind: "bus" }, { pitch: 90, velocity: 0.7, when: 2, duration: 0.01 });
+await new Promise((resolve) => setTimeout(resolve, 5));
+check(trumpetCtx.log.length === 0 && fetched.length === 0, "keys 30 and 90 are outside 35 to 81: skipped, and not even fetched");
+fetched.length = 0;
+await drums.load(trumpetCtx, { pitches: [30, 82, 90] });
+check(fetched.length === 0, "loading the kit for pitches outside it fetches nothing (an absent key of the font would have been fetched once)");
+
+/* A drum plays to the end of its sample, whatever the length of its note. */
+trumpetCtx.log.length = 0;
+drums.start(trumpetCtx, { kind: "bus" }, { pitch: 38, velocity: 0.7, when: 2, duration: 0.01 });
+check(trumpetCtx.log.some((row) => row[0] === "gain.gain" && row[1] === "set" && row[3] === 4), "a drum is held for its sample's length (2 s), not its note's");
+
+/* The programs of the sounds. */
+check(["gm-trumpet", "gm-trombone", "gm-french-horn", "gm-electric-bass", "gm-strings", "gm-flute", "gm-clarinet", "gm-square-lead"].join() === [56, 57, 60, 33, 48, 73, 71, 80].map((p) => registry.sourceForProgram(p).id).join(), "programs 56, 57, 60, 33, 48, 73, 71 and 80 map to their sounds");
+check(registry.sourceForProgram(90).id === "gm-piano" && registry.sourceForProgram(0).id === "gm-piano", "program 90 falls back to the piano, and the piano keeps 0");
+check(registry.sourceForPart(5, { program: 56, percussion: true }).id === "gm-percussion", "a percussion part plays the kit whatever its program");
+
 /* The basic synth needs no files. */
 await SoundSources.basicSynth.load(ctx);
 const synthCtx = recorder();

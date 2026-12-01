@@ -42,4 +42,23 @@ try {
 }
 check(threw, "a source without load and start is rejected");
 
+/* Percussion parts (R-825): one source for them, and the part override still wins. */
+check(registry.sourceForPart(4, { program: 73, percussion: true }).id === "flute", "with no percussion source a percussion part follows its program");
+registry.register(source("kit"));
+registry.mapPercussion("kit");
+check(registry.sourceForPart(4, { program: 73, percussion: true }).id === "kit", "a percussion part plays the percussion source, whatever its program");
+check(registry.sourceForPart(4, { program: 73, percussion: false }).id === "flute" && registry.sourceForPart(4, 73).id === "flute", "a part that is not percussion, and a program number alone, play by program");
+registry.setPartSource(4, "piano");
+check(registry.sourceForPart(4, { program: 73, percussion: true }).id === "piano", "an override of a percussion part wins over the percussion source");
+registry.setPartSource(4, null);
+registry.mapPercussion(null);
+check(registry.sourceForPart(4, { program: 0, percussion: true }).id === "piano", "clearing the percussion source goes back to the program");
+let percussionThrew = false;
+try {
+  registry.mapPercussion("missing");
+} catch (err) {
+  percussionThrew = true;
+}
+check(percussionThrew, "mapping percussion to an unknown source throws");
+
 finish();
