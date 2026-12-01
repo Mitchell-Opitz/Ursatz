@@ -256,6 +256,54 @@
         }
       }
     },
+    "lines": {
+      "type": "array",
+      "description": "Present when the request had `lines` (API 4.15, R-818): one report for each theme, in the order of themes.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "harmony": {
+            "type": "object",
+            "required": [
+              "notes",
+              "thirds",
+              "sixths",
+              "held",
+              "chord",
+              "rests"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "notes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "thirds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sixths": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "held": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "chord": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rests": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
     "construction": {
       "type": "object",
       "description": "The construction as the request gave it.",

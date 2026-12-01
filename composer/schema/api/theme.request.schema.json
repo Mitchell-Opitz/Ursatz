@@ -280,6 +280,62 @@
         }
       ]
     },
+    "lines": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "description": "The lines written beside the melody, bass and accompaniment of the composed theme (R-818, lines.md). B6 to B8 add counter_melody, layers and drums.",
+          "properties": {
+            "harmony": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "description": "A harmony line of diatonic thirds and sixths against the melody (R-820).",
+                  "properties": {
+                    "side": {
+                      "enum": [
+                        "below",
+                        "above"
+                      ]
+                    },
+                    "prefer": {
+                      "enum": [
+                        "thirds",
+                        "sixths"
+                      ]
+                    },
+                    "break": {
+                      "type": "array",
+                      "maxItems": 32,
+                      "description": "Where the line breaks away from the melody: \"cadence\" (the last bar of each phrase) and bar numbers from 1.",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "const": "cadence"
+                          },
+                          {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
     "style": {
       "type": [
         "string",
