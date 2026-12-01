@@ -1,5 +1,6 @@
 ursatz_test(knowledge_snapshot SOURCES test_knowledge_snapshot.c LIBS ursatz_theory VALGRIND)
 ursatz_test(instrument_entries SOURCES test_instrument_entries.c LIBS ursatz_theory VALGRIND)
+ursatz_test(percussion_map SOURCES test_percussion_map.c LIBS ursatz_theory VALGRIND)
 ursatz_test(vocabulary_entries SOURCES test_vocabulary_entries.c LIBS ursatz_theory cjson
     DEFINITIONS HINDEMITH_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../../../../knowledge/vocabulary/hindemith.json" VALGRIND)
 ursatz_test(form_entries SOURCES test_form_entries.c LIBS ursatz_theory VALGRIND)
