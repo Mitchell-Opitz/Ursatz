@@ -57,3 +57,8 @@ library/realization/playability.c musical_time_of  # helper of playability_check
 library/realization/playability.c pedal_down  # helper of playability_check, which no application calls until P75 B5; the line goes when B5 calls it
 library/realization/playability.c pedal_holds  # helper of playability_check, which no application calls until P75 B5; the line goes when B5 calls it
 library/realization/playability.c span_of  # helper of playability_check, which no application calls until P75 B5; the line goes when B5 calls it
+composer/src/api/api_keyboard.c add_findings  # P75 B6: the theme, piece and export requests call it from commit 2; the line goes then
+composer/src/api/api_keyboard.c api_add_playability  # P75 B6: the theme, piece and export requests call it from commit 2; the line goes then
+composer/src/api/api_keyboard.c api_read_keyboard  # P75 B6: the theme, piece and export requests call it from commit 2; the line goes then
+composer/src/api/api_keyboard.c heard_name  # P75 B6: the theme, piece and export requests call it from commit 2; the line goes then
+composer/src/api/api_keyboard.c prefer_flats_at  # P75 B6: the theme, piece and export requests call it from commit 2; the line goes then

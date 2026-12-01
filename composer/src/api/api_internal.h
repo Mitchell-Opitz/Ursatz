@@ -10,6 +10,7 @@
 #include <ursatz_composer/export.h>
 #include <ursatz_composer/fill_target.h>
 #include <plan/plan_lanes.h>
+#include <plan/plan_lines.h>
 #include <ursatz_composer/preferences.h>
 #include <ursatz_composer/motive.h>
 #include <ursatz_composer/regenerate.h>
@@ -128,6 +129,20 @@ bool api_read_preset_name(const cJSON *request, const char **name, UrsatzError *
  * *out as the plan's scoring. A refusal is URSATZ_ERR_REQUEST at "/arrangement/...".
  */
 UrsatzStatus api_read_arrangement(const cJSON *request, const KnowledgeSnapshot *knowledge, PlanScoring *out, bool *given, UrsatzError *error);
+
+/*
+ * The request member `keyboard` (R-833, docs/keyboard.md): how a piano part is written. Absent or null: *given is false and *out is zeroed.
+ * Else an object of `hands` (`lines` or `fit`, default `fit`) and `pedal` (`none`, `chords` or `pattern`, default `pattern`), read into *out as
+ * the plan's keyboard choices. A refusal is URSATZ_ERR_REQUEST at "/keyboard/hands", "/keyboard/pedal" or "/keyboard" (another member).
+ */
+UrsatzStatus api_read_keyboard(const cJSON *request, PlanKeyboard *out, bool *given, UrsatzError *error);
+
+/*
+ * Adds the response member `playability` to `document`: the plan is rendered with its own keyboard choices and each part of the work is
+ * checked (playability_check) for its instrument; the member is [{"part", "rule" (the K13 code), "bar", "beat" ({numerator, denominator}), "staff",
+ * "message" (the template of the entry ursatz.rule.<code>, filled)}], empty when nothing is found.
+ */
+UrsatzStatus api_add_playability(cJSON *document, const Plan *plan, const KnowledgeSnapshot *knowledge, UrsatzError *error);
 
 /*
  * The theme request member `lines` (R-818, docs/lines.md): absent or null is not given (*given false, *out zeroed). Else an object of `harmony` (null or
