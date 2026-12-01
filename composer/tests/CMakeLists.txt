@@ -857,6 +857,12 @@ ursatz_test(test_arrangement LIBS ursatz_composer_engine composer_test_support c
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_arrangement_files)
 
+# The keyboard member and the playability report (R-833): the theme and ternary fixtures in fixtures/keyboard, the export of their plan, the refusals. It writes a
+# theme and a piece request and response and an export response (kinds theme, piece and export) for test_api_schema.
+ursatz_test(test_keyboard LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_keyboard_files)
+
 # The harmony line (R-818, R-820): the knight theme with `lines.harmony`, its breaks and sides, the refusals. It writes a theme request and response (kind theme)
 # for test_api_schema.
 ursatz_test(test_harmony_line LIBS ursatz_composer_engine composer_test_support cjson
@@ -916,7 +922,7 @@ endif()
 # schema/api/<kind>.schema.json (needs python3 with jsonschema).
 if(URSATZ_JSONSCHEMA_PYTHON)
     set(API_FILE_LOCKS api_core_files api_motive_files api_variants_files api_combine_files api_theme_files api_piece_files api_parts_files
-        api_plan_workflow_files api_material_files api_vocabulary_files api_critique_files api_palette_files api_lab_files api_arrangement_files api_lines_files api_counter_files api_layers_files api_drums_files)
+        api_plan_workflow_files api_material_files api_vocabulary_files api_critique_files api_palette_files api_lab_files api_arrangement_files api_lines_files api_counter_files api_layers_files api_drums_files api_keyboard_files)
     ursatz_test(test_api_schema COMMAND ${CMAKE_COMMAND} -DPYTHON=${URSATZ_JSONSCHEMA_PYTHON}
                      -DVALIDATOR=${CMAKE_SOURCE_DIR}/tests/support/validate_schema.py
                      -DKINDS=versions,export,motive,variant_operations,variants,recognize,combine,random_motive,theme,piece,piece_variations,plan,fill,lock,regenerate,variations,progression,counterpoint,develop,grow,vocabulary,forms,validate,critique,palette
