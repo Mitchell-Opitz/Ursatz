@@ -15,6 +15,7 @@
 #include <ursatz_composer/regenerate.h>
 #include <ursatz_composer/variant_registry.h>
 #include <ursatz_composer/style.h>
+#include <ursatz_composer/lines.h>
 #include "util/job.h"
 
 /* Parses the request text into *out (the caller deletes it). Checks "api_version" when present. On failure sets error and returns the status. */
@@ -127,6 +128,14 @@ bool api_read_preset_name(const cJSON *request, const char **name, UrsatzError *
  * *out as the plan's scoring. A refusal is URSATZ_ERR_REQUEST at "/arrangement/...".
  */
 UrsatzStatus api_read_arrangement(const cJSON *request, const KnowledgeSnapshot *knowledge, PlanScoring *out, bool *given, UrsatzError *error);
+
+/*
+ * The theme request member `lines` (R-818, docs/lines.md): absent or null is not given (*given false, *out zeroed). Else an object of `harmony` (null or
+ * {side below|above, prefer thirds|sixths, break: at most 32 of "cadence" and bar numbers from 1}), and the later lines. A member that is not one is
+ * refused at "/lines/<x>": "lines takes harmony, counter_melody, layers and drums". `meter` is the request's meter text ("4/4").
+ */
+UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowledge, const char *meter, LinesRequest *out, bool *given,
+                            UrsatzError *error);
 
 /* A seed from the clock, for a request that gives none. */
 unsigned long api_default_seed(void);

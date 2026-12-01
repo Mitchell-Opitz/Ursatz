@@ -6,6 +6,7 @@ add_library(ursatz_composer_engine STATIC
     api/api_versions.c
     api/api_export.c
     api/api_arrangement.c
+    api/api_lines.c
     api/api_motive_request.c
     api/api_motive.c
     api/api_variants.c

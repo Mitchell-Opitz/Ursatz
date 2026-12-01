@@ -657,6 +657,8 @@ typedef struct {
     cJSON *transform_echo;    /* the response's "transform" (R-809), NULL for a request without one */
     PlanScoring scoring;      /* the request's "arrangement" (R-819), set on each made theme's plan */
     bool has_scoring;
+    LinesRequest lines;       /* the request's "lines" (R-818), written on each made theme's plan */
+    bool has_lines;
 } ThemeState;
 
 /*
@@ -919,6 +921,14 @@ static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOu
     if (status != URSATZ_OK) {
         return status;
     }
+    {
+        const cJSON *meter_member = cJSON_GetObjectItemCaseSensitive(request, "meter");
+        status = api_read_lines(request, setup->knowledge, cJSON_IsString(meter_member) ? meter_member->valuestring : "4/4", &state->lines,
+                                &state->has_lines, error);
+        if (status != URSATZ_OK) {
+            return status;
+        }
+    }
     if (state->brief.style) {
         status = api_load_blend(state->brief.style, state->brief.blend, &weights, state->brief.without,
                                 state->brief.text.without_count, &state->style, error);
@@ -969,6 +979,32 @@ static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOu
     return URSATZ_OK;
 }
 
+/* The response's "lines": one report a theme, {"harmony": {notes, thirds, sixths, held, chord, rests}} for each line the request asked for. */
+static cJSON *lines_reports_json(const LinesReport *reports, size_t count) {
+    cJSON *array = cJSON_CreateArray();
+    for (size_t t = 0; array && t < count; t++) {
+        cJSON *item = cJSON_CreateObject();
+        bool ok = item != NULL;
+        if (ok && reports[t].has_harmony) {
+            const LinesHarmonyReport *h = &reports[t].harmony;
+            cJSON *harmony = cJSON_CreateObject();
+            ok = harmony && cJSON_AddNumberToObject(harmony, "notes", (double)h->notes) && cJSON_AddNumberToObject(harmony, "thirds", (double)h->thirds) &&
+                 cJSON_AddNumberToObject(harmony, "sixths", (double)h->sixths) && cJSON_AddNumberToObject(harmony, "held", (double)h->held) &&
+                 cJSON_AddNumberToObject(harmony, "chord", (double)h->chord) && cJSON_AddNumberToObject(harmony, "rests", (double)h->rests) &&
+                 cJSON_AddItemToObject(item, "harmony", harmony);
+            if (!ok) {
+                cJSON_Delete(harmony);
+            }
+        }
+        if (!ok || !cJSON_AddItemToArray(array, item)) {
+            cJSON_Delete(item);
+            cJSON_Delete(array);
+            return NULL;
+        }
+    }
+    return array;
+}
+
 UrsatzStatus composer_api_theme(const ComposerContext *context, const char *request_json,
                                   const UrsatzJob *job, ComposerResponse *out) {
     memset(out, 0, sizeof *out);
@@ -997,6 +1033,22 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
             status = api_grow_run(&state.setup, &state.run, &out->error);
         }
     }
+    LinesReport *line_reports = NULL;
+    if (status == URSATZ_OK && state.has_lines) {
+        ComposerChords chords;
+        line_reports = (LinesReport *)calloc(state.run.made > 0 ? state.run.made : 1, sizeof(LinesReport));
+        if (line_reports == NULL || !composer_chords_init(&chords, context->knowledge, NULL, 0)) {
+            status = api_fail_alloc(&out->error);
+        }
+        for (size_t t = 0; status == URSATZ_OK && t < state.run.made; t++) {
+            /* the lines are written on each theme's plan after its composition, so the compose run and the critic hear the theme as composed */
+            PlanResult written = lines_write(state.run.themes[t].plan, &state.lines, &chords, state.run.themes[t].seed, &line_reports[t]);
+            if (written != PLAN_OK) {
+                status = written == PLAN_ERR_ALLOC ? api_fail_alloc(&out->error)
+                                                   : api_fail(&out->error, URSATZ_ERR_INTERNAL, "/lines", "cannot write the lines of the theme");
+            }
+        }
+    }
     for (size_t t = 0; status == URSATZ_OK && state.has_scoring && t < state.run.made; t++) {
         /* the arrangement is part of each plan, so its plan file, MIDI and MusicXML are arranged (R-819) */
         if (plan_set_scoring(state.run.themes[t].plan, &state.scoring) != PLAN_OK) {
@@ -1015,6 +1067,10 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
         const cJSON *chords = cJSON_GetObjectItemCaseSensitive(state.request, "chords");
         info.chords = cJSON_IsArray(chords) ? chords : NULL;
         cJSON *document = api_grow_result_json(&state.setup, &state.run, &info);
+        if (document && state.has_lines && !cJSON_AddItemToObject(document, "lines", lines_reports_json(line_reports, state.run.made))) {
+            cJSON_Delete(document);
+            document = NULL;
+        }
         status = document ? add_theme_members(context->knowledge, document, &state.run, api_setup_development_name(&state.setup), &outputs, &out->error) : api_fail_alloc(&out->error);
         if (status == URSATZ_OK && state.has_preferences &&
             !cJSON_AddItemToObject(document, "preferences", composer_preferences_write(&state.preferences))) {
@@ -1039,6 +1095,7 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
     if (state.ran) {
         api_grow_run_destroy(&state.run);
     }
+    free(line_reports);
     free(state.material);
     free(state.blueprint);
     composer_style_destroy(state.style);

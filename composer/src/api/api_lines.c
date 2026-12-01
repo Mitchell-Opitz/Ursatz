@@ -1,0 +1,110 @@
+#include <stdio.h>
+#include <string.h>
+
+#include <ursatz_composer/lines.h>
+
+#include "api_internal.h"
+
+/*
+ * The theme request member `lines` (R-818, docs/lines.md): the lines written beside the melody, bass and accompaniment of a composed theme.
+ * `harmony` is null or {side, prefer, break}; `counter_melody`, `layers` and `drums` are the members of later branches of the phase.
+ */
+
+static bool refuse(UrsatzError *error, const char *path, const char *message) {
+    api_fail(error, URSATZ_ERR_REQUEST, path, "%s", message);
+    return false;
+}
+
+static bool read_harmony(const cJSON *item, LinesHarmony *out, UrsatzError *error) {
+    memset(out, 0, sizeof(*out));
+    out->side = LINES_BELOW;
+    if (!cJSON_IsObject(item)) {
+        return refuse(error, "/lines/harmony", "harmony is null or {\"side\", \"prefer\", \"break\"}");
+    }
+    for (const cJSON *member = item->child; member != NULL; member = member->next) {
+        if (strcmp(member->string, "side") != 0 && strcmp(member->string, "prefer") != 0 && strcmp(member->string, "break") != 0) {
+            char path[96];
+            snprintf(path, sizeof(path), "/lines/harmony/%.60s", member->string);
+            return refuse(error, path, "harmony takes side, prefer and break");
+        }
+    }
+    const cJSON *side = cJSON_GetObjectItemCaseSensitive(item, "side");
+    if (side != NULL && !cJSON_IsNull(side)) {
+        if (cJSON_IsString(side) && strcmp(side->valuestring, "below") == 0) {
+            out->side = LINES_BELOW;
+        } else if (cJSON_IsString(side) && strcmp(side->valuestring, "above") == 0) {
+            out->side = LINES_ABOVE;
+        } else {
+            return refuse(error, "/lines/harmony/side", "side is \"below\" or \"above\"");
+        }
+    }
+    const cJSON *prefer = cJSON_GetObjectItemCaseSensitive(item, "prefer");
+    if (prefer != NULL && !cJSON_IsNull(prefer)) {
+        if (cJSON_IsString(prefer) && strcmp(prefer->valuestring, "thirds") == 0) {
+            out->prefer_sixths = false;
+        } else if (cJSON_IsString(prefer) && strcmp(prefer->valuestring, "sixths") == 0) {
+            out->prefer_sixths = true;
+        } else {
+            return refuse(error, "/lines/harmony/prefer", "prefer is \"thirds\" or \"sixths\"");
+        }
+    }
+    const cJSON *breaks = cJSON_GetObjectItemCaseSensitive(item, "break");
+    if (breaks != NULL && !cJSON_IsNull(breaks)) {
+        if (!cJSON_IsArray(breaks) || cJSON_GetArraySize(breaks) > LINES_BREAKS_MAX) {
+            return refuse(error, "/lines/harmony/break", "break is a list of at most 32 of \"cadence\" and bar numbers from 1");
+        }
+        size_t index = 0;
+        const cJSON *entry;
+        cJSON_ArrayForEach(entry, breaks) {
+            char path[96];
+            snprintf(path, sizeof(path), "/lines/harmony/break/%zu", index++);
+            if (cJSON_IsString(entry) && strcmp(entry->valuestring, "cadence") == 0) {
+                out->break_cadence = true;
+            } else if (cJSON_IsNumber(entry) && entry->valuedouble >= 1 && entry->valuedouble <= 100000 &&
+                       entry->valuedouble == (double)(int)entry->valuedouble) {
+                out->break_bars[out->break_count++] = (int)entry->valuedouble;
+            } else {
+                return refuse(error, path, "a break is \"cadence\" or a bar number from 1");
+            }
+        }
+    }
+    return true;
+}
+
+UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowledge, const char *meter, LinesRequest *out, bool *given,
+                            UrsatzError *error) {
+    (void)knowledge;
+    (void)meter;
+    *given = false;
+    memset(out, 0, sizeof(*out));
+    const cJSON *lines = cJSON_GetObjectItemCaseSensitive(request, "lines");
+    if (lines == NULL || cJSON_IsNull(lines)) {
+        return URSATZ_OK;
+    }
+    if (!cJSON_IsObject(lines)) {
+        return refuse(error, "/lines", "lines is an object with harmony, counter_melody, layers and drums") ? URSATZ_OK : URSATZ_ERR_REQUEST;
+    }
+    for (const cJSON *member = lines->child; member != NULL; member = member->next) {
+        char path[96];
+        snprintf(path, sizeof(path), "/lines/%.60s", member->string);
+        if (strcmp(member->string, "harmony") == 0) {
+            if (cJSON_IsNull(member)) {
+                continue;
+            }
+            if (!read_harmony(member, &out->harmony, error)) {
+                return URSATZ_ERR_REQUEST;
+            }
+            out->has_harmony = true;
+        } else if (strcmp(member->string, "counter_melody") == 0 || strcmp(member->string, "layers") == 0 || strcmp(member->string, "drums") == 0) {
+            if (!cJSON_IsNull(member)) {
+                refuse(error, path, "this line is not built yet");
+                return URSATZ_ERR_REQUEST;
+            }
+        } else {
+            refuse(error, path, "lines takes harmony, counter_melody, layers and drums");
+            return URSATZ_ERR_REQUEST;
+        }
+    }
+    *given = true;
+    return URSATZ_OK;
+}
