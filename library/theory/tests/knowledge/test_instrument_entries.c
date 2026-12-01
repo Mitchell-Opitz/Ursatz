@@ -32,6 +32,62 @@ static void test_piano(void) {
     knowledge_snapshot_destroy(snapshot);
 }
 
+/* The General MIDI entries (R-817): no range, so every MIDI number is in range; the program, the transposition and the clefs of each. */
+static void test_general_midi(void) {
+    KnowledgeSnapshot *snapshot = build(NULL, 0);
+    const Instrument *trumpet = knowledge_snapshot_instrument(snapshot, "general-midi.instrument.trumpet");
+    assert(trumpet != NULL && strcmp(trumpet->name, "Trumpet") == 0 && strcmp(trumpet->family, "brass") == 0);
+    assert(trumpet->general_midi_program == 56 && trumpet->transposition == -2);
+    assert(trumpet->staff_count == 1 && trumpet->clefs[0] == INSTRUMENT_CLEF_TREBLE);
+    assert(!trumpet->has_range && !trumpet->percussion && !trumpet->sustain_pedal);
+    assert(instrument_in_range(trumpet, 0) && instrument_in_range(trumpet, 127) && !instrument_in_range(trumpet, 128) && !instrument_in_range(trumpet, -1));
+    const struct {
+        const char *id;
+        int program;
+        int transposition;
+        size_t staves;
+    } expected[] = {{"trombone", 57, 0, 1}, {"french-horn", 60, -7, 1}, {"electric-bass", 33, -12, 1}, {"strings", 48, 0, 2},
+                    {"flute", 73, 0, 1},    {"clarinet", 71, -2, 1},    {"square-lead", 80, 0, 1}};
+    for (size_t i = 0; i < sizeof(expected) / sizeof(expected[0]); i++) {
+        char id[64];
+        snprintf(id, sizeof(id), "general-midi.instrument.%s", expected[i].id);
+        const Instrument *found = knowledge_snapshot_instrument(snapshot, id);
+        assert(found != NULL && found->general_midi_program == expected[i].program && found->transposition == expected[i].transposition);
+        assert((size_t)found->staff_count == expected[i].staves && !found->has_range && !found->percussion);
+    }
+    const Instrument *strings = knowledge_snapshot_instrument(snapshot, "general-midi.instrument.strings");
+    assert(strings->clefs[0] == INSTRUMENT_CLEF_TREBLE && strings->clefs[1] == INSTRUMENT_CLEF_BASS);
+    const Instrument *kit = knowledge_snapshot_instrument(snapshot, "general-midi.instrument.percussion");
+    assert(kit != NULL && strcmp(kit->name, "Drum kit") == 0 && strcmp(kit->family, "percussion") == 0);
+    assert(kit->percussion && kit->staff_count == 1 && kit->clefs[0] == INSTRUMENT_CLEF_PERCUSSION && kit->general_midi_program == 0 && !kit->has_range);
+    /* the piano still has its range and is not percussion */
+    const Instrument *piano = knowledge_snapshot_instrument(snapshot, "omt.instrument.piano");
+    assert(piano->has_range && !piano->percussion);
+    knowledge_snapshot_destroy(snapshot);
+}
+
+static void test_horn_band(void) {
+    KnowledgeSnapshot *snapshot = build(NULL, 0);
+    const EnsembleTemplate *band = knowledge_snapshot_ensemble(snapshot, "general-midi.instrument.horn-band");
+    assert(band != NULL && strcmp(band->name, "Horn band") == 0 && band->slot_count == 6);
+    static const char *const names[6] = {"Trumpets", "Horns", "Bass", "Piano", "Strings", "Drums"};
+    static const int players[6] = {2, 2, 1, 1, 1, 1};
+    for (size_t i = 0; i < 6; i++) {
+        assert(strcmp(band->slots[i].name, names[i]) == 0 && band->slots[i].players == players[i]);
+        assert(knowledge_snapshot_instrument(snapshot, band->slots[i].instrument) != NULL);
+    }
+    assert(band->slots[0].role_count == 1 && strcmp(band->slots[0].roles[0], "melody") == 0);
+    assert(band->slots[1].role_count == 2 && strcmp(band->slots[1].roles[0], "harmony-line") == 0 &&
+           strcmp(band->slots[1].roles[1], "counter-melody") == 0);
+    assert(strcmp(band->slots[3].instrument, "omt.instrument.piano") == 0 && band->slots[3].role_count == 2 &&
+           strcmp(band->slots[3].roles[1], "accompaniment") == 0);
+    assert(band->slots[5].role_count == 1 && strcmp(band->slots[5].roles[0], "drums") == 0);
+    /* the solo piano names no roles */
+    const EnsembleTemplate *solo = knowledge_snapshot_ensemble(snapshot, "omt.instrument.solo-piano");
+    assert(solo->slots[0].role_count == 0);
+    knowledge_snapshot_destroy(snapshot);
+}
+
 static void test_ensemble(void) {
     KnowledgeSnapshot *snapshot = build(NULL, 0);
     const EnsembleTemplate *solo = knowledge_snapshot_ensemble(snapshot, "omt.instrument.solo-piano");
@@ -70,6 +126,19 @@ static void test_refusals(void) {
             "\"content\":{\"slots\":[{\"instrument\":\"user.instrument.none\",\"name\":\"One\",\"players\":1}]},"
             "\"citations\":[],\"status\":\"reference\",\"version\":1}",
             "duo.json", "user.instrument.duo", "content.slots");
+    /* only a General MIDI entry may leave the range out */
+    refused("{\"id\":\"user.instrument.flute\",\"kind\":\"instrument\",\"subtype\":\"instrument\",\"name\":\"flute\","
+            "\"content\":{\"family\":\"woodwinds\",\"transposition\":0,\"clefs\":[\"treble\"],\"general_midi_program\":73},"
+            "\"citations\":[],\"status\":\"reference\",\"version\":1}",
+            "flute.json", "user.instrument.flute", "content.range");
+    refused("{\"id\":\"user.instrument.duo\",\"kind\":\"instrument\",\"subtype\":\"ensemble\",\"name\":\"duo\","
+            "\"content\":{\"slots\":[{\"instrument\":\"omt.instrument.piano\",\"name\":\"One\",\"players\":1,\"roles\":[\"tuba\"]}]},"
+            "\"citations\":[],\"status\":\"reference\",\"version\":1}",
+            "duo.json", "user.instrument.duo", "content.slots");
+    refused("{\"id\":\"user.instrument.duo\",\"kind\":\"instrument\",\"subtype\":\"ensemble\",\"name\":\"duo\","
+            "\"content\":{\"slots\":[{\"instrument\":\"omt.instrument.piano\",\"name\":\"One\",\"players\":1,"
+            "\"roles\":[\"melody\",\"melody\"]}]},\"citations\":[],\"status\":\"reference\",\"version\":1}",
+            "duo.json", "user.instrument.duo", "content.slots");
 }
 
 static void test_user_ensemble(void) {
@@ -107,6 +176,8 @@ static void test_other_kinds(void) {
 
 int main(void) {
     test_piano();
+    test_general_midi();
+    test_horn_band();
     test_ensemble();
     test_refusals();
     test_user_ensemble();
