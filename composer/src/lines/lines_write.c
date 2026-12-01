@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -38,5 +39,59 @@ PlanResult lines_add_voice_spans(Plan *plan, const LinesContext *context, int vo
         }
     }
     free(notes);
+    return result;
+}
+
+/* Adds a row to the plan's lines table, replacing the row of the same voice. */
+static PlanResult add_table_row(Plan *plan, int voice, const char *role, const char *name) {
+    PlanLines table;
+    memset(&table, 0, sizeof(table));
+    if (plan_lines(plan) != NULL) {
+        table = *plan_lines(plan);
+    }
+    size_t at = table.count;
+    for (size_t i = 0; i < table.count; i++) {
+        if (table.lines[i].voice == voice) {
+            at = i;
+        }
+    }
+    if (at == table.count) {
+        if (table.count == PLAN_LINES_MAX) {
+            return PLAN_ERR_BAD_PAYLOAD;
+        }
+        table.count++;
+    }
+    table.lines[at].voice = voice;
+    snprintf(table.lines[at].role, sizeof(table.lines[at].role), "%s", role);
+    snprintf(table.lines[at].name, sizeof(table.lines[at].name), "%s", name);
+    return plan_set_lines(plan, &table);
+}
+
+PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerChords *chords, unsigned long seed, LinesReport *report) {
+    (void)seed; /* the writers that draw (the counter-melody, the layers) take their rng from it */
+    if (report != NULL) {
+        memset(report, 0, sizeof(*report));
+    }
+    if (plan == NULL || request == NULL || chords == NULL || !request->has_harmony) {
+        return plan == NULL ? PLAN_ERR_NULL : PLAN_OK;
+    }
+    LinesContext context;
+    if (!lines_read(plan, chords, &context)) {
+        return PLAN_ERR_BAD_PAYLOAD; /* a plan with no melody, section or meter has nothing to write against */
+    }
+    LinesReport local;
+    memset(&local, 0, sizeof(local));
+    PlanResult result = PLAN_OK;
+    if (request->has_harmony) {
+        local.has_harmony = true;
+        result = harmony_line_write(plan, &context, &request->harmony, &local.harmony);
+        if (result == PLAN_OK) {
+            result = add_table_row(plan, LINES_VOICE_HARMONY, "harmony-line", "harmony line");
+        }
+    }
+    lines_context_free(&context);
+    if (report != NULL) {
+        *report = local;
+    }
     return result;
 }

@@ -48,12 +48,13 @@ composer/src/harmony/connect_move.c connect_smoothness_name  # the rows and the 
 composer/src/harmony/connect_move.c connect_smoothness_from_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
 composer/src/motive/motive_join.c motive_join_result_name  # no app names a join result (the API words each refusal itself, P72 R-808); its tests call it
 library/theory/knowledge/percussion_map.c percussion_map_drum  # no app reads a drum by name until P74 B8 writes grooves; its tests call it
-composer/src/lines/lines_read.c lines_read  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
-composer/src/lines/lines_read.c lines_context_free  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
-composer/src/lines/lines_read.c lines_sounding  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
-composer/src/lines/lines_read.c lines_chord_at  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
-composer/src/lines/lines_read.c lines_scale_at  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
-composer/src/lines/lines_read.c lines_strong  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
-composer/src/lines/lines_write.c lines_bar_of  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
-composer/src/lines/lines_write.c lines_add_voice_spans  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
-composer/src/lines/harmony_line.c harmony_line_write  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
+composer/src/lines/lines_read.c lines_read  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
+composer/src/lines/lines_read.c lines_context_free  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
+composer/src/lines/lines_read.c lines_sounding  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
+composer/src/lines/lines_read.c lines_chord_at  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
+composer/src/lines/lines_read.c lines_scale_at  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
+composer/src/lines/lines_read.c lines_strong  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
+composer/src/lines/lines_write.c lines_bar_of  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
+composer/src/lines/lines_write.c lines_add_voice_spans  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
+composer/src/lines/lines_write.c lines_write  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
+composer/src/lines/harmony_line.c harmony_line_write  # no theme calls the lines pass until P74 B5 commit 4; its tests call it
