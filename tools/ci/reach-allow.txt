@@ -47,3 +47,6 @@ composer/src/harmony/connect_move.c connect_move_from_name  # the rows and the s
 composer/src/harmony/connect_move.c connect_smoothness_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
 composer/src/harmony/connect_move.c connect_smoothness_from_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
 composer/src/motive/motive_join.c motive_join_result_name  # no app names a join result (the API words each refusal itself, P72 R-808); its tests call it
+library/theory/knowledge/knowledge_arrangement.c knowledge_snapshot_arrangement_role  # no app reads an arrangement role until P76 B7 (the loop's default arrangement); its test calls it
+library/theory/knowledge/knowledge_arrangement.c knowledge_snapshot_arrangement_role_count  # no app reads an arrangement role until P76 B7; its test calls it
+library/theory/knowledge/knowledge_arrangement.c knowledge_snapshot_arrangement_role_at  # no app reads an arrangement role until P76 B7; its test calls it

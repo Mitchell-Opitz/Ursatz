@@ -1066,7 +1066,7 @@ static KnowledgeStatus read_details(Slot *slot, const cJSON *entry, const char *
         slot->function.id = slot->entry.id;
         slot->function.name = slot->entry.name;
         status = knowledge_form_read_function(slot, entry, subtype, path, message, message_size);
-        slot->has_function = status == KNOWLEDGE_OK;
+        slot->has_function = status == KNOWLEDGE_OK && !slot->has_arrangement_role;
     } else if (strcmp(kind, "theme-type") == 0) {
         slot->theme_type.id = slot->entry.id;
         slot->theme_type.name = slot->entry.name;

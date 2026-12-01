@@ -163,4 +163,9 @@ const RuleEntry *knowledge_snapshot_rule(const KnowledgeSnapshot *snapshot, cons
  */
 const ThemeType *knowledge_snapshot_theme_type_of(const KnowledgeSnapshot *snapshot, const char *beginning_code, const char *ending_code);
 
+/* The arrangement role (kind function, subtype arrangement-role) with this code ("intro", "body", "turnaround", "ending"), or NULL. */
+const ArrangementRole *knowledge_snapshot_arrangement_role(const KnowledgeSnapshot *snapshot, const char *code);
+size_t knowledge_snapshot_arrangement_role_count(const KnowledgeSnapshot *snapshot);
+const ArrangementRole *knowledge_snapshot_arrangement_role_at(const KnowledgeSnapshot *snapshot, size_t index);
+
 #endif

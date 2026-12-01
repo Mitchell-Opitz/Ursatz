@@ -63,6 +63,25 @@ typedef struct FormalFunction {
     FormalAspect aspects[FORMAL_ASPECT_MAX];
 } FormalFunction;
 
+/* K7 arrangement role (kind function, subtype arrangement-role, R-841): the lines a game loop section role rests and the pass each enters in. */
+#define ARRANGEMENT_ROLES_MAX 12
+
+typedef struct {
+    const char *role; /* a line role word */
+    int pass;         /* 1 to 4 */
+} ArrangementEnter;
+
+typedef struct ArrangementRole {
+    const char *id;
+    const char *name;
+    const char *code; /* "intro", "body", "turnaround" or "ending" */
+    bool core;        /* false: an auxiliary section */
+    size_t rest_count;
+    const char *rests[ARRANGEMENT_ROLES_MAX]; /* the line roles that rest in the section */
+    size_t enter_count;
+    ArrangementEnter enter[ARRANGEMENT_ROLES_MAX]; /* the pass each line role enters in */
+} ArrangementRole;
+
 typedef enum { THEME_IDEA_CADENCE_NONE, THEME_IDEA_CADENCE_FIRST, THEME_IDEA_CADENCE_FINAL } ThemeIdeaCadence;
 
 /* The jobs a unit of an idea may take (K8 slot expectations, R-749): bits of ThemeTypeExpect.jobs. */

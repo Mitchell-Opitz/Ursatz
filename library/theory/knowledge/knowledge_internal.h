@@ -40,6 +40,8 @@ typedef struct {
     bool has_rule;
     FormalFunction function;
     bool has_function;
+    ArrangementRole arrangement_role;
+    bool has_arrangement_role;
     const char *harmony_targets[FORMAL_HARMONY_MAX]; /* the ids a formal function names, resolved once every entry is read */
     const char *against_target;
     VoicingEntry voicing;
@@ -129,6 +131,8 @@ KnowledgeStatus knowledge_read_word(Slot *slot, const cJSON *content, const char
  */
 KnowledgeStatus knowledge_form_read_function(Slot *slot, const cJSON *entry, const char *subtype, const char *path, char *message,
                                              size_t message_size);
+/* knowledge_arrangement.c: reads the content of an arrangement-role entry into the slot (id and name from the entry). */
+KnowledgeStatus knowledge_arrangement_read(Slot *slot, const cJSON *entry, const char *path, char *message, size_t message_size);
 KnowledgeStatus knowledge_form_read_theme_type(Slot *slot, const cJSON *entry, const char *path, char *message,
                                                size_t message_size);
 KnowledgeStatus knowledge_form_link(const KnowledgeSnapshot *snapshot, Slot *slot, char *message, size_t message_size);
