@@ -9,7 +9,7 @@ touching markup or the views. Frontend logic makes no styling decisions.
 
 ## Modules
 
-The frontend is ES modules (R-652): `frontend/package.json` has `"type": "module"`, every file in `public/` has `import` and `export`, and no file reads another's top-level name. `index.html` loads the classic OSMD script (its UMD global) and then `<script type="module" src="main.js">`; the soundfont stays a script that `score/sound-sources.js` adds when the first sound is needed.
+The frontend is ES modules (R-652): `frontend/package.json` has `"type": "module"`, every file in `public/` has `import` and `export`, and no file reads another's top-level name. `index.html` loads the classic OSMD script (its UMD global) and then `<script type="module" src="main.js">`; the soundfonts stay scripts that `score/sound-sources.js` adds when a sound is first needed: the piano, eight General MIDI sounds and the drum kit, vendored in `public/vendor/soundfonts/fluidr3-gm/` ([playback.md](views/playback.md)).
 
 | Folder | Holds |
 |---|---|
