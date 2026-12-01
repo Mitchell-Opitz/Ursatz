@@ -73,7 +73,7 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
     if (report != NULL) {
         memset(report, 0, sizeof(*report));
     }
-    if (plan == NULL || request == NULL || chords == NULL || (!request->has_harmony && !request->has_counter)) {
+    if (plan == NULL || request == NULL || chords == NULL || (!request->has_harmony && !request->has_counter && request->layer_count == 0)) {
         return plan == NULL ? PLAN_ERR_NULL : PLAN_OK;
     }
     LinesContext context;
@@ -83,6 +83,23 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
     LinesReport local;
     memset(&local, 0, sizeof(local));
     PlanResult result = PLAN_OK;
+    FillRng rng;
+    fill_rng_seed(&rng, seed ^ 0x6c696e6573UL);
+    if (request->layer_count > 0) {
+        /* The layers go first: the harmony line and the counter-melody are written against the bass they figure. */
+        local.layer_count = request->layer_count;
+        result = layers_write(plan, &context, chords, request->layers, request->layer_count, &rng, local.layers);
+        lines_context_free(&context);
+        if (result == PLAN_OK && !lines_read(plan, chords, &context)) {
+            result = PLAN_ERR_BAD_PAYLOAD;
+        }
+        if (result != PLAN_OK) {
+            if (report != NULL) {
+                *report = local;
+            }
+            return result;
+        }
+    }
     if (request->has_harmony) {
         local.has_harmony = true;
         result = harmony_line_write(plan, &context, &request->harmony, &local.harmony);
@@ -91,8 +108,6 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
         }
     }
     if (result == PLAN_OK && request->has_counter) {
-        FillRng rng;
-        fill_rng_seed(&rng, seed ^ 0x6c696e6573UL);
         local.has_counter = true;
         if (!counter_melody_write(plan, &context, request->counter_side, &rng, &local.counter)) {
             result = PLAN_ERR_BAD_PAYLOAD;

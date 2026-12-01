@@ -287,7 +287,7 @@
         },
         {
           "type": "object",
-          "description": "The lines written beside the melody, bass and accompaniment of the composed theme (R-818, lines.md). B7 and B8 add layers and drums.",
+          "description": "The lines written beside the melody, bass and accompaniment of the composed theme (R-818, lines.md). B8 adds drums.",
           "properties": {
             "harmony": {
               "anyOf": [
@@ -348,6 +348,48 @@
                     }
                   },
                   "additionalProperties": false
+                }
+              ]
+            },
+            "layers": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "description": "Accompaniment layers (R-822) that replace the theme's accompaniment: K11 accompaniment entry ids, or {pattern, layer}; the layers are distinct and not beside `voicing`.",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "pattern"
+                        ],
+                        "properties": {
+                          "pattern": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "layer": {
+                            "enum": [
+                              "chords",
+                              "bass",
+                              "arpeggio",
+                              "pad"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
                 }
               ]
             }

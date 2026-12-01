@@ -61,6 +61,8 @@ typedef struct {
     LinesHarmony harmony;
     bool has_counter; /* a counter-melody (R-821) on the side counter_side of the melody */
     LinesSide counter_side;
+    size_t layer_count; /* accompaniment layers (R-822), 0 for none */
+    LinesLayer layers[LINES_LAYERS_MAX];
 } LinesRequest;
 
 /* What the harmony line did: the melody notes, and how many were answered by a third, a sixth, a held note, a chord tone, or rested. */
@@ -78,6 +80,8 @@ typedef struct {
     LinesHarmonyReport harmony;
     bool has_counter;
     LinesCounterReport counter;
+    size_t layer_count;
+    LinesLayerReport layers[LINES_LAYERS_MAX];
 } LinesReport;
 
 /*

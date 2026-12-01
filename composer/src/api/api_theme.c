@@ -928,6 +928,9 @@ static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOu
         if (status != URSATZ_OK) {
             return status;
         }
+        if (state->has_lines && state->lines.layer_count > 0 && (state->brief.voicing_id != NULL || setup->has_voicing)) {
+            return api_fail(error, URSATZ_ERR_REQUEST, "/lines/layers", "layers replace the accompaniment; voicing writes a chorale");
+        }
     }
     if (state->brief.style) {
         status = api_load_blend(state->brief.style, state->brief.blend, &weights, state->brief.without,
@@ -1003,6 +1006,24 @@ static cJSON *lines_reports_json(const LinesReport *reports, size_t count) {
                  cJSON_AddNumberToObject(counter, "rests", (double)c->rests) && cJSON_AddItemToObject(item, "counter_melody", counter);
             if (!ok) {
                 cJSON_Delete(counter);
+            }
+        }
+        if (ok && reports[t].layer_count > 0) {
+            static const char *const NAMES[] = {"chords", "bass", "arpeggio", "pad"};
+            cJSON *layers = cJSON_CreateArray();
+            ok = layers && cJSON_AddItemToObject(item, "layers", layers);
+            if (!ok) {
+                cJSON_Delete(layers);
+            }
+            for (size_t l = 0; ok && l < reports[t].layer_count; l++) {
+                const LinesLayerReport *r = &reports[t].layers[l];
+                cJSON *one = cJSON_CreateObject();
+                ok = one && cJSON_AddStringToObject(one, "id", r->id) && cJSON_AddStringToObject(one, "layer", NAMES[r->layer]) &&
+                     cJSON_AddNumberToObject(one, "spans", (double)r->spans) && cJSON_AddNumberToObject(one, "empty", (double)r->empty) &&
+                     cJSON_AddItemToArray(layers, one);
+                if (!ok) {
+                    cJSON_Delete(one);
+                }
             }
         }
         if (!ok || !cJSON_AddItemToArray(array, item)) {

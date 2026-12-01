@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <theory/knowledge/knowledge_snapshot.h>
 #include <ursatz_composer/lines.h>
 
 #include "api_internal.h"
@@ -97,9 +98,64 @@ static bool read_counter(const cJSON *item, LinesRequest *out, UrsatzError *erro
     return true;
 }
 
+static bool read_layers(const cJSON *item, const KnowledgeSnapshot *knowledge, LinesRequest *out, UrsatzError *error) {
+    if (!cJSON_IsArray(item) || cJSON_GetArraySize(item) < 1 || cJSON_GetArraySize(item) > LINES_LAYERS_MAX) {
+        return refuse(error, "/lines/layers", "layers is 1 to 4 K11 accompaniment entry ids or {\"pattern\", \"layer\"}");
+    }
+    static const char *const NAMES[] = {"chords", "bass", "arpeggio", "pad"};
+    const cJSON *entry;
+    cJSON_ArrayForEach(entry, item) {
+        char path[96];
+        snprintf(path, sizeof(path), "/lines/layers/%zu", out->layer_count);
+        const char *id = NULL;
+        const cJSON *layer_member = NULL;
+        if (cJSON_IsString(entry)) {
+            id = entry->valuestring;
+        } else if (cJSON_IsObject(entry)) {
+            const cJSON *pattern = cJSON_GetObjectItemCaseSensitive(entry, "pattern");
+            layer_member = cJSON_GetObjectItemCaseSensitive(entry, "layer");
+            for (const cJSON *member = entry->child; member != NULL; member = member->next) {
+                if (strcmp(member->string, "pattern") != 0 && strcmp(member->string, "layer") != 0) {
+                    return refuse(error, path, "a layer takes pattern and layer");
+                }
+            }
+            id = cJSON_IsString(pattern) ? pattern->valuestring : NULL;
+        }
+        if (id == NULL || strlen(id) >= sizeof(out->layers[0].id)) {
+            return refuse(error, path, "a layer is the id of a K11 accompaniment entry or {\"pattern\", \"layer\"}");
+        }
+        const PatternEntry *found = knowledge_snapshot_pattern(knowledge, id);
+        if (found == NULL || found->is_rhythm) {
+            char message[160];
+            snprintf(message, sizeof(message), "'%.80s' is not a K11 accompaniment entry", id);
+            return refuse(error, path, message);
+        }
+        PatternLayer layer = found->accompaniment.layer;
+        if (layer_member != NULL && !cJSON_IsNull(layer_member)) {
+            bool known = false;
+            for (int n = 0; cJSON_IsString(layer_member) && n < 4; n++) {
+                if (strcmp(layer_member->valuestring, NAMES[n]) == 0) {
+                    layer = (PatternLayer)n;
+                    known = true;
+                }
+            }
+            if (!known) {
+                return refuse(error, path, "layer is \"chords\", \"bass\", \"arpeggio\" or \"pad\"");
+            }
+        }
+        for (size_t l = 0; l < out->layer_count; l++) {
+            if (out->layers[l].layer == layer) {
+                return refuse(error, path, "two layers play the same layer; layers are distinct");
+            }
+        }
+        snprintf(out->layers[out->layer_count].id, sizeof(out->layers[0].id), "%s", id);
+        out->layers[out->layer_count++].layer = layer;
+    }
+    return true;
+}
+
 UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowledge, const char *meter, LinesRequest *out, bool *given,
                             UrsatzError *error) {
-    (void)knowledge;
     (void)meter;
     *given = false;
     memset(out, 0, sizeof(*out));
@@ -125,7 +181,11 @@ UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowl
             if (!cJSON_IsNull(member) && !read_counter(member, out, error)) {
                 return URSATZ_ERR_REQUEST;
             }
-        } else if (strcmp(member->string, "layers") == 0 || strcmp(member->string, "drums") == 0) {
+        } else if (strcmp(member->string, "layers") == 0) {
+            if (!cJSON_IsNull(member) && !read_layers(member, knowledge, out, error)) {
+                return URSATZ_ERR_REQUEST;
+            }
+        } else if (strcmp(member->string, "drums") == 0) {
             if (!cJSON_IsNull(member)) {
                 refuse(error, path, "this line is not built yet");
                 return URSATZ_ERR_REQUEST;

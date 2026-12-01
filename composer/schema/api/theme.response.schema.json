@@ -323,6 +323,40 @@
                 "minimum": 0
               }
             }
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "layer",
+                "spans",
+                "empty"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "layer": {
+                  "enum": [
+                    "chords",
+                    "bass",
+                    "arpeggio",
+                    "pad"
+                  ]
+                },
+                "spans": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "empty": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
           }
         }
       }
