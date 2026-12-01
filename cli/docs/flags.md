@@ -60,6 +60,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--given-bass <file>` | a bass line to place in the piece, no rests | `plan` |
 | `--given-melody <file>` | a phrase to place in the piece, which fill never changes | `plan` |
 | `--given-progression <numerals>` | Roman numerals, one chord each, to place in the piece | `plan` |
+| `--hands <word>` | render: how the piano part is written, in place of the plan's: fit (each hand is given what it can play) or lines (the notes stay on the staves the scoring gives); prints the playability findings | `render` |
 | `--harmony <text>` | the motive's own chords as Roman numerals with onsets in beats after @, as 'I V6@2 I@3' | `motive`, `variants`, `recognize`, `grow` |
 | `--heard <file>` | listen: a JSON Lines file of the motives already heard; the batch builds its motifs unlike them and adds the motifs it writes | `listen` |
 | `--hybrid <b>+<e>` | with --into hybrid: the beginning and the ending, as antecedent+continuation | `grow` |
@@ -102,6 +103,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--params <file>` | a JSON file with the params object, or - for standard input | `query` |
 | `--part <n>` | extract: the stream of the file to read, from 0 (a MIDI track, a MusicXML part) | `extract` |
 | `--parts` | render: also write each part of an arranged plan to files of its own, <name>.<part id>.mid and .musicxml | `render` |
+| `--pedal <word>` | render: the sustain pedal of the piano part, in place of the plan's: pattern (as each accompaniment pattern asks), chords (at every chord) or none; prints the playability findings | `render` |
 | `--pickup <beats>` | the beats before the first barline, as 1 or 1/2 | `motive`, `variants`, `recognize`, `analyze` |
 | `--plain-midi` | MIDI: no track names and no section markers | `progression`, `develop`, `counterpoint`, `grow`, `theme`, `piece`, `fill`, `regenerate`, `variations`, `harmonize`, `render` |
 | `--plans` | listen: put each theme's plan in its JSON, for critique | `listen` |
