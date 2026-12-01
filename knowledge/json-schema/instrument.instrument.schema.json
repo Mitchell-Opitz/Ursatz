@@ -68,6 +68,30 @@
               "sustain"
             ]
           }
+        },
+        "keyboard": {
+          "type": "object",
+          "required": [
+            "hand_span",
+            "notes_per_hand",
+            "hand_crossing"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "hand_span": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 24
+            },
+            "notes_per_hand": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "hand_crossing": {
+              "type": "boolean"
+            }
+          }
         }
       }
     },

@@ -139,7 +139,8 @@ static PieceResult check(const FormSpec *form, const PieceRequest *request) {
             /* A transition leads on to the next section: not the turnaround (it leads back) or the ending. A coda closes. */
             (piece_section_function(section) == PIECE_FUNCTION_TRANSITION &&
              (piece_section_part(section) == PIECE_PART_TURNAROUND || piece_section_part(section) == PIECE_PART_ENDING)) ||
-            (piece_section_function(section) == PIECE_FUNCTION_CODA && piece_section_part(section) != PIECE_PART_ENDING)) {
+            (piece_section_function(section) == PIECE_FUNCTION_CODA && piece_section_part(section) != PIECE_PART_ENDING) ||
+            (section->has_accompaniment && !grow_accompaniment_valid(&request->meter, &section->accompaniment))) {
             return PIECE_ERR_BAD_REQUEST;
         }
         for (size_t other = 0; other < i; other++) {
@@ -532,10 +533,11 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
         constraint.params.accompaniment.texture = -1;
         result = piece_add_constraint(plan, *out, &constraint);
     }
-    if (result == PIECE_OK && !accented && request->has_accompaniment) {
+    /* A section's own accompaniment (R-834) takes the place of the piece's. */
+    if (result == PIECE_OK && !accented && (section->has_accompaniment || request->has_accompaniment)) {
         memset(&constraint, 0, sizeof(constraint));
         constraint.kind = PLAN_CONSTRAINT_ACCOMPANIMENT;
-        constraint.params.accompaniment = request->accompaniment;
+        constraint.params.accompaniment = section->has_accompaniment ? section->accompaniment : request->accompaniment;
         result = piece_add_constraint(plan, *out, &constraint);
     }
     if (result == PIECE_OK && !accented && request->has_voicing) {

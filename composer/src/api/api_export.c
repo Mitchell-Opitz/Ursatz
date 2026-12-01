@@ -99,6 +99,30 @@ static cJSON *parts_json(const Movement *movement) {
     return array;
 }
 
+/* The playability of `plan` as the member of a one-member document *check (R-833), or NULL; the caller deletes it. */
+static UrsatzStatus check_playability(const Plan *plan, const KnowledgeSnapshot *knowledge, cJSON **check, UrsatzError *error) {
+    *check = cJSON_CreateObject();
+    if (*check == NULL) {
+        return api_fail_alloc(error);
+    }
+    UrsatzStatus status = api_add_playability(*check, plan, knowledge, error);
+    if (status != URSATZ_OK) {
+        cJSON_Delete(*check);
+        *check = NULL;
+    }
+    return status;
+}
+
+/* Moves the "playability" member of `check` (when there is one) to `response`; false when memory runs out. */
+static bool move_playability(cJSON *response, cJSON *check) {
+    if (check == NULL) {
+        return true;
+    }
+    cJSON *member = cJSON_DetachItemFromObjectCaseSensitive(check, "playability");
+    cJSON_Delete(check);
+    return member != NULL && api_add(response, "playability", member);
+}
+
 /*
  * What "part", "parts" and "realization" ask of the work the plan makes (R-819): the work is built whole, so a "part" is checked against
  * the parts the arrangement makes ("/part" "no part '<x>'"), "parts" gives their list and "realization" the realization document.
@@ -200,6 +224,13 @@ UrsatzStatus composer_api_export(const ComposerContext *context, const char *req
         cJSON_Delete(request);
         return status;
     }
+    PlanKeyboard keyboard;
+    bool has_keyboard = false;
+    status = api_read_keyboard(request, &keyboard, &has_keyboard, &out->error);
+    if (status != URSATZ_OK) {
+        cJSON_Delete(request);
+        return status;
+    }
     bool want_midi = cJSON_IsTrue(midi_member);
     bool want_musicxml = cJSON_IsTrue(musicxml_member);
     bool want_plan_file = cJSON_IsTrue(file_member);
@@ -235,6 +266,18 @@ UrsatzStatus composer_api_export(const ComposerContext *context, const char *req
         plan_destroy(plan);
         return api_fail_alloc(&out->error);
     }
+    if (has_keyboard && plan_set_keyboard(plan, &keyboard) != PLAN_OK) {
+        plan_destroy(plan);
+        return api_fail_alloc(&out->error);
+    }
+    cJSON *check = NULL;
+    if (has_keyboard) {
+        status = check_playability(plan, context->knowledge, &check, &out->error);
+        if (status != URSATZ_OK) {
+            plan_destroy(plan);
+            return status;
+        }
+    }
     if (want_plan_file) {
         /* The plan as the library writes a plan file (holding the arrangement when the request gave one); with nothing else asked for, nothing is rendered. */
         PlanJsonError write_error;
@@ -242,12 +285,19 @@ UrsatzStatus composer_api_export(const ComposerContext *context, const char *req
         out->plan_json = plan_to_json(plan, &producer, &write_error);
         if (!out->plan_json) {
             plan_destroy(plan);
+            cJSON_Delete(check);
             return api_fail(&out->error, URSATZ_ERR_INTERNAL, "/plan", "cannot write plan: %s", write_error.message);
         }
         if (!want_midi && !want_musicxml && !want_parts && !want_realization) {
             plan_destroy(plan);
             cJSON *only = cJSON_CreateObject();
             if (!only || !cJSON_AddArrayToObject(only, "skipped")) {
+                cJSON_Delete(check);
+                cJSON_Delete(only);
+                composer_response_destroy(out);
+                return api_fail(&out->error, URSATZ_ERR_ALLOC, "", "out of memory");
+            }
+            if (!move_playability(only, check)) {
                 cJSON_Delete(only);
                 composer_response_destroy(out);
                 return api_fail(&out->error, URSATZ_ERR_ALLOC, "", "out of memory");
@@ -261,6 +311,7 @@ UrsatzStatus composer_api_export(const ComposerContext *context, const char *req
     PlanExportResult result = plan_export_render(plan, &rendered, &detail);
     plan_destroy(plan);
     if (result != PLAN_EXPORT_OK) {
+        cJSON_Delete(check);
         return api_export_failure(&out->error, result, "/plan", "cannot render plan", NULL);
     }
 
@@ -295,6 +346,11 @@ UrsatzStatus composer_api_export(const ComposerContext *context, const char *req
     }
     cJSON_Delete(parts);
     cJSON_Delete(realization);
+    if (skipped && !move_playability(response, check)) {
+        skipped = NULL;
+    } else if (!skipped) {
+        cJSON_Delete(check);
+    }
     for (size_t i = 0; skipped && i < rendered.skipped_count; i++) {
         const RenderSkip *skip = &rendered.skipped[i];
         cJSON *item = cJSON_CreateObject();

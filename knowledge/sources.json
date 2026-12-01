@@ -37,6 +37,10 @@
     {
       "id": "tchaikovsky",
       "title": "Tchaikovsky, Guide to the Practical Study of Harmony"
+    },
+    {
+      "id": "ursatz",
+      "title": "Ursatz design decisions (the registry in Claude Master)"
     }
   ]
 }

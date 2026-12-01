@@ -227,6 +227,12 @@ UrsatzStatus api_piece_add_outputs(const KnowledgeSnapshot *knowledge, cJSON *do
         cJSON_Delete(plans);
         return api_fail_alloc(&out->error);
     }
+    if (request->has_keyboard) {
+        UrsatzStatus checked = api_add_playability(document, api_piece_version_output_plan(&piece->versions[0]), knowledge, &out->error);
+        if (checked != URSATZ_OK) {
+            return checked;
+        }
+    }
     if (outputs->explain) {
         char *text = explanation_text(request, piece, outputs->explain == 2);
         if (!text || !cJSON_AddStringToObject(document, "explanation", text)) {

@@ -94,6 +94,9 @@ program (`mapPercussion`); a note outside keys 35 to 81 is skipped. A drum plays
 to the end of its sample, whatever the length of its note. A part's override in
 the Sound menu still wins. The Sound menu lists the credit of every source in use.
 
+A note's length is its sound: a note of a MIDI file held by the sustain pedal (controller 64) plays until the pedal lifts, so its length is longer than the
+written one, and the piece's end is still the written end (R-836).
+
 Adding a sound is one `register` and one `mapProgram`, with no change to the
 engine or the transport. A source is `{id, label, credit, load(ctx, {pitches}),
 start(ctx, destination, {pitch, velocity, when, duration}) -> {stop(when)}}`;

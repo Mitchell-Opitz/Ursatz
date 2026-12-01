@@ -454,6 +454,12 @@
               "dark"
             ]
           }
+        },
+        "pedal": {
+          "enum": [
+            "chord",
+            "none"
+          ]
         }
       }
     }

@@ -13,12 +13,17 @@ The Theme tab of a composed theme ends with the panel, below the score (`views/l
 | Drums: none or a groove | `lines.drums` `{groove}` |
 | Accompaniment layers: up to four, each a pattern and optionally its own layer (`chords`, `bass`, `arpeggio`, `pad`) | `lines.layers` |
 | Played by: one piano, an ensemble, or parts of my own (an id, an instrument and the lines it plays, such as `melody harmony-line`) | the arrangement: `ensemble`, or `parts` |
+| Piano: a checkbox "Playable piano"; with it ticked, Hands (Playable, By line) and Pedal (As each pattern says, At every chord, None) | the request's `keyboard` `{hands, pedal}` (API 4.16, R-833: `fit` or `lines`, and `pattern`, `chords` or `none`); unticked, no member |
 
-The grooves, ensembles and instruments are the entries `knowledge.find` answers (kind `pattern` and subtype `groove`, kind `instrument` and subtype `ensemble`, kind `instrument`), the layer patterns are `knowledge.patterns`. The panel holds no id of its own. It starts from the `lines` and `arrangement` of the version's request.
+The grooves, ensembles and instruments are the entries `knowledge.find` answers (kind `pattern` and subtype `groove`, kind `instrument` and subtype `ensemble`, kind `instrument`), the layer patterns are `knowledge.patterns`. The panel holds no id of its own. It starts from the `lines`, `arrangement` and `keyboard` of the version's request (`body.request`).
 
 ## Apply
 
-Apply sends, in order, `lines.set` (the lines on; nothing on clears them), `lines.arrange` (the ensemble or parts; one piano clears the arrangement) and `item.compose` with `seed` the seed of the version the panel started from (read from its `result.json`), so the melody stays. Each command is made against the version the one before made. A refusal (for example a 4/4 groove on a 3/4 theme) is said under the controls with its path and nothing more is sent; success draws the page again with the new version.
+Apply sends, in order, `lines.set` (the lines on; nothing on clears them), `lines.arrange` (the ensemble or parts; one piano clears the arrangement), `lines.keyboard` (the piano group; unticked clears the member) and `item.compose` with `seed` the seed of the version the panel started from (read from its `result.json`), so the melody stays. Each command is made against the version the one before made. A refusal (for example a 4/4 groove on a 3/4 theme) is said under the controls with its path and nothing more is sent; success draws the page again with the new version.
+
+## Playability
+
+Under the parts table, the findings of the version's playability check (R-833): the `playability` of its `result.json`, each finding's message on a line, or "No playability problems" when there are none. A version whose request has no keyboard member has no `playability` and nothing is listed.
 
 ## Parts table
 

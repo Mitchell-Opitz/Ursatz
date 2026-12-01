@@ -383,6 +383,64 @@
         }
       }
     },
+    "playability": {
+      "type": "array",
+      "description": "What a person could not play in the written piano part (R-830, R-833): the findings of the playability check, empty when it finds nothing. Present when the request has a keyboard member.",
+      "items": {
+        "type": "object",
+        "required": [
+          "part",
+          "rule",
+          "bar",
+          "beat",
+          "staff",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "part": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rule": {
+            "enum": [
+              "out_of_range",
+              "hand_stretch",
+              "hand_crowd",
+              "hand_crossing",
+              "shared_key"
+            ]
+          },
+          "bar": {
+            "type": "integer"
+          },
+          "beat": {
+            "type": "object",
+            "required": [
+              "numerator",
+              "denominator"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "numerator": {
+                "type": "integer"
+              },
+              "denominator": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "staff": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "construction": {
       "type": "object",
       "description": "The construction as the request gave it.",

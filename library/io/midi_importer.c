@@ -388,12 +388,120 @@ static MidiImportResult map_decoder_failure(MidiEventDecoderResult decoded) {
     return decoded == MIDI_EVENT_DECODER_ERR_ALLOC ? MIDI_IMPORT_ERR_ALLOC : MIDI_IMPORT_ERR_BAD_TRACK;
 }
 
+typedef struct {
+    uint8_t channel;
+    uint32_t tick;
+    uint8_t value;
+    size_t order; /* the position in the walk over the tracks, for events at one tick */
+} PedalEvent;
+
+static int pedal_event_compare(const void *a, const void *b) {
+    const PedalEvent *left = a;
+    const PedalEvent *right = b;
+    if (left->channel != right->channel) {
+        return left->channel < right->channel ? -1 : 1;
+    }
+    if (left->tick != right->tick) {
+        return left->tick < right->tick ? -1 : 1;
+    }
+    return left->order < right->order ? -1 : (left->order > right->order ? 1 : 0);
+}
+
+static uint32_t last_note_off_tick(const MidiTrackScan *tracks, size_t track_count);
+
+/* The time each of the sorted notes stops sounding under the sustain pedal (see midi_importer.h, note_sounding): NULL in *out when no track has a
+   pedal event. last_end is the tick of the last note-off. */
+static MidiImportResult build_sounding(const MidiTrackScan *tracks, size_t track_count, const MatchedNote *notes, size_t count,
+                                       unsigned long denominator, uint32_t last_end, MusicalTime **out) {
+    *out = NULL;
+    size_t total = 0;
+    for (size_t t = 0; t < track_count; t++) {
+        total += tracks[t].sustain_count;
+    }
+    if (total == 0 || count == 0) {
+        return MIDI_IMPORT_OK;
+    }
+    PedalEvent *events = malloc(sizeof(PedalEvent) * total);
+    size_t *next_release = malloc(sizeof(size_t) * total); /* the first event at or after this one, on its channel, with a value below 64 */
+    MusicalTime *sounding = malloc(sizeof(MusicalTime) * count);
+    if (events == NULL || next_release == NULL || sounding == NULL) {
+        free(events);
+        free(next_release);
+        free(sounding);
+        return MIDI_IMPORT_ERR_ALLOC;
+    }
+    size_t filled = 0;
+    for (size_t t = 0; t < track_count; t++) {
+        for (size_t i = 0; i < tracks[t].sustain_count; i++) {
+            const MidiSustainEvent *event = &tracks[t].sustains[i];
+            events[filled] = (PedalEvent){event->channel, event->tick, event->value, filled};
+            filled++;
+        }
+    }
+    qsort(events, total, sizeof(PedalEvent), pedal_event_compare);
+    size_t first[17];
+    size_t position = 0;
+    for (int channel = 0; channel < 16; channel++) {
+        first[channel] = position;
+        while (position < total && events[position].channel == channel) {
+            position++;
+        }
+    }
+    first[16] = total;
+    for (int channel = 0; channel < 16; channel++) {
+        size_t after = first[channel + 1]; /* none: past the channel's last event */
+        for (size_t i = first[channel + 1]; i > first[channel]; i--) {
+            if (events[i - 1].value < 64) {
+                after = i - 1;
+            }
+            next_release[i - 1] = after;
+        }
+    }
+    MidiImportResult result = MIDI_IMPORT_OK;
+    for (size_t n = 0; n < count && result == MIDI_IMPORT_OK; n++) {
+        uint32_t end = notes[n].start_tick + notes[n].duration_ticks;
+        uint32_t stops = end;
+        int channel = notes[n].channel & 0x0F;
+        size_t low = first[channel];
+        size_t high = first[channel + 1];
+        size_t at = low; /* the first event of the channel at or after the note-off */
+        size_t span = high - low;
+        while (span > 0) {
+            size_t half = span / 2;
+            if (events[at + half].tick < end) {
+                at += half + 1;
+                span -= half + 1;
+            } else {
+                span = half;
+            }
+        }
+        if (at > low && events[at - 1].value >= 64) {
+            size_t release = at < high ? next_release[at] : high;
+            stops = release < high ? events[release].tick : last_end;
+            if (stops < end) {
+                stops = end;
+            }
+        }
+        if (musical_time_make((long)stops, (long long)denominator, &sounding[n]) != MUSICAL_TIME_OK) {
+            result = MIDI_IMPORT_ERR_ALLOC;
+        }
+    }
+    free(events);
+    free(next_release);
+    if (result != MIDI_IMPORT_OK) {
+        free(sounding);
+        return result;
+    }
+    *out = sounding;
+    return MIDI_IMPORT_OK;
+}
+
 /* Pairs, sorts, voices and builds the notes of already-scanned tracks. On OK the outputs are new
    arrays (NULL when there are no notes); otherwise they are untouched. */
 static MidiImportResult build_notes(uint16_t division, const MidiTrackScan *scan_tracks, size_t track_count,
                                     NoteEvent ***out_events, PitchNumericValue ***out_pitch_values,
                                     size_t **out_note_tracks, uint8_t **out_note_channels, uint8_t **out_note_velocities,
-                                    size_t *out_count) {
+                                    MusicalTime **out_sounding, size_t *out_count) {
     unsigned long ticks_denominator = 4UL * (unsigned long)division;
 
     EntityID *tuning_id = NULL;
@@ -500,9 +608,24 @@ static MidiImportResult build_notes(uint16_t division, const MidiTrackScan *scan
         built_count++;
     }
 
+    MusicalTime *sounding = NULL;
+    MidiImportResult sustained =
+        build_sounding(scan_tracks, track_count, all_matched, built_count, ticks_denominator, last_note_off_tick(scan_tracks, track_count), &sounding);
+    if (sustained != MIDI_IMPORT_OK) {
+        destroy_note_events(note_events, built_count);
+        destroy_pitch_values(pitch_values, built_count);
+        free(note_tracks);
+        free(note_channels);
+        free(note_velocities);
+        free(all_matched);
+        tuning_system_destroy(tuning_system);
+        return sustained;
+    }
+
     free(all_matched);
     tuning_system_destroy(tuning_system);
 
+    *out_sounding = sounding;
     *out_events = note_events;
     *out_pitch_values = pitch_values;
     *out_note_tracks = note_tracks;
@@ -679,6 +802,7 @@ void midi_import_destroy(MidiImport *import) {
     free(import->note_tracks);
     free(import->note_channels);
     free(import->note_velocities);
+    free(import->note_sounding);
     midi_meter_import_destroy(&import->meter);
     midi_tempo_import_destroy(&import->tempo);
     midi_key_signature_events_destroy(&import->key_signatures);
@@ -770,7 +894,7 @@ MidiImportResult midi_importer_import_complete(const unsigned char *data, size_t
 
     MidiImportResult failure = build_notes(header.division, scan.tracks, scan.track_count, &result.events,
                                            &result.pitch_values, &result.note_tracks, &result.note_channels,
-                                           &result.note_velocities, &result.count);
+                                           &result.note_velocities, &result.note_sounding, &result.count);
     if (failure == MIDI_IMPORT_OK) {
         failure = build_meter_from(denominator, last_note_off_tick(scan.tracks, scan.track_count),
                                    &scan.time_signatures, &result.meter);

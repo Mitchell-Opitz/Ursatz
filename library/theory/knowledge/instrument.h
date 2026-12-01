@@ -9,7 +9,7 @@
  * and a named set of instrument slots. The `instrument` kind has two subtypes, `instrument` and `ensemble`. An Instrument holds the
  * family, the transposition (sounding minus written, in semitones), the default clef of each staff (so `staff_count` is the
  * number of clefs), the sounding range in MIDI numbers, an optional comfortable range, the General MIDI program (numbered from 0)
- * and whether it has a sustain pedal. An EnsembleTemplate lists slots; each names its instrument by id, a part name and the number
+ * whether it has a sustain pedal and, for a keyboard, the hand model (R-828). An EnsembleTemplate lists slots; each names its instrument by id, a part name and the number
  * of players. A snapshot owns both; the strings and the slots live as long as the snapshot.
  */
 typedef enum {
@@ -38,6 +38,10 @@ typedef struct {
     bool sustain_pedal;
     bool has_range;  /* false for a General MIDI instrument entry (R-817): no sounding range is kept, `lowest` and `highest` are 0 and 127 */
     bool percussion; /* a drum kit: its notes are General MIDI percussion keys on channel 10 (R-816) */
+    bool has_keyboard;    /* a keyboard instrument with a hand model (R-828): the next three fields are set */
+    int hand_span;        /* the widest span of one hand, in semitones (5 to 24) */
+    int notes_per_hand;   /* the most notes one hand plays at once (1 to 10) */
+    bool hand_crossing;   /* whether one hand may cross over the other */
 } Instrument;
 
 #define ENSEMBLE_SLOT_ROLES_MAX 12

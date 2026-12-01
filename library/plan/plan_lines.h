@@ -6,7 +6,7 @@
 #include "plan/plan.h"
 
 /*
- * The lines and the scoring of a plan (R-818, R-819).
+ * The lines, the scoring and the keyboard choices of a plan (R-818, R-819, R-832).
  *
  * `lines` names the inner voices of a plan that are lines of their own: a voice number (1 to 63, the plan's inner voice), a role
  * (`melody`, `harmony-line` and the rest of the realization's twelve role names: the plan does not know the list, the Composer
@@ -18,7 +18,11 @@
  * id, an optional name and the lines it plays, each a line id or a role name) with the assignments that move one line to one part.
  * A plan with neither writes the same bytes as before.
  *
- * Both are set whole, checked as below (PLAN_ERR_BAD_PAYLOAD), copied in and kept by plan_clone and the plan file.
+ * `keyboard` says how a piano part is written (R-832): `hands` `lines` keeps the staff of each line as the scoring gives it, `fit`
+ * fits the notes to two hands; `pedal` `none` writes no sustain pedal, `chords` one per chord, `pattern` follows the accompaniment
+ * pattern's own `pedal`. A plan without it is written as before: the staves the scoring gives and no sustain pedal.
+ *
+ * Each is set whole, checked as below (PLAN_ERR_BAD_PAYLOAD), copied in and kept by plan_clone and the plan file.
  */
 
 #define PLAN_LINES_MAX 32
@@ -77,6 +81,18 @@ const PlanLines *plan_lines(const Plan *plan); /* NULL when the plan has none */
  */
 PlanResult plan_set_scoring(Plan *plan, const PlanScoring *scoring);
 const PlanScoring *plan_scoring(const Plan *plan); /* NULL when the plan has none */
+
+typedef enum { PLAN_KEYBOARD_HANDS_LINES, PLAN_KEYBOARD_HANDS_FIT } PlanKeyboardHands;
+typedef enum { PLAN_KEYBOARD_PEDAL_NONE, PLAN_KEYBOARD_PEDAL_CHORDS, PLAN_KEYBOARD_PEDAL_PATTERN } PlanKeyboardPedal;
+
+typedef struct {
+    PlanKeyboardHands hands;
+    PlanKeyboardPedal pedal;
+} PlanKeyboard;
+
+/* Sets the plan's keyboard choices; NULL clears them. PLAN_ERR_BAD_PAYLOAD (nothing changed) for a value outside the enums. */
+PlanResult plan_set_keyboard(Plan *plan, const PlanKeyboard *keyboard);
+const PlanKeyboard *plan_keyboard(const Plan *plan); /* NULL when the plan has none */
 
 /*
  * The first refusal of a set the plan files read too: NULL when it is valid, else the reason, and in `where` (when not NULL) the path

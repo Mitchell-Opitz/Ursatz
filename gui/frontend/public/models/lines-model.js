@@ -126,6 +126,52 @@ function arrangeChoice(request) {
   return { mode: "none", ensemble: "", parts: [] };
 }
 
+/* The piano choices of the request's `keyboard` member (R-833): how the hands and the sustain pedal of a piano part are written. */
+const HANDS = [{ value: "fit", label: "Playable" }, { value: "lines", label: "By line" }];
+const PEDALS = [
+  { value: "pattern", label: "As each pattern says" },
+  { value: "chords", label: "At every chord" },
+  { value: "none", label: "None" },
+];
+
+/* The piano group for a request (the inverse of keyboardParams): {use: false} for a request with no `keyboard` member, else {use: true, hands, pedal}, each left
+ * out of the member at its default (fit, pattern). */
+function keyboardState(request) {
+  const keyboard = request && typeof request === "object" ? request.keyboard : null;
+  if (!keyboard || typeof keyboard !== "object") {
+    return { use: false };
+  }
+  return {
+    use: true,
+    hands: HANDS.some((hands) => hands.value === keyboard.hands) ? keyboard.hands : "fit",
+    pedal: PEDALS.some((pedal) => pedal.value === keyboard.pedal) ? keyboard.pedal : "pattern",
+  };
+}
+
+/* The params of lines.keyboard for the piano group: {} clears the member (the piano is written as the plan says); with the group on, both words are sent,
+ * a word that is none of the choices as its default. */
+function keyboardParams(state) {
+  if (!state || !state.use) {
+    return {};
+  }
+  return {
+    keyboard: {
+      hands: HANDS.some((hands) => hands.value === state.hands) ? state.hands : "fit",
+      pedal: PEDALS.some((pedal) => pedal.value === state.pedal) ? state.pedal : "pattern",
+    },
+  };
+}
+
+/* The findings of a result's `playability` (R-833) as the messages to list: [] for no findings, null when the result has no such member (the request has no
+ * keyboard). */
+function playabilityMessages(result) {
+  const findings = result && typeof result === "object" ? result.playability : null;
+  if (!Array.isArray(findings)) {
+    return null;
+  }
+  return findings.map((finding) => text(finding && finding.message)).filter((message) => message !== "");
+}
+
 /* The rows of the parts table from a realization document (realization.json): each part of the first movement as {id, name, instrument, program, lines},
  * the lines it plays as {id, role, name} in the order of the assignments. An empty list for anything else. */
 function partRows(realization) {
@@ -165,4 +211,4 @@ function ensembleOptions(entries) {
   return optionsOf(entries, "ensemble");
 }
 
-export default { SIDES, PREFERS, LAYERS, MAX_LAYERS, emptyState, breaksFrom, linesRequest, linesState, arrangeParams, arrangeChoice, partRows, grooveOptions, ensembleOptions };
+export default { SIDES, PREFERS, LAYERS, MAX_LAYERS, HANDS, PEDALS, emptyState, breaksFrom, linesRequest, linesState, arrangeParams, arrangeChoice, keyboardState, keyboardParams, playabilityMessages, partRows, grooveOptions, ensembleOptions };

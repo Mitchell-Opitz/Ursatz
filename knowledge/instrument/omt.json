@@ -7,17 +7,20 @@
       "id": "omt.instrument.piano", "kind": "instrument", "subtype": "instrument", "name": "Piano",
       "aliases": ["pianoforte"],
       "content": { "family": "keyboard", "transposition": 0, "clefs": ["treble", "bass"], "range": { "lowest": 21, "highest": 108 },
-                   "general_midi_program": 0, "pedals": ["sustain"] },
+                   "general_midi_program": 0, "pedals": ["sustain"],
+                   "keyboard": { "hand_span": 12, "notes_per_hand": 5, "hand_crossing": true } },
       "citations": [{ "source": "omt", "part": "I", "chapter": 4,
                       "note": "pianists read the grand staff, a treble staff and a bass staff joined" },
                     { "source": "omt", "part": "I", "chapter": 6,
                       "note": "the keyboard spans octaves 1 to 7 with the top of octave 0 and the bottom of octave 8, A0 to C8" },
                     { "source": "general-midi", "chapter": "sound set",
-                      "note": "program 1, Acoustic Grand Piano, numbered from 0 here" }],
+                      "note": "program 1, Acoustic Grand Piano, numbered from 0 here" },
+                    { "source": "ursatz", "chapter": "R-828",
+                      "note": "one hand holds an octave and five notes at once; a user instrument entry may set another hand" }],
       "status": "active",
       "examples": [{ "midi": 21, "in_range": true }, { "midi": 20, "in_range": false }, { "midi": 108, "in_range": true },
                    { "midi": 109, "in_range": false }],
-      "version": 1
+      "version": 2
     },
     {
       "id": "omt.instrument.solo-piano", "kind": "instrument", "subtype": "ensemble", "name": "Solo piano",

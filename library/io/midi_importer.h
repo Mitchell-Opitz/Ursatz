@@ -98,6 +98,11 @@ void midi_tempo_import_destroy(MidiTempoImport *tempo);
  * note_channels[i] are index-paired with events[i]: the index of the MTrk chunk the note came from and
  * its MIDI channel (0-15). Both are NULL when count is 0.
  *
+ * note_sounding (R-836) is owned and NULL when no track has a sustain pedal event (controller 64). Else it is index-paired with events and
+ * holds for each note the time it stops sounding: its written end, or, when the last pedal event of the note's channel (any track) at a tick
+ * before the note-off is down (a value of 64 or more), the time of that channel's next pedal event below 64 at or after the note-off, else the end
+ * of the last note. A note a pedal does not hold, and a note of a channel with no pedal event, sound to their written end.
+ *
  * meter is the file's time signatures and tempo its set-tempo events. key_signatures is every key
  * signature meta-event, in time order. format (0 or 1) and division (ticks per quarter note) are the
  * file header's.
@@ -134,6 +139,7 @@ typedef struct {
     size_t *note_tracks;    /* owned; the track index of each note */
     uint8_t *note_channels; /* owned; the channel of each note */
     uint8_t *note_velocities; /* owned; the velocity of each note's note-on */
+    MusicalTime *note_sounding; /* owned; NULL when no track has a sustain pedal event; else the time each note stops sounding (see above) */
     MidiMeterImport meter;
     MidiTempoImport tempo;
     MidiKeySignatureEvents key_signatures;

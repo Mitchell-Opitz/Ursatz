@@ -6,6 +6,7 @@ add_library(ursatz_composer_engine STATIC
     api/api_versions.c
     api/api_export.c
     api/api_arrangement.c
+    api/api_keyboard.c
     api/api_lines.c
     api/api_motive_request.c
     api/api_motive.c
@@ -27,6 +28,7 @@ add_library(ursatz_composer_engine STATIC
     api/api_regenerate.c
     api/api_variations.c
     api/api_piece_request.c
+    api/api_piece_sections.c
     api/api_piece.c
     api/api_piece_compose.c
     api/api_piece_json.c
@@ -61,6 +63,7 @@ add_library(ursatz_composer_engine STATIC
     explain/explain.c
     render/render.c
     render/movement_build.c
+    render/movement_keyboard.c
     render/export.c
     structure/fill_target.c
     fill/fill_operator.c

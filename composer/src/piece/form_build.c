@@ -448,6 +448,12 @@ PieceResult form_build_plan(const FormSpec *form, const PieceRequest *request, P
         }
         overlay_of[found] = &request->overlays[o];
     }
+    /* An overlay's own accompaniment (R-834) is written in the meter, as the piece's is. */
+    for (size_t i = 0; i < size->section_count; i++) {
+        if (overlay_of[i] && overlay_of[i]->has_accompaniment && !grow_accompaniment_valid(&request->meter, &overlay_of[i]->accompaniment)) {
+            return PIECE_ERR_BAD_REQUEST;
+        }
+    }
     {
         size_t refused;
         char why[256];
@@ -505,8 +511,9 @@ PieceResult form_build_plan(const FormSpec *form, const PieceRequest *request, P
         int wants = size->sections[i].leads_in ? (int)size->sections[i].connective : SECTION_CONNECTIVE_NONE;
         bool connective = wants == SECTION_CONNECTIVE_ALWAYS ||
                           (wants == SECTION_CONNECTIVE_SOMETIMES && fill_rng_below(&connective_rng, 2) == 0);
+        const PlanAccompaniment *own = overlay_of[i] && overlay_of[i]->has_accompaniment ? &overlay_of[i]->accompaniment : NULL;
         result = add_section(plan, request, size, &size->sections[i], has_construction[i] ? &constructions[i] : NULL, span, form_id,
-                             sections, accompanied ? &accompaniment : NULL, connective, &sections[i]);
+                             sections, own ? own : (accompanied ? &accompaniment : NULL), connective, &sections[i]);
         if (result == PIECE_OK) {
             result = piece_result_of_plan(plan_result_of_rational(rational_add(start, span.length, &start)));
         }

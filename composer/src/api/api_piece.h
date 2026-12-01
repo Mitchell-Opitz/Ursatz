@@ -95,6 +95,8 @@ typedef struct {
     PlanExportOptions export_options;
     PlanScoring scoring; /* the request's "arrangement" (R-819), set on every plan the piece writes */
     bool has_scoring;
+    PlanKeyboard keyboard; /* the request's "keyboard" (R-833), set on every plan the piece writes */
+    bool has_keyboard;
     const UrsatzJob *job;
     const KnowledgeSnapshot *knowledge; /* the call context's; set by api_piece_read_request, must outlive the request */
     const CommonPracticeMaterials *materials; /* its common-practice materials, resolved once for the call; as long-lived */
@@ -105,6 +107,15 @@ typedef struct {
  * paths start with. style_path, when not NULL, replaces the request's "style". The caller destroys the request, also on
  * failure. URSATZ_ERR_REQUEST names a member; URSATZ_ERR_UNSATISFIABLE is a style that cannot be read.
  */
+/*
+ * A section's own accompaniment (R-834): the member `accompaniment` of `item` (a game loop section or an overlay), `null`, absent, or
+ * {"pattern": <a name or a K11 accompaniment entry id>} read into *section. Refused at "<path>/accompaniment": the pattern `motive` ("a section's
+ * accompaniment cannot be a motif"), a section with accents ("an accented section is written in hits") and a piece with a voicing ("the piece's
+ * voicing writes the inner voices"), and what api_read_accompaniment refuses. Read after the piece's meter and voicing (api_piece_read_request).
+ */
+UrsatzStatus api_read_section_accompaniment(const cJSON *item, const char *path, const PieceSpec *request, PieceSection *section,
+                                            UrsatzError *error);
+
 UrsatzStatus api_piece_read_request(PieceSpec *request, const KnowledgeSnapshot *knowledge, const CommonPracticeMaterials *materials,
                                       const cJSON *root, const char *base, const char *style_path, bool plain_midi,
                                       const UrsatzJob *job, UrsatzError *error);

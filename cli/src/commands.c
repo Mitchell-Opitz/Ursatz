@@ -68,7 +68,7 @@ static const char *const FLAGS_CRITIQUE[] = {"--format", "--note", "--rated", "-
 static const char *const FLAGS_RATE[] = {"--better", "--note", "--rating", "--round", "--seed", NULL};
 static const char *const FLAGS_VARIATIONS[] = {"--count", "--format", "--lane", "--node", "--out-dir", "--plain-midi", "--section", "--seed", "--tempo", "--write-midi", "--write-musicxml", NULL};
 static const char *const FLAGS_HARMONIZE[] = {"--count", "--format", "--out-dir", "--plain-midi", "--section", "--seed", "--tempo", "--write-midi", "--write-musicxml", NULL};
-static const char *const FLAGS_RENDER[] = {"--midi", "--musicxml", "--parts", "--plain-midi", "--tempo", NULL};
+static const char *const FLAGS_RENDER[] = {"--hands", "--midi", "--musicxml", "--parts", "--pedal", "--plain-midi", "--tempo", NULL};
 static const char *const FLAGS_ARRANGE[] = {"--arrangement", "--ensemble", "--midi", "--musicxml", "--no-wait", "--out", "--tempo", NULL};
 static const char *const FLAGS_LISTEN[] = {"--bars", "--batch", "--blend", "--blend-weight", "--blend-weights", "--blueprint", "--check", "--count", "--development", "--heard", "--into", "--material", "--meter", "--motif", "--out-dir", "--plans", "--preset", "--print-settings", "--round", "--seed", "--session", "--settings", "--strategy", "--style", "--taste", "--tempo", "--theme-request", "--what", NULL};
 
@@ -518,8 +518,8 @@ const CliCommand CLI_COMMANDS[] = {
     "  ursatz harmonize piece.json --section A --count 4 --seed 3 --out-dir harmonizations --write-midi",
      FLAGS_HARMONIZE, 1, 1, run_harmonize},
     {"render",
-    "render <plan.json> [--midi <file>] [--musicxml <file>] [--parts] [--tempo <bpm>] [--plain-midi]\n"
-    "render item:<id>[@v<n>] [--midi <file>] [--musicxml <file>] [--parts] [--tempo <bpm>] [--plain-midi]",
+    "render <plan.json> [--midi <file>] [--musicxml <file>] [--parts] [--hands <lines|fit>] [--pedal <none|chords|pattern>] [--tempo <bpm>] [--plain-midi]\n"
+    "render item:<id>[@v<n>] [--midi <file>] [--musicxml <file>] [--parts] [--hands <lines|fit>] [--pedal <none|chords|pattern>] [--tempo <bpm>] [--plain-midi]",
      "Render a plan to a MIDI or MusicXML file",
     "Renders a plan file (a plan from 'ursatz plan', 'fill', 'grow --out' and the like) to MIDI, MusicXML or both:\n"
     "at least one of --midi and --musicxml is needed. --tempo is a whole number or a fraction like 195/2.\n"
@@ -527,9 +527,14 @@ const CliCommand CLI_COMMANDS[] = {
     "when the address has none); a motif has no plan.\n"
     "--parts also writes each part of an arranged plan (see 'ursatz arrange') to files of its own, beside the files\n"
     "named: piece.mid gives piece.trumpets.mid, piece.bass.mid and so on, and piece.musicxml the same for MusicXML.\n"
+    "--hands (fit: each hand is given what it can play; lines: the notes stay on the staves the scoring gives) and\n"
+    "--pedal (pattern: the sustain pedal as each accompaniment pattern asks; chords: at every chord; none) choose how\n"
+    "a piano part is written, in place of the plan's own; one alone leaves the other at fit or pattern. With either,\n"
+    "each finding of the playability check is printed after the files are written:\n"
+    "playability <part> bar <b> beat <x>: <message>.\n"
     "\n"
     "Exit status: 0 success; 1 usage or an invalid argument, or a plan that cannot be read or rendered; 2 an item\n"
-    "version without a plan.\n"
+    "version without a plan, or a --hands or --pedal word that is not one of those above.\n"
     "\n"
     "Example:\n"
     "  ursatz render piece.json --midi piece.mid --musicxml piece.xml --tempo 96\n"

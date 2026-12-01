@@ -147,6 +147,7 @@ static const CommandEntry kCommands[] = {
     {"section.set", workshop_c_section_set},
     {"lines.set", workshop_c_lines_set},
     {"lines.arrange", workshop_c_lines_arrange},
+    {"lines.keyboard", workshop_c_lines_keyboard},
     {"lines.assign", workshop_c_lines_assign},
     {"settings.set", workshop_c_settings_set},
     {"knowledge.add", workshop_c_knowledge_add},

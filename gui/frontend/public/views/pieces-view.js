@@ -8,6 +8,7 @@ import { buildConstructionBlock, buildThemeAccompanimentSection, buildThemeBrief
 import { shell } from "./shell-context.js";
 import { buildSettingsSection } from "./settings-panel.js";
 import { queryResult } from "../core/api.js";
+import { mountPianoPanel } from "./lines-view.js";
 
 /* The Pieces view's editor (P17, R-169, R-174): the header, the structure strip and the section editor of a piece,
  * mounted in the piece detail of materials-view.js. Pure parts are in pieces-model.js; the field builders
@@ -743,6 +744,10 @@ export function buildPieceResult(ctx) {
   if (view.versions.length > 0) {
     showScore(view.versions[0]);
   }
+  /* The current version takes the piano choices (R-837): playable hands, the pedal, and the findings of its result. */
+  if (ctx.statusEl && ctx.saved) {
+    mountPianoPanel(section, { id: ctx.id, item: { id: ctx.id, current_version: ctx.version }, data: { body: ctx.piece }, rerender: ctx.saved });
+  }
   if (ctx.statusEl && ctx.saved) {
     section.appendChild(buildPieceActions(ctx, state, view.versions.length > 0 ? view.versions[0].view.rows : []));
   }
@@ -1127,6 +1132,8 @@ export function buildPieceEditor(ctx) {
             themeSelect([{ value: "", label: "None" }, ...functions.map((entry) => ({ value: entry.name, label: entry.label }))], section.function || ""),
           )
         : null;
+    /* The section's own accompaniment (R-834): a pattern in place of the piece's. */
+    const accompaniment = themeField(controls, "Accompaniment", themeSelect(PiecesModel.sectionAccompaniments(), section.accompaniment || ""));
     sectionFields["section.letter"] = letter;
     sectionFields["section.beats"] = bars;
     sectionFields["section.pickup"] = pickup;
@@ -1144,6 +1151,7 @@ export function buildPieceEditor(ctx) {
       section.pickup = pickup.value.trim() === "" ? "0" : pickup.value;
       section.cadence = cadence.value || null;
       section.function = functionSelect ? functionSelect.value : "";
+      section.accompaniment = accompaniment.value;
       showDefaultCadence();
       drawStrip();
       drawInto();
@@ -1154,7 +1162,7 @@ export function buildPieceEditor(ctx) {
       extra.value = String(beats % per);
       syncSection();
     }
-    for (const control of [letter, bars, extra, pickup, cadence, ...(functionSelect ? [functionSelect] : [])]) {
+    for (const control of [letter, bars, extra, pickup, cadence, accompaniment, ...(functionSelect ? [functionSelect] : [])]) {
       control.addEventListener("input", syncSection);
     }
     controls.append(lengthEl, list);
@@ -1355,7 +1363,7 @@ export function buildPieceEditor(ctx) {
       const name = String(planned.name || planned.letter || at);
       let overlay = state.overlays.find((entry) => entry.name === name);
       if (!overlay) {
-        overlay = { name, region: PiecesModel.emptyRegion(), harmony: PiecesModel.emptyHarmony(), fill: PiecesModel.emptyFill() };
+        overlay = { name, region: PiecesModel.emptyRegion(), harmony: PiecesModel.emptyHarmony(), accompaniment: "", fill: PiecesModel.emptyFill() };
         state.overlays.push(overlay);
       }
       const details = element("details", "piece-fill");
@@ -1369,6 +1377,10 @@ export function buildPieceEditor(ctx) {
         );
       } else {
         details.appendChild(pieceHarmonyControl(overlay, () => {}));
+        const overlayAccompaniment = themeField(details, "Accompaniment", themeSelect(PiecesModel.sectionAccompaniments(), overlay.accompaniment || ""));
+        overlayAccompaniment.addEventListener("input", () => {
+          overlay.accompaniment = overlayAccompaniment.value;
+        });
         const fillBody = element("div");
         const kind = themeField(details, "Fill with", themeSelect(PiecesModel.FILL_KINDS, overlay.fill.kind));
         details.appendChild(fillBody);

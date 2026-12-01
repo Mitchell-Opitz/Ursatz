@@ -9,6 +9,7 @@
    "subtype": "accompaniment",
    "name": "eight-note arpeggio",
    "content": {
+    "pedal": "chord",
     "grid": "eighth",
     "steps": [
      "rest",
@@ -94,7 +95,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   },
   {
    "id": "michelle.pattern.arpeggio-wave",
@@ -102,6 +103,7 @@
    "subtype": "accompaniment",
    "name": "arpeggio wave",
    "content": {
+    "pedal": "chord",
     "grid": "eighth",
     "steps": [
      "rest",
@@ -187,7 +189,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   },
   {
    "id": "michelle.pattern.compound-oom-pah",
@@ -195,6 +197,7 @@
    "subtype": "accompaniment",
    "name": "compound oom-pah",
    "content": {
+    "pedal": "none",
     "grid": "eighth",
     "steps": [
      "rest",
@@ -238,7 +241,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   },
   {
    "id": "michelle.pattern.octave-pulse",
@@ -246,6 +249,7 @@
    "subtype": "accompaniment",
    "name": "octave pulse",
    "content": {
+    "pedal": "none",
     "grid": "eighth",
     "steps": [
      "rest",
@@ -276,7 +280,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   },
   {
    "id": "michelle.pattern.ostinato",
@@ -284,6 +288,7 @@
    "subtype": "accompaniment",
    "name": "ostinato",
    "content": {
+    "pedal": "none",
     "grid": "eighth",
     "steps": [
      {
@@ -359,7 +364,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   },
   {
    "id": "michelle.pattern.planed-chords",
@@ -367,6 +372,7 @@
    "subtype": "accompaniment",
    "name": "Planed chords",
    "content": {
+    "pedal": "chord",
     "grid": "beat",
     "steps": [
      "chord",
@@ -413,7 +419,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   },
   {
    "id": "michelle.pattern.run-eighths-dotted",

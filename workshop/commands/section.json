@@ -393,6 +393,15 @@
           ]
         },
         {
+          "name": "accompaniment",
+          "type": "object",
+          "required": false,
+          "help": "The section's own accompaniment pattern, {pattern}; none returns it to the piece's.",
+          "words": [
+            "none"
+          ]
+        },
+        {
           "name": "move",
           "type": "enum",
           "required": false,

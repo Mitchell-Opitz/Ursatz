@@ -66,6 +66,51 @@ async function loadKnowledge() {
   };
 }
 
+/* The piano group (R-837): a checkbox "Playable piano" and, when it is on, the hands and the pedal. `keyboard` is the model's state ({use, hands, pedal}); it is
+ * changed in place and onChange() runs after each change. */
+function buildPianoGroup(keyboard, onChange) {
+  const group = element("div", "lab-row lines-piano");
+  const label = element("label", "lab-field");
+  const box = element("input");
+  box.type = "checkbox";
+  box.checked = Boolean(keyboard.use);
+  box.addEventListener("change", () => {
+    keyboard.use = box.checked;
+    if (keyboard.use) {
+      keyboard.hands = keyboard.hands || "fit";
+      keyboard.pedal = keyboard.pedal || "pattern";
+    }
+    onChange();
+  });
+  label.append(box, element("span", "lab-label", "Playable piano"));
+  group.appendChild(label);
+  if (keyboard.use) {
+    group.appendChild(field("Hands", select(LinesModel.HANDS, keyboard.hands, (value) => { keyboard.hands = value; })));
+    group.appendChild(field("Pedal", select(LinesModel.PEDALS, keyboard.pedal, (value) => { keyboard.pedal = value; })));
+  }
+  return group;
+}
+
+/* The findings of a version's result (R-833): each message in a list, "No playability problems" when there are none; nothing for a result with no
+ * `playability` member (its request has no keyboard). */
+function buildPlayability(result) {
+  const messages = LinesModel.playabilityMessages(result);
+  if (messages === null) {
+    return null;
+  }
+  const box = element("div", "lines-playability");
+  if (messages.length === 0) {
+    box.appendChild(element("div", "piece-list-status", "No playability problems"));
+    return box;
+  }
+  const list = element("ul", "lines-findings");
+  for (const message of messages) {
+    list.appendChild(element("li", "", message));
+  }
+  box.appendChild(list);
+  return box;
+}
+
 /* A version file read as JSON: the document, or null when the version has none. */
 async function readVersionFile(id, version, name) {
   const answer = await fetchJsonResult(ThemesModel.versionFileUrl(id, version, name));
@@ -94,18 +139,20 @@ function buildPartsTable(rows) {
 /* Mounts the panel into host. ctx: {id, item (current_version), data (the item answer: body), rerender()}. Returns {section, apply(), state()}. */
 export function mountLinesPanel(host, ctx) {
   const body = (ctx.data && ctx.data.body) || {};
-  const page = { lines: LinesModel.linesState(body), choice: LinesModel.arrangeChoice(body), knowledge: null, busy: false };
+  const request = body.request && typeof body.request === "object" ? body.request : body;
+  const page = { lines: LinesModel.linesState(request), choice: LinesModel.arrangeChoice(request), keyboard: LinesModel.keyboardState(request), knowledge: null, busy: false };
   const section = element("div", "lines-panel");
   section.appendChild(element("h2", "section-title", "Lines and instruments"));
   const controls = element("div", "lines-controls");
   const status = element("div", "piece-list-status lines-status");
   status.setAttribute("role", "status");
   const partsHost = element("div", "lines-parts-host");
+  const playHost = element("div", "lines-playability-host");
   const applyButton = element("button", "", "Apply");
   applyButton.type = "button";
   const actions = element("div", "upload-controls");
   actions.appendChild(applyButton);
-  section.append(controls, actions, status, partsHost);
+  section.append(controls, actions, status, partsHost, playHost);
 
   function say(text, isError) {
     status.textContent = text || "";
@@ -167,6 +214,7 @@ export function mountLinesPanel(host, ctx) {
       add.addEventListener("click", () => { choice.parts.push({ id: "", instrument: "", lines: "" }); paint(); });
       controls.appendChild(add);
     }
+    controls.appendChild(buildPianoGroup(page.keyboard, paint));
   }
 
   /* Sets the version the page holds of the item to the one a command made, so the next command is made against it. */
@@ -190,6 +238,7 @@ export function mountLinesPanel(host, ctx) {
     const steps = [
       ["lines.set", lines ? { lines } : {}],
       ["lines.arrange", LinesModel.arrangeParams(page.choice)],
+      ["lines.keyboard", LinesModel.keyboardParams(page.keyboard)],
     ];
     let failure = null;
     for (const [name, params] of steps) {
@@ -223,14 +272,98 @@ export function mountLinesPanel(host, ctx) {
     partsHost.appendChild(rows.length > 0 ? buildPartsTable(rows) : element("div", "piece-list-status", "This version has no parts yet: compose it."));
   }
 
+  async function showPlayability() {
+    const result = await readVersionFile(ctx.id, ctx.item.current_version, "result.json");
+    playHost.innerHTML = "";
+    const list = buildPlayability(result);
+    if (list) {
+      playHost.appendChild(list);
+    }
+  }
+
   paint();
   loadKnowledge().then((knowledge) => {
     page.knowledge = knowledge;
     paint();
   });
   showParts();
+  showPlayability();
   host.appendChild(section);
   return { section, apply, state: () => page };
 }
 
-export default { mountLinesPanel };
+/* The piano panel of the piece page (R-837): the piano group, Apply (lines.keyboard, then item.compose at the seed of the version the panel started from) and
+ * the findings of the version's result. ctx: {id, item (current_version), data (the item answer: body), rerender()}. Returns {section, apply(), state()}. */
+export function mountPianoPanel(host, ctx) {
+  const body = (ctx.data && ctx.data.body) || {};
+  const request = body.request && typeof body.request === "object" ? body.request : body;
+  const page = { keyboard: LinesModel.keyboardState(request), busy: false };
+  /* The version's result: its body's (the piece page holds it), else its result.json. */
+  const resultOf = async () =>
+    body.result && typeof body.result === "object" ? body.result : readVersionFile(ctx.id, ctx.item.current_version, "result.json");
+  const section = element("div", "lines-panel piano-panel");
+  section.appendChild(element("h2", "section-title", "Piano"));
+  const controls = element("div", "lines-controls");
+  const status = element("div", "piece-list-status lines-status");
+  status.setAttribute("role", "status");
+  const playHost = element("div", "lines-playability-host");
+  const applyButton = element("button", "", "Apply");
+  applyButton.type = "button";
+  const actions = element("div", "upload-controls");
+  actions.appendChild(applyButton);
+  section.append(controls, actions, status, playHost);
+
+  function say(text, isError) {
+    status.textContent = text || "";
+    status.classList.toggle("error", Boolean(isError));
+  }
+
+  function paint() {
+    controls.innerHTML = "";
+    controls.appendChild(buildPianoGroup(page.keyboard, paint));
+  }
+
+  async function apply() {
+    if (page.busy) {
+      return;
+    }
+    page.busy = true;
+    applyButton.disabled = true;
+    say("Applying...");
+    const result = await resultOf();
+    const seed = result && Number.isInteger(result.seed) ? result.seed : null;
+    let failure = null;
+    const answer = await commandResult("lines.keyboard", { target: ctx.id, params: LinesModel.keyboardParams(page.keyboard) });
+    if (answer.ok) {
+      if (answer.data && Number.isInteger(answer.data.version)) {
+        ApiRequest.rememberVersions({ id: ctx.id, current_version: answer.data.version });
+      }
+      const composed = await commandJobResult("item.compose", { target: ctx.id, params: seed === null ? {} : { seed } });
+      failure = composed.ok ? null : composed;
+    } else {
+      failure = answer;
+    }
+    page.busy = false;
+    applyButton.disabled = false;
+    if (failure) {
+      const data = failure.data || {};
+      say(`${data.error || "The change could not be made"}${data.path ? ` at ${data.path}` : ""}`, true);
+      return;
+    }
+    say("Applied.");
+    ctx.rerender();
+  }
+  applyButton.addEventListener("click", () => apply());
+
+  paint();
+  resultOf().then((result) => {
+    const list = buildPlayability(result);
+    if (list) {
+      playHost.appendChild(list);
+    }
+  });
+  host.appendChild(section);
+  return { section, apply, state: () => page };
+}
+
+export default { mountLinesPanel, mountPianoPanel };

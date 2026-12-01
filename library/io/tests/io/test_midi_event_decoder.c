@@ -111,6 +111,31 @@ static void test_skips_non_note_events_without_error(void) {
     free(events);
 }
 
+/* The sustain pedal is kept (R-836): controller 64 with its tick, channel and value, in byte order; every other controller is skipped. */
+static void test_keeps_the_sustain_pedal_and_no_other_controller(void) {
+    unsigned char track[] = {
+        0x00, 0xB0, 0x07, 0x7F, /* controller 7: not kept */
+        0x00, 0xB0, 0x40, 0x7F, /* controller 64 at tick 0, channel 0, value 127 */
+        0x60, 0xB2, 0x40, 0x00, /* delta 96: controller 64 on channel 2, value 0 */
+        0x00, 0xB0, 0x41, 0x7F, /* controller 65 (sostenuto): not kept */
+        0x10, 0x90, 0x3C, 0x64  /* a note-on at tick 112 */
+    };
+    SmfTrack tracks[1] = {{track, sizeof(track)}};
+    MidiFileScan scan;
+    assert(midi_event_decoder_scan(tracks, 1, NULL, &scan) == MIDI_EVENT_DECODER_OK);
+    assert(scan.tracks[0].sustain_count == 2 && scan.tracks[0].note_count == 1);
+    assert(scan.tracks[0].sustains[0].tick == 0 && scan.tracks[0].sustains[0].channel == 0 && scan.tracks[0].sustains[0].value == 127);
+    assert(scan.tracks[0].sustains[1].tick == 96 && scan.tracks[0].sustains[1].channel == 2 && scan.tracks[0].sustains[1].value == 0);
+    midi_file_scan_destroy(&scan);
+
+    /* a track with none has none */
+    unsigned char plain[] = {0x00, 0x90, 0x3C, 0x64};
+    SmfTrack plain_tracks[1] = {{plain, sizeof(plain)}};
+    assert(midi_event_decoder_scan(plain_tracks, 1, NULL, &scan) == MIDI_EVENT_DECODER_OK);
+    assert(scan.tracks[0].sustain_count == 0 && scan.tracks[0].sustains == NULL);
+    midi_file_scan_destroy(&scan);
+}
+
 static void test_rejects_truncated_track(void) {
     unsigned char track[] = {0x00, 0x90, 0x3C}; /* missing velocity byte */
 
@@ -349,6 +374,7 @@ int main(void) {
     test_note_on_velocity_zero_is_note_off();
     test_running_status_reuses_previous_status_byte();
     test_skips_non_note_events_without_error();
+    test_keeps_the_sustain_pedal_and_no_other_controller();
     test_rejects_truncated_track();
     test_rejects_null_track();
     test_collects_time_signature();

@@ -56,6 +56,7 @@ struct Plan {
     PlanDerivation derivation;                        /* the reading the plan was made from, when has_derivation */
     PlanLines *lines;                                 /* the lines the plan names (R-818), or NULL */
     PlanScoring *scoring;                             /* which part plays which line (R-819), or NULL */
+    PlanKeyboard *keyboard;                           /* how a piano part is written (R-832), or NULL */
 };
 
 /*

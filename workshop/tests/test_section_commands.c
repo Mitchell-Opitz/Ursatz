@@ -9,7 +9,8 @@
 /*
  * The section commands (R-666): the pure edits of a piece request on the game loop fixture (every command, every refusal at its path), then the
  * commands on a migrated copy of the layout 0 fixture folder: a version made, journaled with the actor, a stale base refused, the schema's limits, the
- * Composer's refusal at its path, an overlay on a form piece. Runs in its own working directory.
+ * Composer's refusal at its path, an overlay on a form piece. section.set accompaniment (R-835) gives a game loop section and a form piece's overlay
+ * an accompaniment pattern of its own, the word none takes it away, and an unknown id is refused at the Composer's path. Runs in its own working directory.
  */
 
 #ifndef TEXT_LOOP_REQUEST
@@ -463,6 +464,49 @@ static void test_motive_commands(void) {
     workshop_reply_destroy(&reply);
 }
 
+/* section.set accompaniment on the migrated copy: a game loop section and a form piece's overlay take a pattern, none takes it away. */
+static void test_accompaniment_commands(void) {
+    WorkshopReply reply;
+    UrsatzError error;
+    check(command("section.set", LOOP_PIECE, "{\"id\":\"s0\",\"accompaniment\":{\"pattern\":\"alberti\"}}", 9, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 10,
+          "section.set accompaniment makes version 10");
+    workshop_reply_destroy(&reply);
+    check(query("item.version", "{\"id\":\"" LOOP_PIECE "\",\"version\":10}", &reply, &error) == URSATZ_OK, "version 10 reads");
+    const cJSON *section = section_of(member(member(reply.json, "body"), "request"), "s0");
+    check(strcmp(str(member(section, "accompaniment"), "pattern"), "alberti") == 0, "the game loop section has the pattern");
+    workshop_reply_destroy(&reply);
+    check(command("section.set", LOOP_PIECE, "{\"id\":\"s0\",\"accompaniment\":\"none\"}", 10, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 11,
+          "none takes it away (version 11)");
+    workshop_reply_destroy(&reply);
+    check(query("item.version", "{\"id\":\"" LOOP_PIECE "\",\"version\":11}", &reply, &error) == URSATZ_OK, "version 11 reads");
+    section = section_of(member(member(reply.json, "body"), "request"), "s0");
+    check(section && !member(section, "accompaniment"), "the section has none again");
+    workshop_reply_destroy(&reply);
+    UrsatzStatus status = command("section.set", LOOP_PIECE, "{\"id\":\"s0\",\"accompaniment\":{\"pattern\":\"michelle.pattern.nosuch\"}}", 11, &reply, &error);
+    check(status == URSATZ_ERR_REQUEST && strcmp(error.path, "/request/sections/0/accompaniment") == 0,
+          "an unknown pattern is refused at the Composer's path");
+    workshop_reply_destroy(&reply);
+
+    /* the overlay of a form piece */
+    status = command("section.set", FORM_PIECE, "{\"id\":\"B\",\"accompaniment\":{\"pattern\":\"michelle.pattern.arpeggio-eight\"}}", 4, &reply, &error);
+    if (status != URSATZ_OK) {
+        fprintf(stderr, "form piece accompaniment: %d %s (%s)\n", (int)status, error.message, error.path);
+    }
+    check(status == URSATZ_OK && num(reply.json, "version") == 5, "section.set accompaniment on a form piece makes version 5");
+    workshop_reply_destroy(&reply);
+    check(query("item.version", "{\"id\":\"" FORM_PIECE "\",\"version\":5}", &reply, &error) == URSATZ_OK, "the form piece's version 5 reads");
+    const cJSON *overlay = section_of(member(member(reply.json, "body"), "request"), "B");
+    check(overlay && strcmp(str(member(overlay, "accompaniment"), "pattern"), "michelle.pattern.arpeggio-eight") == 0, "its overlay entry for B has the pattern");
+    workshop_reply_destroy(&reply);
+    check(command("section.set", FORM_PIECE, "{\"id\":\"B\",\"accompaniment\":\"none\"}", 5, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 6,
+          "none takes it away from the overlay (version 6)");
+    workshop_reply_destroy(&reply);
+    check(query("item.version", "{\"id\":\"" FORM_PIECE "\",\"version\":6}", &reply, &error) == URSATZ_OK, "the form piece's version 6 reads");
+    overlay = section_of(member(member(reply.json, "body"), "request"), "B");
+    check(overlay && !member(overlay, "accompaniment"), "its overlay entry has none again");
+    workshop_reply_destroy(&reply);
+}
+
 /* The knight shape (a connecting phrase to F# major and back, with accents) built with the section commands composes through item.compose (R-797, R-798, R-803). */
 static void test_knight(void) {
     WorkshopReply reply;
@@ -521,6 +565,7 @@ int main(void) {
     }
     test_commands();
     test_motive_commands();
+    test_accompaniment_commands();
     test_knight();
     harness_close();
     return test_finish("workshop_section_commands");

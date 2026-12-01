@@ -93,4 +93,18 @@ const entries = [
 check(same(LinesModel.grooveOptions(entries), [{ value: "omt.pattern.dembow", label: "Dembow" }, { value: "omt.pattern.rock-beat", label: "Rock beat" }]), "the grooves are the entries of the subtype groove, by name");
 check(same(LinesModel.ensembleOptions(entries).map((option) => option.value), ["general-midi.instrument.horn-band", "omt.instrument.solo-piano"]) && LinesModel.grooveOptions(null).length === 0, "the ensembles are the entries of the subtype ensemble; no entries give no options");
 
+/* The piano group (P75, R-837): a request with no keyboard member is off; the member's words are kept and the defaults fill what is left out. */
+check(same(LinesModel.keyboardState({}), { use: false }) && same(LinesModel.keyboardState(null), { use: false }) && same(LinesModel.keyboardState({ keyboard: null }), { use: false }), "a request with no keyboard member has the piano group off");
+check(same(LinesModel.keyboardState({ keyboard: {} }), { use: true, hands: "fit", pedal: "pattern" }), "an empty keyboard member is the defaults, fit and pattern");
+check(same(LinesModel.keyboardState({ keyboard: { hands: "lines", pedal: "chords" } }), { use: true, hands: "lines", pedal: "chords" }), "a keyboard member's words are kept");
+check(same(LinesModel.keyboardState({ keyboard: { hands: "both", pedal: 4 } }), { use: true, hands: "fit", pedal: "pattern" }), "a word that is no choice reads as its default");
+check(same(LinesModel.keyboardParams({ use: false }), {}) && same(LinesModel.keyboardParams(null), {}) && same(LinesModel.keyboardParams(LinesModel.keyboardState({})), {}), "the group off sends no params: the keyboard member is cleared");
+check(same(LinesModel.keyboardParams({ use: true, hands: "lines", pedal: "none" }), { keyboard: { hands: "lines", pedal: "none" } }), "the group on sends the hands and the pedal");
+check(same(LinesModel.keyboardParams({ use: true }), { keyboard: { hands: "fit", pedal: "pattern" } }) && same(LinesModel.keyboardParams({ use: true, hands: "x", pedal: "y" }), { keyboard: { hands: "fit", pedal: "pattern" } }), "a missing or unknown word is sent as its default");
+const keyboardBack = LinesModel.keyboardState({ keyboard: LinesModel.keyboardParams({ use: true, hands: "lines", pedal: "chords" }).keyboard });
+check(keyboardBack.use && keyboardBack.hands === "lines" && keyboardBack.pedal === "chords", "the params give the same group back");
+check(same(LinesModel.HANDS.map((hands) => [hands.value, hands.label]), [["fit", "Playable"], ["lines", "By line"]]) && same(LinesModel.PEDALS.map((pedal) => pedal.value), ["pattern", "chords", "none"]), "the hands and the pedals are the Composer's words with their labels");
+check(LinesModel.playabilityMessages({}) === null && LinesModel.playabilityMessages(null) === null, "a result with no playability member has no findings to list");
+check(same(LinesModel.playabilityMessages({ playability: [] }), []) && same(LinesModel.playabilityMessages({ playability: [{ message: "a" }, { rule: "x" }, { message: "b" }] }), ["a", "b"]), "the findings' messages are listed, a finding with none is left out");
+
 finish();

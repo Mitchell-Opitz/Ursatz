@@ -11,7 +11,7 @@
  * accompaniment is read in steps on a beat or an eighth grid: `rest`, `chord` (every voice of the chord), `member` (one member of the
  * voicing, 0 to 7), `bass_octave` (the bass note an octave up) or a `role` step (P73, R-792: the chord's root, third, fifth, seventh, color
  * or bass, the `octave`-th pitch of its class above the beat window's low, with `or` roles for a chord that lacks it); `by_meter` replaces
- * the steps for a meter that has its own. An accompaniment may name its `layer` (the register it writes in) and its `character`. A
+ * the steps for a meter that has its own. An accompaniment may name its `layer` (the register it writes in), its `character` and its `pedal` (R-829). A
  * snapshot owns it; the strings live as long as the snapshot.
  */
 
@@ -67,11 +67,15 @@ typedef struct {
     PatternRole or[PATTERN_OR_MAX];
 } PatternStep;
 
+/* The sustain pedal an accompaniment asks for (R-829): none, or one pedal per chord. */
+typedef enum { PATTERN_PEDAL_NONE, PATTERN_PEDAL_CHORD } PatternPedal;
+
 typedef struct {
     bool beat_grid; /* a step is a beat; else an eighth */
     bool compound;  /* false: the pattern is not written in a compound meter */
     bool planing;   /* true: each later chord keeps the first chord's voicing shape (R-763); absent is false */
     PatternLayer layer;
+    PatternPedal pedal; /* the sustain pedal on a keyboard part (R-829); absent is NONE */
     unsigned character_count;
     const char *character[PATTERN_CHARACTER_MAX]; /* lyrical, driving, dance, calm, bright, dark (static words) */
     size_t step_count;

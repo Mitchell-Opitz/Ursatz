@@ -39,6 +39,11 @@ static void report_skipped(const char *json) {
 static int report_export_error(const UrsatzError *error, const char *plan_path, const char *tempo_text) {
     static const char READ[] = "cannot read plan";
     static const char RENDER[] = "cannot render plan";
+    if (strncmp(error->path, "/keyboard", 9) == 0) {
+        /* a word --hands or --pedal does not take (R-835) */
+        fprintf(stderr, "Error: %s\n", error->message);
+        return CLI_EXIT_UNSATISFIABLE;
+    }
     if (strcmp(error->path, "/tempo") == 0) {
         fprintf(stderr,
                 "Error: --tempo must be from 20 to 400 quarter notes per minute, a whole number or a fraction like "
@@ -54,13 +59,26 @@ static int report_export_error(const UrsatzError *error, const char *plan_path, 
     return 1;
 }
 
-/* The export request for the plan (held by reference): the files asked for, "parts" to list the parts, "part" to write that one part alone. NULL when out of memory. */
-static cJSON *export_request(cJSON *plan, bool midi, bool musicxml, bool plain_midi, const char *tempo_text, bool list_parts, const char *part_id) {
+/* The keyboard choices of the render flags (R-835): --hands and --pedal, NULL for a flag not given. */
+typedef struct {
+    const char *hands;
+    const char *pedal;
+} Keyboard;
+
+/* The export request for the plan (held by reference): the files asked for, "parts" to list the parts, "part" to write that one part alone, "keyboard" with the
+   flags given (one alone: the other is the API's default). NULL when out of memory. */
+static cJSON *export_request(cJSON *plan, bool midi, bool musicxml, bool plain_midi, const char *tempo_text, bool list_parts, const char *part_id,
+                             const Keyboard *keyboard) {
     cJSON *request = cJSON_CreateObject();
     bool ok = request && cJSON_AddItemReferenceToObject(request, "plan", plan) && cJSON_AddBoolToObject(request, "midi", midi) &&
               cJSON_AddBoolToObject(request, "musicxml", musicxml) && cJSON_AddBoolToObject(request, "plain_midi", plain_midi) &&
               (!tempo_text || cJSON_AddStringToObject(request, "tempo", tempo_text)) && (!list_parts || cJSON_AddBoolToObject(request, "parts", true)) &&
               (!part_id || cJSON_AddStringToObject(request, "part", part_id));
+    if (ok && (keyboard->hands || keyboard->pedal)) {
+        cJSON *member = cJSON_AddObjectToObject(request, "keyboard");
+        ok = member && (!keyboard->hands || cJSON_AddStringToObject(member, "hands", keyboard->hands)) &&
+             (!keyboard->pedal || cJSON_AddStringToObject(member, "pedal", keyboard->pedal));
+    }
     if (!ok) {
         cJSON_Delete(request);
         return NULL;
@@ -99,7 +117,7 @@ static bool part_path(const char *path, const char *part_id, char *out, size_t s
 
 /* One export a part, written beside the files named: 0 or the exit status. */
 static int render_parts(cJSON *plan, const char *plan_path, const char *midi_path, const char *musicxml_path, const char *tempo_text, bool plain_midi,
-                        const cJSON *parts) {
+                        const Keyboard *keyboard, const cJSON *parts) {
     int status = 0;
     const cJSON *part = NULL;
     cJSON_ArrayForEach(part, parts) {
@@ -115,7 +133,7 @@ static int render_parts(cJSON *plan, const char *plan_path, const char *midi_pat
             status = 1;
             break;
         }
-        cJSON *request = export_request(plan, midi_path != NULL, musicxml_path != NULL, plain_midi, tempo_text, false, id->valuestring);
+        cJSON *request = export_request(plan, midi_path != NULL, musicxml_path != NULL, plain_midi, tempo_text, false, id->valuestring, keyboard);
         if (!request) {
             fprintf(stderr, "Error: out of memory\n");
             return 1;
@@ -133,9 +151,34 @@ static int render_parts(cJSON *plan, const char *plan_path, const char *midi_pat
     return status;
 }
 
+/* Prints each finding of the response's `playability` as a line: "playability <part> bar <b> beat <x>: <message>". */
+static void report_playability(const char *json) {
+    cJSON *response = cJSON_Parse(json);
+    const cJSON *finding = NULL;
+    cJSON_ArrayForEach(finding, cJSON_GetObjectItemCaseSensitive(response, "playability")) {
+        const cJSON *part = cJSON_GetObjectItemCaseSensitive(finding, "part");
+        const cJSON *bar = cJSON_GetObjectItemCaseSensitive(finding, "bar");
+        const cJSON *beat = cJSON_GetObjectItemCaseSensitive(finding, "beat");
+        const cJSON *numerator = cJSON_GetObjectItemCaseSensitive(beat, "numerator");
+        const cJSON *denominator = cJSON_GetObjectItemCaseSensitive(beat, "denominator");
+        const cJSON *message = cJSON_GetObjectItemCaseSensitive(finding, "message");
+        if (!cJSON_IsString(part) || !cJSON_IsNumber(bar) || !cJSON_IsNumber(numerator) || !cJSON_IsNumber(denominator) || !cJSON_IsString(message)) {
+            continue;
+        }
+        if (denominator->valuedouble == 1) {
+            printf("playability %s bar %.0f beat %.0f: %s\n", part->valuestring, bar->valuedouble, numerator->valuedouble, message->valuestring);
+        } else {
+            printf("playability %s bar %.0f beat %.0f/%.0f: %s\n", part->valuestring, bar->valuedouble, numerator->valuedouble,
+                   denominator->valuedouble, message->valuestring);
+        }
+    }
+    cJSON_Delete(response);
+}
+
 int cli_render_plan(cJSON *plan, const char *plan_path, const char *midi_path, const char *musicxml_path, const char *tempo_text, bool plain_midi,
-                    bool parts) {
-    cJSON *request = export_request(plan, midi_path != NULL, musicxml_path != NULL, plain_midi, tempo_text, parts, NULL);
+                    bool parts, const char *hands, const char *pedal) {
+    const Keyboard keyboard = {hands, pedal};
+    cJSON *request = export_request(plan, midi_path != NULL, musicxml_path != NULL, plain_midi, tempo_text, parts, NULL, &keyboard);
     if (!request) {
         fprintf(stderr, "Error: out of memory\n");
         cJSON_Delete(plan);
@@ -153,9 +196,13 @@ int cli_render_plan(cJSON *plan, const char *plan_path, const char *midi_path, c
     report_skipped(response.json);
 
     int status = write_response(&response, midi_path, musicxml_path);
+    if (status == 0) {
+        report_playability(response.json);
+    }
     if (status == 0 && parts) {
         cJSON *document = cJSON_Parse(response.json);
-        status = render_parts(plan, plan_path, midi_path, musicxml_path, tempo_text, plain_midi, cJSON_GetObjectItemCaseSensitive(document, "parts"));
+        status = render_parts(plan, plan_path, midi_path, musicxml_path, tempo_text, plain_midi, &keyboard,
+                              cJSON_GetObjectItemCaseSensitive(document, "parts"));
         cJSON_Delete(document);
     }
     cli_response_destroy(&response);
@@ -191,6 +238,6 @@ int run_render(const CliArgs *args) {
         fprintf(stderr, "Error: cannot read plan '%s': not valid JSON\n", plan_path);
         return 1;
     }
-    return cli_render_plan(plan, plan_path, midi_path, musicxml_path, tempo_text, plain_midi, parts);
+    return cli_render_plan(plan, plan_path, midi_path, musicxml_path, tempo_text, plain_midi, parts, cli_value(args, "--hands"), cli_value(args, "--pedal"));
 }
 

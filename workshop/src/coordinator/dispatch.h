@@ -227,6 +227,7 @@ WORKSHOP_HANDLER(workshop_c_section_resize);
 WORKSHOP_HANDLER(workshop_c_section_set);
 WORKSHOP_HANDLER(workshop_c_lines_set);
 WORKSHOP_HANDLER(workshop_c_lines_arrange);
+WORKSHOP_HANDLER(workshop_c_lines_keyboard);
 WORKSHOP_HANDLER(workshop_c_lines_assign);
 WORKSHOP_HANDLER(workshop_c_job_cancel);
 

@@ -178,6 +178,16 @@
             }
           ]
         },
+        "keyboard": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/keyboard"
+            }
+          ]
+        },
         "voicing": {
           "enum": [
             "satb",
@@ -414,6 +424,27 @@
           "$ref": "https://github.com/Mitchell-Opitz/Ursatz/library/plan/schema/section.schema.json#/$defs/harmony",
           "description": "The section's harmony, given before it is composed (R-610): a progression, a galant schema or chords at bars."
         },
+        "accompaniment": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "description": "The accompaniment this section is written in, in place of the piece's (R-834): a pattern name or the id of a K11 accompaniment entry. Not beside the section's accents or the piece's voicing, and not on a section that returns another.",
+              "required": [
+                "pattern"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
         "connect": {
           "$ref": "https://github.com/Mitchell-Opitz/Ursatz/library/plan/schema/section.schema.json#/$defs/connect",
           "description": "A connecting phrase (R-797): an intro or body section of 4 or 8 bars that changes key at its half, on the chords of its move; its region is the key it reaches."
@@ -507,6 +538,27 @@
         "harmony": {
           "$ref": "https://github.com/Mitchell-Opitz/Ursatz/library/plan/schema/section.schema.json#/$defs/harmony",
           "description": "The section's harmony, given before it is composed (R-610): a progression, a galant schema or chords at bars."
+        },
+        "accompaniment": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "description": "The accompaniment this section is written in, in place of the piece's (R-834): a pattern name or the id of a K11 accompaniment entry. Not beside the section's accents or the piece's voicing, and not on a section that returns another.",
+              "required": [
+                "pattern"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -591,6 +643,26 @@
               }
             }
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "keyboard": {
+      "type": "object",
+      "description": "How a piano part is written (R-832, R-833, keyboard.md): `hands` fit (each hand holds what it can play) or lines (the notes stay on the staves the scoring gives them), default fit; `pedal` none, chords (the sustain pedal at every chord) or pattern (as each accompaniment pattern says), default pattern. Setting it adds the response's playability.",
+      "properties": {
+        "hands": {
+          "enum": [
+            "lines",
+            "fit"
+          ]
+        },
+        "pedal": {
+          "enum": [
+            "none",
+            "chords",
+            "pattern"
+          ]
         }
       },
       "additionalProperties": false

@@ -337,6 +337,7 @@ function newSection(state, part) {
     harmony: emptyHarmony(),
     connect: null,
     accents: [],
+    accompaniment: "",
   };
 }
 
@@ -611,7 +612,22 @@ function harmonyFromBody(harmony) {
   return emptyHarmony();
 }
 
-/* The overlays of a sized form as the body keeps them: {name, region?, harmony?, fill?} for each that has something. */
+/* A section's own accompaniment (R-834, R-837): the state holds "" (the piece's) or a pattern, the request {pattern}. */
+function accompanimentFromState(value) {
+  const pattern = text(value);
+  return pattern === "" ? null : { pattern };
+}
+
+function accompanimentFromBody(value) {
+  return value && typeof value === "object" && typeof value.pattern === "string" ? value.pattern : "";
+}
+
+/* The choices of a section's Accompaniment select: the piece's own first (value empty), then the vocabulary's patterns. */
+function sectionAccompaniments() {
+  return [{ value: "", label: "The piece's" }, ...Vocab.list("accompaniment_patterns")];
+}
+
+/* The overlays of a sized form as the body keeps them: {name, region?, harmony?, accompaniment?, fill?} for each that has something. */
 function overlaysFromState(overlays) {
   const seen = new Set();
   const out = [];
@@ -623,12 +639,16 @@ function overlaysFromState(overlays) {
     const entry = { name };
     const region = regionFromState(overlay.region);
     const harmony = harmonyFromState(overlay.harmony);
+    const accompaniment = accompanimentFromState(overlay.accompaniment);
     const fill = fillFromState(overlay.fill, true);
     if (region !== null) {
       entry.region = region;
     }
     if (harmony !== null) {
       entry.harmony = harmony;
+    }
+    if (accompaniment !== null) {
+      entry.accompaniment = accompaniment;
     }
     if (fill.kind !== "empty") {
       entry.fill = fill;
@@ -648,6 +668,7 @@ function overlaysFromBody(sections) {
       name: entry.name,
       region: regionFromBody(entry.region),
       harmony: harmonyFromBody(entry.harmony),
+      accompaniment: accompanimentFromBody(entry.accompaniment),
       fill: fillFromBody(entry.fill),
     }));
 }
@@ -684,6 +705,11 @@ function sectionFromState(section, meter) {
   const accents = accentsFromState(section.accents);
   if (accents !== null) {
     out.accents = accents;
+  }
+  /* A section without an accompaniment of its own has no member, so a piece saved before P75 is unchanged (R-834). */
+  const accompaniment = accompanimentFromState(section.accompaniment);
+  if (accompaniment !== null) {
+    out.accompaniment = accompaniment;
   }
   return out;
 }
@@ -774,7 +800,7 @@ function requestBodyOf(uses, piece) {
     const entry = {};
     if (sized) {
       entry.name = present(section.name) ? section.name : null;
-      copyMembers(section, entry, ["region", "harmony"]);
+      copyMembers(section, entry, ["region", "harmony", "accompaniment"]);
       if (fill.kind !== "empty") {
         entry.fill = fill;
       }
@@ -785,7 +811,7 @@ function requestBodyOf(uses, piece) {
       entry.beats = present(section.beats) ? section.beats : null;
       entry.pickup = typeof section.pickup === "string" ? section.pickup : "0";
       entry.cadence = present(section.cadence) ? section.cadence : null;
-      copyMembers(section, entry, ["function", "region", "harmony", "connect", "accents"]);
+      copyMembers(section, entry, ["function", "region", "harmony", "connect", "accents", "accompaniment"]);
       entry.fill = fill;
     }
     sections.push(entry);
@@ -815,6 +841,8 @@ function requestBodyOf(uses, piece) {
     request.without = piece.without;
   }
   request.tempo = present(piece.tempo) ? piece.tempo : null;
+  /* The members the commands write and the form does not show (lines.arrange, lines.keyboard) stay in the request when the form is saved. */
+  copyMembers(piece, request, ["arrangement", "keyboard"]);
   const body = { uses: Array.isArray(uses) ? uses : [], request };
   if (present(piece.brief)) {
     body.brief = piece.brief;
@@ -858,6 +886,8 @@ function pieceOfBody(body) {
     motive: request.motive && request.motive.$item ? { item_id: request.motive.$item.item_id, version: request.motive.$item.version } : null,
     pool,
     accompaniment: request.accompaniment,
+    arrangement: request.arrangement,
+    keyboard: request.keyboard,
     brief: body && body.brief !== undefined ? body.brief : null,
     style_weight: request.style_weight,
     without: request.without,
@@ -898,6 +928,12 @@ function bodyFromState(state) {
     check: Boolean(s.check),
     seed: wholeNumber(s.seed, 0, Infinity),
   };
+  if (present(s.arrangement)) {
+    piece.arrangement = s.arrangement;
+  }
+  if (present(s.keyboard)) {
+    piece.keyboard = s.keyboard;
+  }
   return requestBodyOf(s.uses, piece);
 }
 
@@ -941,6 +977,7 @@ function stateFromBody(body, id) {
       harmony: harmonyFromBody(section.harmony),
       connect: connectFromBody(section.connect),
       accents: accentsFromBody(section.accents),
+      accompaniment: accompanimentFromBody(section.accompaniment),
     }));
   if (piece.motive && typeof piece.motive === "object" && text(piece.motive.item_id)) {
     state.motive = { item_id: piece.motive.item_id, version: Number(piece.motive.version) };
@@ -963,6 +1000,12 @@ function stateFromBody(body, id) {
   state.tempo = Number.isInteger(piece.tempo) ? String(piece.tempo) : "";
   state.check = piece.check === true;
   state.seed = Number.isInteger(piece.seed) ? String(piece.seed) : "";
+  if (present(piece.arrangement)) {
+    state.arrangement = piece.arrangement;
+  }
+  if (present(piece.keyboard)) {
+    state.keyboard = piece.keyboard;
+  }
   return state;
 }
 
@@ -1615,6 +1658,7 @@ const api = {
   emptyHarmony,
   regionFromState,
   harmonyFromState,
+  sectionAccompaniments,
   barBeats,
   newSection,
   addSection,

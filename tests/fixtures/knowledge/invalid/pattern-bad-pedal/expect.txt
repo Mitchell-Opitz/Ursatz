@@ -1,0 +1,1 @@
+content.pedal: 'half' is not chord or none

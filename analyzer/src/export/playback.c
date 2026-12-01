@@ -148,6 +148,16 @@ static UrsatzStatus build_notes(const ImportedScore *imported, AnalyzerPlayback 
         if (rational_cmp(note_end, out->end) > 0) {
             out->end = note_end;
         }
+        /* Under the sustain pedal (R-836) a note sounds until the pedal lifts: its length is that sound, `end` stays the written end. */
+        if (imported->sounding) {
+            Rational sounding_length;
+            if (rational_sub(imported->sounding[i].value, note->onset, &sounding_length) != RATIONAL_OK) {
+                return URSATZ_ERR_INTERNAL;
+            }
+            if (rational_cmp(sounding_length, note->length) > 0) {
+                note->length = sounding_length;
+            }
+        }
         /* The MIDI note number, as the Ursatz MIDI renderer reads it. */
         long long den = (long long)pitch_numeric_value_position_denominator(value);
         long long pitch = den > 0 ? pitch_numeric_value_position_numerator(value) / den : 0;

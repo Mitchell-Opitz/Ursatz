@@ -11,6 +11,8 @@ add_library(ursatz_realization
     work.c
     piano_reduction.c
     arrangement.c
+    playability.c
+    keyboard_fit.c
     realization_json_read.c
     realization_json_write.c
 )
@@ -20,10 +22,12 @@ ursatz_public_headers(ursatz_realization
     HEADERS
         realization/arrangement.h
         realization/derivation.h
+        realization/keyboard_fit.h
         realization/line.h
         realization/movement.h
         realization/performer_part.h
         realization/piano_reduction.h
+        realization/playability.h
         realization/realization.h
         realization/realization_json.h
         realization/scoring.h

@@ -13,6 +13,8 @@ With a plan file, `arrange` writes the files named: `--midi` and `--musicxml` ho
 
 With an item address (a data folder), `arrange` writes the next version with the arrangement (the command `lines.arrange`) and composes it again at the seed of the old one, so the melody stays; it prints `item <id> version <n>`. `--no-wait` prints the job's id. `--midi`, `--musicxml` and `--out` are for a plan file: `render` writes the files of an item.
 
+`render --hands` and `--pedal` choose the hands and the sustain pedal of a piano part ([keyboard](../../composer/docs/keyboard.md)) and print its playability findings.
+
 `render --parts` writes each part of an arranged plan to files of its own beside the files named: `piece.mid` gives `piece.trumpets.mid`, `piece.bass.mid` and `piece.piano.mid`, and `piece.musicxml` the same. Each holds the conductor track and that part alone. A plan with no arrangement has the one part `piano`, and a drum line gives `drums`.
 
 Exit status: 0 success; 1 usage or a refusal of the request (`no ensemble 'x'` at `/arrangement/ensemble`, a line with no part); 2 both or neither flag, or any other failure; 3 an output file could not be written.

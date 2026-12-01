@@ -1,8 +1,9 @@
 /* The lines commands (R-824): a theme made from the Knight and composed at seed 1; lines.set writes a version with no result whose request holds the
  * lines, and composing it with the old seed gives a theme with the harmony line (voice 31) and the same melody; lines.arrange with the horn band and a
  * compose give a MIDI file of the conductor and four parts (Trumpets, Horns, Bass, Piano); lines.assign adds an assignment; the refusals (lines on a
- * motif, an unknown ensemble from the Composer's validate at its path, an assignment with no arrangement); item.file answers realization.json. Runs in
- * its own working directory. */
+ * motif, an unknown ensemble from the Composer's validate at its path, an assignment with no arrangement); item.file answers realization.json;
+ * lines.keyboard (R-835) writes a version whose request holds the keyboard member, composing it at the old seed gives a MIDI file with the sustain pedal
+ * (controller 64), the command without the param clears it, and on a motif it is refused. Runs in its own working directory. */
 
 #include "api_harness.h"
 
@@ -149,6 +150,15 @@ static size_t count_of(const char *haystack, size_t size, const char *needle) {
     return n;
 }
 
+/* The controller 64 messages of a MIDI file. */
+static size_t pedal_messages(const char *midi, size_t size) {
+    size_t n = 0;
+    for (size_t i = 0; i + 2 < size; i++) {
+        n += ((unsigned char)midi[i] & 0xF0u) == 0xB0u && (unsigned char)midi[i + 1] == 0x40u;
+    }
+    return n;
+}
+
 static void test_commands(void) {
     WorkshopReply reply;
     UrsatzError error;
@@ -223,6 +233,28 @@ static void test_commands(void) {
     body = version_body(g_theme, 10, &keep);
     check(body && !member(member(body, "request"), "arrangement"), "version 10 has none");
     cJSON_Delete(keep);
+
+    /* lines.keyboard: the pedal at every chord, composed at the old seed */
+    check(command("lines.keyboard", g_theme, "{\"keyboard\":{\"pedal\":\"chords\"}}", 10, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 11,
+          "lines.keyboard writes version 11");
+    workshop_reply_destroy(&reply);
+    body = version_body(g_theme, 11, &keep);
+    check(body && !member(body, "result") && strcmp(str(member(member(body, "request"), "keyboard"), "pedal"), "chords") == 0,
+          "version 11 holds the keyboard in its request and no result");
+    cJSON_Delete(keep);
+    record = last_record();
+    check(strcmp(str(record, "command"), "lines.keyboard") == 0, "lines.keyboard is journaled under its name");
+    cJSON_Delete(record);
+    check(compose(g_theme, 1, 11) == 12, "the version is composed at the old seed (version 12)");
+    midi = file_of(g_theme, 12, "theme.mid", &size);
+    check(midi && pedal_messages(midi, size) > 0, "its MIDI holds controller 64");
+    free(midi);
+    /* lines.keyboard with nothing clears it */
+    check(command("lines.keyboard", g_theme, "{}", 12, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 13, "lines.keyboard with no keyboard clears it");
+    workshop_reply_destroy(&reply);
+    body = version_body(g_theme, 13, &keep);
+    check(body && !member(member(body, "request"), "keyboard"), "version 13 has none");
+    cJSON_Delete(keep);
 }
 
 static void test_refusals(void) {
@@ -239,6 +271,10 @@ static void test_refusals(void) {
     check(status == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/line") == 0, "lines.assign on a theme with no arrangement is refused at /params/line");
     status = command("lines.assign", g_plain, "{\"line\":\"bass\"}", 1, &reply, &error);
     check(status == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/part") == 0, "lines.assign needs a part");
+    status = command("lines.keyboard", g_knight, "{\"keyboard\":{\"pedal\":\"chords\"}}", 1, &reply, &error);
+    check(status == URSATZ_ERR_REQUEST && strcmp(error.path, "/target") == 0, "lines.keyboard on a motif is refused");
+    status = command("lines.keyboard", g_plain, "{\"keyboard\":{\"pedal\":\"loud\"}}", 1, &reply, &error);
+    check(status == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/keyboard/pedal") == 0, "a bad pedal is refused at the Composer's path under /params");
     status = command("lines.set", g_plain, "{\"lines\":{}}", 5, &reply, &error);
     check(status == URSATZ_ERR_CONFLICT, "a stale base is refused");
     workshop_reply_destroy(&reply);

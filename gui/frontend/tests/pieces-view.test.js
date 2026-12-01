@@ -1,12 +1,14 @@
 /* The piece editor (views/pieces-view.js) on the fake page: its header and structure strip come from the body and the Composer's forms, a section
  * is added from the strip, Save as new version sends the body as a new version and Compose of a form with no saved request saves first, then
- * composes. Plain Node script, run through ctest (it reads the vocabulary and forms the build generates). */
+ * composes. A section's Accompaniment select lists the vocabulary's patterns after "The piece's" (value empty) and the Piano panel of a result sends
+ * lines.keyboard, then item.compose (R-837). Plain Node script, run through ctest (it reads the vocabulary and forms the build generates). */
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import Vocabulary from "../public/core/vocabulary.js";
 import PiecesModel from "../public/models/pieces-model.js";
 import { buildPieceEditor, buildPieceResult } from "../public/views/pieces-view.js";
+import ApiRequest from "../public/core/request.js";
 import { check, finish } from "./support/check.js";
 import { byText } from "./support/dom.js";
 import { byCommand, openPage } from "./support/page.js";
@@ -19,6 +21,7 @@ const page = await openPage({
   "POST /api/workshop/command": byCommand({
     "item.save": { ok: true, item: { id: "mat-3", current_version: 2 }, version: 2 },
     "item.compose": { ok: true, version: 3 },
+    "lines.keyboard": { ok: true, version: 4 },
     "knowledge.keep-form": { ok: true, entry: { id: "user.form.chase" } },
     "section.set": (command) =>
       command.params.blueprint.bars[1] && command.params.blueprint.bars[1].chords === "BAD"
@@ -88,6 +91,15 @@ check(editor.state.sections.length === count + 2, "Add before another");
 byText(editor.el, "button", "Add connecting phrase after")[0].click();
 check(editor.state.sections.length === count + 3 && editor.state.sections.some((entry) => entry.connect && entry.connect.smoothness === "smooth" && entry.beats === 16), "Add connecting phrase after adds a 4-bar smooth phrase");
 
+/* R-837: a game loop section's Accompaniment select lists the vocabulary's patterns after the piece's own, and the choice is the section's state. */
+const accompanimentSelect = selectWith(editor.el, "The piece's");
+check(accompanimentSelect !== undefined && accompanimentSelect.options[0].value === "" && Array.from(accompanimentSelect.options).slice(1).map((option) => option.value).join() === Vocabulary.list("accompaniment_patterns").map((pattern) => pattern.value).join(), "the select lists the piece's own, then the vocabulary's patterns");
+accompanimentSelect.value = "alberti";
+accompanimentSelect.dispatchEvent({ type: "input" });
+const accompanied = editor.state.sections.filter((entry) => entry.accompaniment === "alberti");
+check(accompanied.length === 1, "choosing a pattern sets the selected section's accompaniment");
+accompanied[0].accompaniment = "";
+
 /* her forms: the select lists them under My forms, and choosing one gives the piece its sections */
 await page.settle();
 const formSelect = selectWith(editor.el, "Chase loop");
@@ -128,6 +140,11 @@ const planned = PiecesModel.sectionsOf(PiecesModel.formOf(sized.state.form), siz
 check(planned.length === 3, "the ternary at 24 bars has three sections");
 check(sized.el.querySelectorAll(".piece-lane").length === 1 && sized.el.querySelectorAll(".piece-block").length === planned.length, "the strip draws one block for each");
 check(byText(sized.el, "button", "Add section").length === 0, "a sized form has no Add section button");
+const overlaySelects = Array.from(sized.el.querySelectorAll("select")).filter((el) => Array.from(el.options).some((option) => option.textContent === "The piece's"));
+check(overlaySelects.length === 2, "each section of the ternary that does not return another has an Accompaniment select");
+overlaySelects[1].value = "michelle.pattern.arpeggio-wave";
+overlaySelects[1].dispatchEvent({ type: "input" });
+check(sized.state.overlays.some((entry) => entry.accompaniment === "michelle.pattern.arpeggio-wave" && entry.name === "B"), "choosing a pattern sets the overlay's accompaniment");
 
 byText(editor.el, "button", "Save as new version")[0].click();
 await page.settle();
@@ -171,6 +188,37 @@ check(page.commands("item.compose").length === 1 && saved.length === 2, "Compose
   check(reloaded.length === 1 && cells[5].classList.contains("field-invalid") && statusEl.textContent.includes("unknown chord"), "a refusal at a bar's member marks that cell");
   check(buildPieceResult({ id: "mat-3", version: 3, piece: { uses: [], request: {}, result: { seed: 7, summary: JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "piece-summary.json"), "utf8")), files: [] } }, nameOf: () => "", title: "Suite" }).querySelectorAll(".piece-blueprint").length === 0,
     "a result with no blueprint and no way to save has no table");
+}
+
+/* R-837: the Piano panel of a result: its hands and pedal come from the request, the findings of the result are listed, and Apply sends lines.keyboard, then
+   item.compose at the seed of the result. */
+{
+  const summary = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "piece-summary.json"), "utf8"));
+  const reloaded = [];
+  const request = { schema: "ursatz-piece-request", schema_version: 2, form: "game-loop", key: "D", material: "omt.material.natural-minor", meter: "4/4", sections: [{ id: "a", part: "body", beats: 32, fill: { kind: "empty" } }], keyboard: { hands: "lines", pedal: "none" } };
+  const result = buildPieceResult({
+    id: "mat-3",
+    version: 3,
+    piece: { uses: [], request, result: { seed: 7, summary, files: [], playability: [{ message: "the left hand spans 15 semitones at bar 1, beat 1; its hand span is 12" }] } },
+    nameOf: () => "",
+    title: "Suite",
+    statusEl,
+    saved: (answer) => reloaded.push(answer),
+  });
+  page.content.appendChild(result);
+  await page.settle();
+  const panel = result.querySelectorAll(".piano-panel");
+  check(panel.length === 1 && panel[0].textContent.includes("Playable piano") && panel[0].querySelectorAll("input").some((node) => node.type === "checkbox" && node.checked), "a current version's result has a Piano panel with the group on for a request with a keyboard");
+  check(panel[0].querySelectorAll("select").some((node) => node.value === "lines") && panel[0].querySelectorAll("select").some((node) => node.value === "none"), "its hands and pedal are the request's");
+  check(panel[0].querySelectorAll(".lines-findings li").length === 1 && panel[0].textContent.includes("the left hand spans 15 semitones at bar 1, beat 1"), "the findings of the result are listed");
+  ApiRequest.rememberVersions({ id: "mat-3", current_version: 3 });
+  page.calls.length = 0;
+  byText(panel[0], "button", "Apply")[0].click();
+  await page.settle();
+  const sentKeyboard = page.commands();
+  check(sentKeyboard.map((command) => command.command).join() === "lines.keyboard,item.compose" && sentKeyboard[0].target === "mat-3" && sentKeyboard[0].params.keyboard.hands === "lines" && sentKeyboard[0].params.keyboard.pedal === "none" && sentKeyboard[1].params.seed === 7 && reloaded.length === 1,
+    "Apply sends lines.keyboard, then item.compose at the seed of the result, and the page reloads");
+  check(buildPieceResult({ id: "mat-3", version: 3, piece: { uses: [], request, result: { seed: 7, summary, files: [] } }, nameOf: () => "", title: "Suite" }).querySelectorAll(".piano-panel").length === 0, "a result that cannot be changed (a read only version) has no Piano panel");
 }
 
 /* the score of the result keeps timers running: the script ends when the checks are done */

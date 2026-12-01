@@ -18,6 +18,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [theme-request.md](theme-request.md): the JSON request of the `theme` command and API entry.
 - [lines.md](lines.md): the lines pass: the harmony line, its report and the voice blocks (API 4.15).
 - [arrangement.md](arrangement.md): which parts play the lines: an ensemble or a part list, and export's `part`, `parts` and `realization` (API 4.15).
+- [keyboard.md](keyboard.md): the sustain pedal and the two hands of a piano part at render (the plan's `keyboard`), the request member `keyboard` and the `playability` report (P75, API 4.16).
 - [harmony-lab.md](harmony-lab.md): the harmony lab (P70): the reading grid for given chords on beats and half beats (API 4.10).
 - [piece-request.md](piece-request.md): the JSON request of the `piece` command and API entry.
 - [style.md](style.md): style models, blending and seeding from a corpus.
@@ -95,6 +96,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [testing/connecting-phrases.md](testing/connecting-phrases.md): the connecting phrase sweep, P71.
 - [testing/p72-sweeps.md](testing/p72-sweeps.md): the purpose preset and joined motif sweeps, P72.
 - [testing/p74-sweep.md](testing/p74-sweep.md): the lines sweep: harmony, counter-melody, drums, layers and the band, P74.
+- [testing/p75-sweep.md](testing/p75-sweep.md): the piano playability sweep: pieces, K11 patterns and themes fitted to two hands, P75.
 - [analyzer-check.md](analyzer-check.md): the Analyzer check of a composed section.
 - [explain.md](explain.md): why each candidate was chosen or rejected.
 

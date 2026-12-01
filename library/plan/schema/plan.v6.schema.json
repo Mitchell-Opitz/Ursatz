@@ -61,6 +61,16 @@
         "additionalProperties": false
       }
     },
+    "keyboard": {
+      "type": "object",
+      "required": ["hands", "pedal"],
+      "description": "How a piano part is written (R-832): the hands and the sustain pedal.",
+      "properties": {
+        "hands": { "enum": ["lines", "fit"] },
+        "pedal": { "enum": ["none", "chords", "pattern"] }
+      },
+      "additionalProperties": false
+    },
     "scoring": {
       "type": "object",
       "description": "Which performer part plays which line (R-819): an ensemble template or a list of parts, and assignments.",

@@ -45,6 +45,26 @@
       "example": "lines.arrange item:thm-0123456789abcdef@v2\n  arrangement\n    ensemble general-midi.instrument.horn-band"
     },
     {
+      "name": "lines.keyboard",
+      "summary": "Choose the hands and the sustain pedal of a theme's or piece's piano part",
+      "target": "item",
+      "base": true,
+      "journaled": true,
+      "bytes": false,
+      "params": [
+        {
+          "name": "keyboard",
+          "type": "object",
+          "required": false,
+          "help": "The request's keyboard member: hands (fit or lines) and pedal (pattern, chords or none). Left out, it is cleared."
+        }
+      ],
+      "one_of": [],
+      "reply": "The new version number.",
+      "job": null,
+      "example": "lines.keyboard item:thm-0123456789abcdef@v2\n  keyboard\n    pedal chords"
+    },
+    {
       "name": "lines.assign",
       "summary": "Move one line to one part of the arrangement",
       "target": "item",

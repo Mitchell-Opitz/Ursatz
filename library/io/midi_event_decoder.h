@@ -14,7 +14,9 @@
  * events only. All other MIDI event types (controller/CC, program
  * change, pitch bend, aftertouch, tempo and other meta-events, sysex)
  * are recognized only enough to skip their bytes correctly -- they are
- * never decoded into MidiNoteEvent and never treated as an error.
+ * never decoded into MidiNoteEvent and never treated as an error. The
+ * one pass midi_event_decoder_scan (below) also keeps the sustain pedal,
+ * controller 64, in byte order.
  *
  * Running status (an omitted status byte reusing the previous event's
  * status) is handled, since real-world SMF files rely on it.
@@ -22,8 +24,8 @@
  * A note-on with velocity 0 is treated as a note-off, per the MIDI
  * spec.
  *
- * Time signature meta-events (0xFF 0x58), set-tempo meta-events (0xFF 0x51), program changes, track
- * names and key signatures are read by the one pass midi_event_decoder_scan makes, below.
+ * Time signature meta-events (0xFF 0x58), set-tempo meta-events (0xFF 0x51), program changes, sustain pedal
+ * events (controller 64), track names and key signatures are read by the one pass midi_event_decoder_scan makes, below.
  */
 
 typedef enum {
@@ -125,7 +127,8 @@ void midi_tempo_events_destroy(MidiTempoEvents *events);
 /*
  * One pass over every track (internal to the io module; the importer's complete import is built on
  * it). Each track is walked once and yields, together: its note events (note-on and note-off, a note-on of velocity 0 as a note-off),
- * its program changes (0xC0, with the tick and channel they happen at, in byte order), its name (the
+ * its program changes (0xC0, with the tick and channel they happen at, in byte order), its sustain pedal events (controller 64,
+ * 0xB0 with data byte 1 equal to 64: the tick, channel and value, in byte order), its name (the
  * first 0xFF 0x03 in the track; NULL if none) and the time signature and set-tempo events, merged
  * across tracks with the rules above. When keys is not NULL, every 0xFF 0x59 meta-event is also handed
  * to that collector (midi_key_signature.h), so the key signatures come from the same walk.
@@ -141,10 +144,18 @@ typedef struct {
 } MidiProgramEvent;
 
 typedef struct {
+    uint32_t tick;
+    uint8_t channel; /* 0-15 */
+    uint8_t value;   /* 0-127: 64 or more is the pedal down, below 64 up */
+} MidiSustainEvent;
+
+typedef struct {
     MidiNoteEvent *notes; /* owned; NULL when note_count is 0 */
     size_t note_count;
     MidiProgramEvent *programs; /* owned; NULL when program_count is 0 */
     size_t program_count;
+    MidiSustainEvent *sustains; /* owned; NULL when sustain_count is 0 */
+    size_t sustain_count;
     char *name; /* owned, NUL-terminated; NULL when the track has no name event */
 } MidiTrackScan;
 
