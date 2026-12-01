@@ -183,6 +183,8 @@ add_library(ursatz_composer_engine STATIC
     structure/depend.c
     piece/regenerate.c
     lines/lines_read.c
+    lines/lines_write.c
+    lines/harmony_line.c
     texture/accompaniment.c
     texture/accent_hits.c
     texture/accompaniment_pattern.c

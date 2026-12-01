@@ -82,4 +82,25 @@ unsigned lines_scale_at(const LinesContext *context, Rational at);
 /* True at the start of a bar, and in the middle of a 4-beat bar and at the second pulse of a compound 2-beat bar. */
 bool lines_strong(const LinesContext *context, Rational at);
 
+/* A line's note as it is written: its onset, duration and MIDI number, with the index of the melody span it is in. */
+typedef struct {
+    Rational onset;
+    Rational duration;
+    int midi;
+    size_t span;
+} LinesWritten;
+
+/* Adds one inner voice lane span of `voice` over each melody span that has notes among `written` (count entries, in time order), with the melody
+   span's owner and span, Realized; the notes are relative to the span's start. PLAN_OK, or the plan's error. */
+PlanResult lines_add_voice_spans(Plan *plan, const LinesContext *context, int voice, const LinesWritten *written, size_t count);
+
+/* The number of the bar (from 1) holding `at`. */
+long long lines_bar_of(const LinesContext *context, Rational at);
+
+/*
+ * The harmony line (R-820, harmony_line.c): for each melody note outside a break bar the diatonic third or sixth on the line's side, else (and in a
+ * break bar) a held note, a chord tone or a rest; one voice span of LINES_VOICE_HARMONY over each melody span that has a note. `report` counts what it did.
+ */
+PlanResult harmony_line_write(Plan *plan, const LinesContext *context, const LinesHarmony *request, LinesHarmonyReport *report);
+
 #endif

@@ -54,3 +54,6 @@ composer/src/lines/lines_read.c lines_sounding  # no theme calls the lines pass 
 composer/src/lines/lines_read.c lines_chord_at  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
 composer/src/lines/lines_read.c lines_scale_at  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
 composer/src/lines/lines_read.c lines_strong  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
+composer/src/lines/lines_write.c lines_bar_of  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
+composer/src/lines/lines_write.c lines_add_voice_spans  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
+composer/src/lines/harmony_line.c harmony_line_write  # no theme calls the lines pass until P74 B5 commit 3; its tests call it
