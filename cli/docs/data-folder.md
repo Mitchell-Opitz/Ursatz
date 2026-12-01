@@ -77,12 +77,13 @@ Each command prints its number, name, target (`-` for none) and the journal sequ
 ```sh
 ursatz compose item:<id> [--seed <n>] [--update-uses] [--base <n>] [--no-wait]
 ursatz regenerate item:<id> --section <id> [--lane <lane>] [--seed <n>] [--version <n>] [--base <n>] [--no-wait]
-ursatz render item:<id>[@v<n>] [--midi <file>] [--musicxml <file>] [--tempo <bpm>] [--plain-midi]
+ursatz render item:<id>[@v<n>] [--midi <file>] [--musicxml <file>] [--parts] [--tempo <bpm>] [--plain-midi]
+ursatz arrange item:<id> (--ensemble <id> | --arrangement <file>) [--no-wait]
 ```
 
 `compose` composes a theme or piece into its next version, `regenerate` writes one section of a piece version again as the next version. Both start a job, wait for it and print `item <id> version <n>`; a failed job prints `Error: <its error>` and exits 2; `--no-wait` prints the job's id. The command is made against `--base` (default: the item's current version): a newer version refuses it. `--update-uses` moves every updated use of a theme to its source's current version first. `regenerate` takes the section of `--version` (default: the current version).
 
-`render` renders the `plan.json` of a version (the current one when the address has none) to MIDI or MusicXML as `render <plan.json>` does; a motif has no plan (exit 2). `regenerate <plan.json>` and `render <plan.json>` stay the forms for a file.
+`render` renders the `plan.json` of a version (the current one when the address has none) to MIDI or MusicXML as `render <plan.json>` does; a motif has no plan (exit 2). `--parts` also writes each part of an arranged version to files of its own (`<name>.<part id>.mid`). `arrange` makes the next version hold an arrangement and composes it at the old seed ([arrange.md](arrange.md)). `regenerate <plan.json>` and `render <plan.json>` stay the forms for a file.
 
 ## rate and explore
 
