@@ -20,9 +20,17 @@ harmony leaves of the section. A stored `fill` of kind `progression` is read as 
 ## Overlays
 
 A sized form (rounded binary, ternary, variations and the others with sizes) has no sections of its own. Its body `sections` are
-overlays: `{name, region?, harmony?, fill?}`, `name` a section of the size the piece picks (by `bars` and `count`, else the default),
+overlays: `{name, region?, harmony?, accompaniment?, fill?}`, `name` a section of the size the piece picks (by `bars` and `count`, else the default),
 each once. A fill is a motif with a motive of its own, a theme, or none. A theme fill names the copy of its plan by the section's name
 (`theme-<name>.plan.json`). The request holds them as `sections` of a piece request with a form; a piece without overlays sends none.
+
+## Accompaniment of a section
+
+A section has an Accompaniment select (API 4.16, R-834, R-837): the first choice, "The piece's" (value empty), writes no member; the others are the vocabulary's `accompaniment_patterns`, written as `{"pattern": <word>}` on a game loop section and on an overlay of a sized form. A sized form's section that returns another has none: it takes the pattern of the section it returns. The Composer refuses a pattern beside the section's accents or the piece's voicing, which the checks report at the section.
+
+## Piano panel
+
+The result of the current version of a piece has a Piano panel (`mountPianoPanel` in `views/lines-view.js`): the same group as the theme page's Lines panel (a checkbox "Playable piano", the hands and the pedal), the findings of the version's result (`playability`) and Apply, which sends `lines.keyboard` and then `item.compose` at the seed of the version the panel started from. A version that is read only has no panel. Saving the piece's form keeps its `keyboard` and `arrangement` members.
 
 ## Blueprint fill
 
