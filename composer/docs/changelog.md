@@ -2,6 +2,10 @@
 
 The Composer versions and what each changed. Back to the [docs index](README.md). Older entries are in the [changelog archive](changelog-archive.md).
 
+## Unreleased (phase P75)
+
+API 4.16 (R-833, P75 B6): the keyboard member. A theme, piece or export request takes `keyboard`, `{hands: fit|lines, pedal: pattern|chords|none}` (both default to the first); the plan keeps it, its MIDI file and MusicXML are written to it, and the response has `playability`, the findings of the playability check (rule, part, bar, beat, staff and message; empty when none). An export's `keyboard` replaces the plan's ([keyboard.md](keyboard.md)).
+
 ## Unreleased (phase P74)
 
 API 4.15 (R-819, P74 B4): the arrangement. A theme, piece or export request takes `arrangement`, an ensemble or a list of parts with `assign`; the plan keeps it as `scoring` and its MIDI file and MusicXML are written a part each ([arrangement.md](arrangement.md)). Export takes `part`, `parts` and `realization`. A request without `arrangement` writes what it did. B5: the theme request takes `lines`: `harmony` writes a harmony line of thirds and sixths against the melody as voice 31, with a report ([lines.md](lines.md)). B6: `counter_melody` writes a free counter-melody with a rhythm of its own as voice 32. B7: `layers` stacks up to four accompaniment entries (chords, arpeggio, pad, figured bass) in place of the single accompaniment; the accompaniment stage reads and writes from any base voice. B8: `drums` writes a K11 drum groove (seven from Open Music Theory) as inner voices from 41; K11 gained the subtype `groove` and `PatternEntry.kind`. B13: the sweep `test_lines_sweep` pins every kind of line on four theme cases at seeds 1 to 10 ([testing/p74-sweep.md](testing/p74-sweep.md)).

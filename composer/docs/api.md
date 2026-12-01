@@ -117,6 +117,7 @@ Every entry has its request and response in the file named here and its JSON Sch
 | `composer_api_variant_operations`, `composer_api_variants`, `composer_api_recognize`, `composer_api_random_motive` | [motives.md](api/motives.md) |
 | `composer_api_combine` | [combine.md](combine.md) |
 | `composer_api_theme` `transform`, `composer_api_validate` kind `preset` | [transform.md](transform.md) |
+| the request member `keyboard` of theme, piece and export, and the response member `playability` | [keyboard.md](keyboard.md) |
 | the request member `arrangement` of theme, piece and export; export's `part`, `parts` and `realization` | [arrangement.md](arrangement.md) |
 | `composer_api_theme` | [theme-and-piece.md](api/theme-and-piece.md) |
 | `composer_api_critique` | [critic.md](critic.md#the-critique-entry) |
