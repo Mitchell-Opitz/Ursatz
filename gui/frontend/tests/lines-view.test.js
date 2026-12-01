@@ -52,7 +52,8 @@ const page = await openPage({
   "POST /api/workshop/command": byCommand({
     "lines.set": () => (refuseSet ? { status: 400, body: { ok: false, error: "the groove is 4/4; the theme is 3/4", code: "request", path: "/params/lines/drums/groove" } } : { ok: true, version: 3 }),
     "lines.arrange": { ok: true, version: 4 },
-    "item.compose": { ok: true, version: 5 },
+    "lines.keyboard": { ok: true, version: 5 },
+    "item.compose": { ok: true, version: 6 },
   }),
 });
 ApiRequest.rememberVersions({ id: "mat-1", current_version: 2 });
@@ -88,11 +89,11 @@ layerSelects[0].dispatchEvent({ type: "change" });
 byText(host, "button", "Apply")[0].click();
 await page.settle();
 const sent = page.commands();
-check(sent.map((command) => command.command).join() === "lines.set,lines.arrange,item.compose", "Apply sends lines.set, lines.arrange and item.compose in that order");
+check(sent.map((command) => command.command).join() === "lines.set,lines.arrange,lines.keyboard,item.compose", "Apply sends lines.set, lines.arrange, lines.keyboard and item.compose in that order");
 check(same(sent[0].params, { lines: { harmony: { side: "below", prefer: "thirds" }, counter_melody: { side: "above" }, drums: { groove: "omt.pattern.rock-beat" }, layers: [{ pattern: "michelle.pattern.octave-pulse" }] } }), "lines.set holds the lines of the controls");
 check(same(sent[1].params, { arrangement: { ensemble: "general-midi.instrument.horn-band" } }), "lines.arrange holds the ensemble");
-check(sent[0].base_version === 2 && sent[1].base_version === 3 && sent[2].base_version === 4, "each command is made against the version the one before made");
-check(same(sent[2].params, { seed: 7 }) && sent[2].target === "mat-1", "the compose is at the seed of the version the panel started from");
+check(sent[0].base_version === 2 && sent[1].base_version === 3 && sent[2].base_version === 4 && sent[3].base_version === 5, "each command is made against the version the one before made");
+check(same(sent[3].params, { seed: 7 }) && sent[3].target === "mat-1", "the compose is at the seed of the version the panel started from");
 check(rerenders.length === 1 && host.textContent.includes("Applied."), "the page is drawn again with the new version");
 
 /* A refusal is said and nothing is composed. */
@@ -110,6 +111,6 @@ const clear = mountLinesPanel(page.document.createElement("div"), { id: "mat-1",
 page.calls.length = 0;
 ApiRequest.rememberVersions({ id: "mat-1", current_version: 2 });
 await clear.apply();
-check(same(page.commands().map((command) => [command.command, command.params]), [["lines.set", {}], ["lines.arrange", {}], ["item.compose", { seed: 7 }]]), "a panel with every line off and one piano clears the lines and the arrangement");
+check(same(page.commands().map((command) => [command.command, command.params]), [["lines.set", {}], ["lines.arrange", {}], ["lines.keyboard", {}], ["item.compose", { seed: 7 }]]), "a panel with every line off and one piano clears the lines, the arrangement and the keyboard");
 
 finish();
