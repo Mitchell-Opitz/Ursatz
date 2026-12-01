@@ -146,8 +146,10 @@ bool harmony_palette_chord_value(const SpelledKey *key, const PaletteChord *chor
         notes[i].onset = rational_ratio(0, 1);
         notes[i].duration = rational_ratio(1, 1);
         notes[i].pitch = base + triad[i];
+        notes[i].dynamic = 0;
+        notes[i].percussion = false;
     }
-    DimensionSpan span = {notes, TONES, rational_ratio(1, 1), rational_ratio(1, 4), !tension, tonic, NULL};
+    DimensionSpan span = {notes, TONES, rational_ratio(1, 1), rational_ratio(1, 4), !tension, tonic, NULL, NULL};
     Rational value;
     if (dimension_measure(tension ? DIMENSION_TENSION : DIMENSION_BRIGHTNESS, &span, &value) != DIMENSION_OK) {
         return false;

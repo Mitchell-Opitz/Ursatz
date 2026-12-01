@@ -276,6 +276,8 @@ cJSON *api_piece_brightness_json(const Plan *plan, NodeId section) {
                     notes[count].onset = from_start;
                     notes[count].duration = payload->notes[n].duration;
                     notes[count].pitch = payload->notes[n].midi;
+                    notes[count].dynamic = 0;
+                    notes[count].percussion = false;
                     count++;
                 }
             }
@@ -284,7 +286,7 @@ cJSON *api_piece_brightness_json(const Plan *plan, NodeId section) {
     }
     cJSON *result = NULL;
     Rational value;
-    DimensionSpan measured = {notes, count, span.length, {1, 4}, true, spelled_key_tonic_pitch_class(key), key->material};
+    DimensionSpan measured = {notes, count, span.length, {1, 4}, true, spelled_key_tonic_pitch_class(key), key->material, NULL};
     if (count > 0 && dimension_measure(DIMENSION_BRIGHTNESS, &measured, &value) == DIMENSION_OK) {
         result = cJSON_CreateObject();
         if (result && (!cJSON_AddNumberToObject(result, "numerator", (double)value.num) ||

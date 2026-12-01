@@ -28,12 +28,22 @@
  *   density   the absolute difference of the notes per beat.
  */
 
-typedef enum { DIMENSION_REGISTER = 0, DIMENSION_DENSITY, DIMENSION_BRIGHTNESS, DIMENSION_TENSION, DIMENSION_COUNT } Dimension;
+typedef enum {
+    DIMENSION_REGISTER = 0,
+    DIMENSION_DENSITY,
+    DIMENSION_BRIGHTNESS,
+    DIMENSION_TENSION,
+    DIMENSION_DYNAMICS,
+    DIMENSION_INTENSITY,
+    DIMENSION_COUNT
+} Dimension;
 
 typedef struct {
     Rational onset;    /* from the start of the span */
     Rational duration; /* in whole notes */
     int pitch;         /* MIDI */
+    int dynamic;       /* 0 unmarked (counted mp), 1 pp to 6 ff (R-843) */
+    bool percussion;   /* a percussion note: register, brightness and tension leave it out; density and dynamics count it */
 } DimensionNote;
 
 typedef struct {
@@ -44,7 +54,11 @@ typedef struct {
     bool has_center;                /* brightness only: the pitch class (0 to 11) the span is measured against */
     int center;
     const PitchMaterial *material;  /* brightness only: the span's material, which answers for a degree that does not sound; NULL for none */
+    const unsigned *weights;        /* intensity only: DIMENSION_COUNT weights, the intensity's own not read; NULL for the defaults */
 } DimensionSpan;
+
+/* The default weights of the intensity: register, density and dynamics 1; brightness and tension 0 (R-843). */
+#define DIMENSION_INTENSITY_DEFAULT_WEIGHTS {1, 1, 0, 0, 1, 0}
 
 typedef enum {
     DIMENSION_OK = 0,

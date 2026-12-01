@@ -223,12 +223,16 @@ CriticResult critic_pair_contrast(const CriticLine *line, const CriticIdeaPair *
         TRY(rational_sub(note->onset, pair->idea_start, &idea[i].onset));
         idea[i].duration = note->duration;
         idea[i].pitch = note->pitch;
+        idea[i].dynamic = 0;
+        idea[i].percussion = false;
     }
     for (size_t i = 0; i < pair->against_count; i++) {
         const CriticNote *note = &line->notes[pair->against_first + i];
         TRY(rational_sub(note->onset, pair->against_start, &against[i].onset));
         against[i].duration = note->duration;
         against[i].pitch = note->pitch;
+        against[i].dynamic = 0;
+        against[i].percussion = false;
     }
     a.notes = against;
     a.count = pair->against_count;
