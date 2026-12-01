@@ -199,7 +199,10 @@ static void test_below(void) {
         if (seed == 1) {
             Result again;
             compose(1, "{\"counter_melody\": {\"side\": \"below\"}}", &again);
-            assert(again.line_count == r.line_count && memcmp(again.line, r.line, r.line_count * sizeof(N)) == 0);
+            assert(again.line_count == r.line_count);
+            for (size_t i = 0; i < r.line_count; i++) {
+                assert(again.line[i].on == r.line[i].on && again.line[i].duration == r.line[i].duration && again.line[i].midi == r.line[i].midi);
+            }
             char *request = request_text(1, "{\"counter_melody\": {\"side\": \"below\"}}");
             test_write_text("api_theme_request_counter_melody.json", request);
             test_write_text("api_theme_response_counter_melody.json", r.response.json);
