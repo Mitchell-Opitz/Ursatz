@@ -287,7 +287,7 @@
         },
         {
           "type": "object",
-          "description": "The lines written beside the melody, bass and accompaniment of the composed theme (R-818, lines.md). B8 adds drums.",
+          "description": "The lines written beside the melody, bass and accompaniment of the composed theme (R-818, lines.md).",
           "properties": {
             "harmony": {
               "anyOf": [
@@ -390,6 +390,27 @@
                       }
                     ]
                   }
+                }
+              ]
+            },
+            "drums": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "groove"
+                  ],
+                  "description": "Drums from a K11 groove of the theme's meter (R-823).",
+                  "properties": {
+                    "groove": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
                 }
               ]
             }

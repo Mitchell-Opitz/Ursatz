@@ -73,7 +73,7 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
     if (report != NULL) {
         memset(report, 0, sizeof(*report));
     }
-    if (plan == NULL || request == NULL || chords == NULL || (!request->has_harmony && !request->has_counter && request->layer_count == 0)) {
+    if (plan == NULL || request == NULL || chords == NULL || (!request->has_harmony && !request->has_counter && request->layer_count == 0 && !request->has_drums)) {
         return plan == NULL ? PLAN_ERR_NULL : PLAN_OK;
     }
     LinesContext context;
@@ -115,6 +115,10 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
         if (result == PLAN_OK) {
             result = add_table_row(plan, LINES_VOICE_COUNTER, "counter-melody", "counter-melody");
         }
+    }
+    if (result == PLAN_OK && request->has_drums) {
+        local.has_drums = true;
+        result = drums_write(plan, &context, chords, request->groove, &local.drums);
     }
     lines_context_free(&context);
     if (report != NULL) {

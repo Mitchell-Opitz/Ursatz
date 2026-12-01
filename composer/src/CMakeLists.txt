@@ -186,6 +186,7 @@ add_library(ursatz_composer_engine STATIC
     lines/lines_read.c
     lines/lines_write.c
     lines/layers.c
+    lines/drums.c
     lines/harmony_line.c
     texture/accompaniment.c
     texture/accent_hits.c

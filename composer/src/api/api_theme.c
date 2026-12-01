@@ -1026,6 +1026,15 @@ static cJSON *lines_reports_json(const LinesReport *reports, size_t count) {
                 }
             }
         }
+        if (ok && reports[t].has_drums) {
+            const LinesDrumsReport *d = &reports[t].drums;
+            cJSON *drums = cJSON_CreateObject();
+            ok = drums && cJSON_AddStringToObject(drums, "groove", d->groove) && cJSON_AddNumberToObject(drums, "bars", (double)d->bars) &&
+                 cJSON_AddNumberToObject(drums, "notes", (double)d->notes) && cJSON_AddItemToObject(item, "drums", drums);
+            if (!ok) {
+                cJSON_Delete(drums);
+            }
+        }
         if (!ok || !cJSON_AddItemToArray(array, item)) {
             cJSON_Delete(item);
             cJSON_Delete(array);

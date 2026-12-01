@@ -357,6 +357,28 @@
                 }
               }
             }
+          },
+          "drums": {
+            "type": "object",
+            "required": [
+              "groove",
+              "bars",
+              "notes"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "groove": {
+                "type": "string"
+              },
+              "bars": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "notes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         }
       }

@@ -98,6 +98,39 @@ static bool read_counter(const cJSON *item, LinesRequest *out, UrsatzError *erro
     return true;
 }
 
+static bool read_drums(const cJSON *item, const KnowledgeSnapshot *knowledge, const char *meter, LinesRequest *out, UrsatzError *error) {
+    if (!cJSON_IsObject(item)) {
+        return refuse(error, "/lines/drums", "drums is null or {\"groove\": the id of a K11 groove}");
+    }
+    for (const cJSON *member = item->child; member != NULL; member = member->next) {
+        if (strcmp(member->string, "groove") != 0) {
+            char path[96];
+            snprintf(path, sizeof(path), "/lines/drums/%.60s", member->string);
+            return refuse(error, path, "drums takes groove");
+        }
+    }
+    const cJSON *groove = cJSON_GetObjectItemCaseSensitive(item, "groove");
+    if (!cJSON_IsString(groove) || strlen(groove->valuestring) >= sizeof(out->groove)) {
+        return refuse(error, "/lines/drums/groove", "groove is the id of a K11 groove");
+    }
+    const PatternEntry *entry = knowledge_snapshot_groove(knowledge, groove->valuestring);
+    if (entry == NULL) {
+        char message[160];
+        snprintf(message, sizeof(message), "no groove '%.80s'", groove->valuestring);
+        return refuse(error, "/lines/drums/groove", message);
+    }
+    char groove_meter[16];
+    snprintf(groove_meter, sizeof(groove_meter), "%d/%d", entry->groove.beats_per_bar, entry->groove.beat_unit);
+    if (meter != NULL && strcmp(meter, groove_meter) != 0) {
+        char message[160];
+        snprintf(message, sizeof(message), "the groove is %s; the theme is %.16s", groove_meter, meter);
+        return refuse(error, "/lines/drums/groove", message);
+    }
+    snprintf(out->groove, sizeof(out->groove), "%s", groove->valuestring);
+    out->has_drums = true;
+    return true;
+}
+
 static bool read_layers(const cJSON *item, const KnowledgeSnapshot *knowledge, LinesRequest *out, UrsatzError *error) {
     if (!cJSON_IsArray(item) || cJSON_GetArraySize(item) < 1 || cJSON_GetArraySize(item) > LINES_LAYERS_MAX) {
         return refuse(error, "/lines/layers", "layers is 1 to 4 K11 accompaniment entry ids or {\"pattern\", \"layer\"}");
@@ -156,7 +189,6 @@ static bool read_layers(const cJSON *item, const KnowledgeSnapshot *knowledge, L
 
 UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowledge, const char *meter, LinesRequest *out, bool *given,
                             UrsatzError *error) {
-    (void)meter;
     *given = false;
     memset(out, 0, sizeof(*out));
     const cJSON *lines = cJSON_GetObjectItemCaseSensitive(request, "lines");
@@ -186,8 +218,7 @@ UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowl
                 return URSATZ_ERR_REQUEST;
             }
         } else if (strcmp(member->string, "drums") == 0) {
-            if (!cJSON_IsNull(member)) {
-                refuse(error, path, "this line is not built yet");
+            if (!cJSON_IsNull(member) && !read_drums(member, knowledge, meter, out, error)) {
                 return URSATZ_ERR_REQUEST;
             }
         } else {

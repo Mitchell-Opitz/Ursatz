@@ -56,6 +56,12 @@ typedef struct {
 
 #define LINES_LAYERS_MAX 4
 
+/* What the drums did: the groove, the bars written (over every section that is not material) and the notes. */
+typedef struct {
+    char groove[64];
+    size_t bars, notes;
+} LinesDrumsReport;
+
 typedef struct {
     bool has_harmony;
     LinesHarmony harmony;
@@ -63,6 +69,8 @@ typedef struct {
     LinesSide counter_side;
     size_t layer_count; /* accompaniment layers (R-822), 0 for none */
     LinesLayer layers[LINES_LAYERS_MAX];
+    bool has_drums; /* drums (R-823) from the K11 groove `groove` */
+    char groove[64];
 } LinesRequest;
 
 /* What the harmony line did: the melody notes, and how many were answered by a third, a sixth, a held note, a chord tone, or rested. */
@@ -82,6 +90,8 @@ typedef struct {
     LinesCounterReport counter;
     size_t layer_count;
     LinesLayerReport layers[LINES_LAYERS_MAX];
+    bool has_drums;
+    LinesDrumsReport drums;
 } LinesReport;
 
 /*

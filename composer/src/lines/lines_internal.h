@@ -107,6 +107,13 @@ PlanResult layers_write(Plan *plan, const LinesContext *context, const ComposerC
                         FillRng *rng, LinesLayerReport *reports);
 
 /*
+ * The drums (R-823, drums.c): the groove `groove_id` (a K11 groove of the plan's meter, read from the snapshot of `chords`) written over each section that is
+ * not material, one inner voice from LINES_VOICE_DRUMS for each drum, with a row of the lines table `{voice, "drums", <drum name>}`. PLAN_ERR_BAD_PAYLOAD for
+ * a groove the snapshot lacks or of another meter.
+ */
+PlanResult drums_write(Plan *plan, const LinesContext *context, const ComposerChords *chords, const char *groove_id, LinesDrumsReport *report);
+
+/*
  * The harmony line (R-820, harmony_line.c): for each melody note outside a break bar the diatonic third or sixth on the line's side, else (and in a
  * break bar) a held note, a chord tone or a rest; one voice span of LINES_VOICE_HARMONY over each melody span that has a note. `report` counts what it did.
  */
