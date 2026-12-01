@@ -39,7 +39,7 @@ static void slot_id(const char *name, char *out, size_t size) {
 /* A string member of `object` into out (size bytes, non-empty, under 64 characters); refused at path. */
 static bool read_text(const cJSON *object, const char *base, const char *key, char *out, size_t size, UrsatzError *error) {
     char path[PATH_MAX_TEXT + 32];
-    snprintf(path, sizeof(path), "%s/%s", base, key);
+    snprintf(path, sizeof(path), "%s%c%s", base, '/', key);
     const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, key);
     if (!cJSON_IsString(item) || item->valuestring[0] == '\0' || strlen(item->valuestring) >= size) {
         api_fail(error, URSATZ_ERR_REQUEST, path, "%s must be a non-empty text of fewer than %zu characters", key, size);
@@ -57,7 +57,7 @@ static bool refuse_unknown(const cJSON *object, const char *base, const char *co
         }
         if (!found) {
             char path[PATH_MAX_TEXT + 32];
-            snprintf(path, sizeof(path), "%s/%s", base, member->string);
+            snprintf(path, sizeof(path), "%s%c%s", base, '/', member->string);
             api_fail(error, URSATZ_ERR_REQUEST, path, "arrangement takes ensemble, parts and assign, and a part takes id, instrument, name and lines");
             return false;
         }
