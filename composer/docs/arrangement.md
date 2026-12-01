@@ -15,7 +15,7 @@ and optionally `assign`: 0 to 32 of `{"line", "part"}`, moving one line, by its 
 
 ## Which part plays a line
 
-A line is a melody, a bass, or an inner voice named by the plan's `lines` table (R-818; an inner voice with no entry is an `accompaniment` line). For each line, in movement order, the part is: the one an `assign` names (by the line's id first, then by its role), else the first part that lists the line's id (`inner-31`), else the first that lists its role name (`harmony-line`), else the first that lists `accompaniment`. A line with none is refused: "line inner-1 (accompaniment) has no part". A part no line goes to is not made (a horn band with no harmony line has no Horns track).
+A line is a melody, a bass, or an inner voice named by the plan's `lines` table ([lines.md](lines.md); an inner voice with no entry is an `accompaniment` line). For each line, in movement order, the part is: the one an `assign` names (by the line's id first, then by its role), else the first part that lists the line's id (`inner-31`), else the first that lists its role name (`harmony-line`), else the first that lists `accompaniment`. A line with none is refused: "line inner-1 (accompaniment) has no part". A part no line goes to is not made (a horn band with no harmony line has no Horns track).
 
 Each part is made from its instrument: the General MIDI program, the number of staves (a piano has two), the percussion flag of a drum kit; the players are the slot's. Its lines are one whole-line assignment each, voice 1, 2 and so on in the order of the lines. On a part with two staves a bass or accompaniment line, or a line whose mean pitch is below middle C, is on staff 2.
 
@@ -42,4 +42,4 @@ A plan with a line of the role `drums` is written as a part `piano` (every other
  "arrangement": {"ensemble": "general-midi.instrument.horn-band", "assign": [{"line": "bass", "part": "bass"}]}}
 ```
 
-writes a MIDI file of the conductor and three tracks, Trumpets (the melody, program 56), Bass (33) and Piano (the accompaniment, 0). With a harmony line in the plan's lines (the theme request's `lines`, from API 4.15 B5) the Horns (60) play it too.
+writes a MIDI file of the conductor and three tracks, Trumpets (the melody, program 56), Bass (33) and Piano (the accompaniment, 0). Add `"lines": {"harmony": {"side": "below"}}` ([lines.md](lines.md)) and the Horns (60) play the harmony line too.
