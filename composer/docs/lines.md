@@ -4,10 +4,11 @@ After a theme is composed, the lines pass can add lines of their own beside its 
 
 ## The member
 
-`lines` is a member of the theme request: `null`, or an object of the lines to write. This page covers `harmony` and `counter_melody`; the accompaniment layers and the drums are the next members. A member that is not one is refused at `/lines/<x>`: "lines takes harmony, counter_melody, layers and drums".
+`lines` is a member of the theme request: `null`, or an object of the lines to write. This page covers `harmony`, `counter_melody` and `layers`; the drums are the next member. A member that is not one is refused at `/lines/<x>`: "lines takes harmony, counter_melody, layers and drums".
 
 | Member | Meaning |
 |---|---|
+| `layers` | 1 to 4 accompaniment layers: each a K11 accompaniment entry id, or `{"pattern": <id>, "layer": "chords", "bass", "arpeggio" or "pad"}` (the entry's own layer when not given); the layers are distinct. Not beside `voicing`: "layers replace the accompaniment; voicing writes a chorale" (`/lines/layers`) |
 | `counter_melody` | `null`, or `{"side": "below" or "above" (default below)}` |
 | `harmony` | `null`, or `{"side": "below" or "above" (default below), "prefer": "thirds" or "sixths" (default thirds), "break": [...]}`. `break` is at most 32 of `"cadence"` (the last bar of each phrase) and whole bar numbers from 1 |
 
@@ -24,6 +25,15 @@ Otherwise, and in a break bar, the line holds its previous note when that is a c
 ## The counter-melody (R-821)
 
 A line with a rhythm of its own that fills the gaps in the melody, written by a free-counterpoint beam search (`composer/src/counterpoint/counter_melody.c`); the species writer of [counterpoint.md](counterpoint.md) is unchanged. The rhythm, for each section that is not material: in the last bar one note to the end; a beat where the melody has two or more onsets, or one off the beat, gets one note; any other beat gets a note on each half (each third of a compound beat). The pitches, by a search that keeps the 64 cheapest paths: a rest costs 4; a pitch is in the key's material, in the register (below 50 to 72, above 64 to 86), on its side of the melody and above the bass sounding then; on a beat a chord tone making a third or sixth with the melody (a fifth costs 1 more, an octave 2 more, anything else is refused); off the beat a chord tone, or a non-chord tone approached and left by step (1 more); a second or seventh with the melody costs 1 more; leaps cost 2 for none, 0 for 1 to 2 semitones, 0.5 for 3 to 4, 1.5 for 5 to 7, 3 for 8 to 12 and larger ones are refused; a leap of 5 or more not answered by a step back costs 1 more; parallel fifths or octaves with the melody or the bass are refused; ties are broken by the seed. A rest is always possible, so the line is always written. Each note is cut at the end of its melody span; the notes are voice 32 and the lines table row is `{32, "counter-melody", "counter-melody"}`.
+
+## Accompaniment layers (R-822)
+
+`layers` replaces the theme's single accompaniment in its output (the compose run and the critic keep the accompaniment as composed). In each span of the theme's accompaniment (the inner voice 1 span with an accompaniment constraint, in no material section) voices 1 to 8 are cleared, and then:
+
+- a **chords** layer is written in voices 1 to 8, an **arpeggio** layer in 11 to 18 and a **pad** layer in 21 to 28, each by the accompaniment stage's own build and judge ([accompaniment.md](accompaniment.md)): a target span of the layer's base voice with an accompaniment constraint naming the entry (registers: chords and pad 48 to 67, arpeggio 43 to 72), up to 12 draws, the first the judge does not refuse; when none is, the layer rests in that span and the report counts it in `empty`;
+- a **bass** layer figures the bass lane: over each bass span inside the accompaniment span the entry's steps for the meter (a step for each beat or eighth of the bar) replace its notes: `bass` and `root` at octave 0 give the bass note itself, `chord` too, `bass_octave` an octave up, any other role the chord member nearest above the bass note; a pitch above 60 (or above the bass note when that is higher), or not below the melody then, becomes the bass note, which always stands. The first beat of a chord keeps its bass note.
+
+The lines table names each voice written: chords `{1.., "chords", <entry name>}`, arpeggio `{11.., "accompaniment", <entry name>}`, pad `{21.., "pad", <entry name>}`, the figured bass stays the bass line; from the second voice a layer's name ends with its number. The layers are written first, so the harmony line and the counter-melody are written against the figured bass. The report has `layers`: `[{"id", "layer", "spans", "empty"}]`. `michelle.pattern.arpeggio-eight` does not take 6/8; use `michelle.pattern.compound-oom-pah` there.
 
 ## The report
 

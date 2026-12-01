@@ -4,7 +4,7 @@ The Composer versions and what each changed. Back to the [docs index](README.md)
 
 ## Unreleased (phase P74)
 
-API 4.15 (R-819, P74 B4): the arrangement. A theme, piece or export request takes `arrangement`, an ensemble or a list of parts with `assign`; the plan keeps it as `scoring` and its MIDI file and MusicXML are written a part each ([arrangement.md](arrangement.md)). Export takes `part`, `parts` and `realization`. A request without `arrangement` writes what it did. B5: the theme request takes `lines`: `harmony` writes a harmony line of thirds and sixths against the melody as voice 31, with a report ([lines.md](lines.md)). B6: `counter_melody` writes a free counter-melody with a rhythm of its own as voice 32.
+API 4.15 (R-819, P74 B4): the arrangement. A theme, piece or export request takes `arrangement`, an ensemble or a list of parts with `assign`; the plan keeps it as `scoring` and its MIDI file and MusicXML are written a part each ([arrangement.md](arrangement.md)). Export takes `part`, `parts` and `realization`. A request without `arrangement` writes what it did. B5: the theme request takes `lines`: `harmony` writes a harmony line of thirds and sixths against the melody as voice 31, with a report ([lines.md](lines.md)). B6: `counter_melody` writes a free counter-melody with a rhythm of its own as voice 32. B7: `layers` stacks up to four accompaniment entries (chords, arpeggio, pad, figured bass) in place of the single accompaniment; the accompaniment stage reads and writes from any base voice.
 
 ## Unreleased (phase P72)
 
