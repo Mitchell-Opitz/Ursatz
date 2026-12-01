@@ -769,11 +769,13 @@ ursatz_test_executable(test_connecting_phrase_sweep LIBS ursatz_composer_engine 
 ursatz_test(test_connecting_phrase_sweep TARGET test_connecting_phrase_sweep LABELS slow)
 ursatz_test(test_connecting_phrase_sweep_smoke TARGET test_connecting_phrase_sweep ARGS fast)
 
-# Gate 2 of P74 (R-826): the lines of the four theme cases (fixtures/lines) at seeds 1 to 10, below and above, the drums, the layers and the band. Slow: see test_lines_sweep.c; the
+# Gate 2 of P74 (R-826): the lines of the four theme cases (fixtures/lines) at seeds 1 to 10, below and above, the drums, the layers and the band, a test for each. Slow: see test_lines_sweep.c; the
 # smoke test runs the knight at seed 1 and the band at seed 1.
 ursatz_test_executable(test_lines_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
-ursatz_test(test_lines_sweep TARGET test_lines_sweep LABELS slow)
+foreach(part knight hornet waltz compound band)
+    ursatz_test(test_lines_sweep_${part} TARGET test_lines_sweep ARGS ${part} LABELS slow TIMEOUT 1800)
+endforeach()
 ursatz_test(test_lines_sweep_smoke TARGET test_lines_sweep ARGS smoke)
 
 # Gate 2 of P72 (R-814): the four purpose presets (fixtures/presets) on the Knight, the Hornet and the two joined, eight cases on seeds 1 to 10. Slow: see

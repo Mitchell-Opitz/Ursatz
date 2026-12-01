@@ -25,13 +25,14 @@
  *   - counter-melody below: rests at most 0.50 of the onsets in each theme, every note on a beat a unison, third, fifth or sixth with the melody (a beat is a
  *     quarter, a dotted quarter in 6/8), no parallel fifths or octaves with the melody or the bass; above: rests at most 0.15;
  *   - drums: the rock beat on the knight and the hornet, the triple backbeat on the waltz, the compound rock beat on the compound case: every bar but the last holds
- *     exactly the groove's hits, the last bar of the knight the fill;
+ *     exactly the groove's hits, the last bar of the 4/4 cases the fill (the other two grooves have none);
  *   - layers: the chords and the arpeggio layers (the compound case has the chords layer alone: arpeggio-eight does not take 6/8) each sound in at least as many
  *     bars as the theme's own accompaniment does at that seed without `lines`, less one; the figured bass has at least as many notes as the bass without `lines`
- *     and every note of it on an onset of that bass is that note;
+ *     and the note of it on the first beat of a bar is that bar's bass note without `lines`;
  *   - the band: band.json composes at every seed; its MIDI file has 6 tracks (the conductor, Trumpets, Horns, Bass, Piano, Drums), the program changes 56, 60, 33 and 0 on
  *     four channels and 0 on channel 10, every drum note on channel 10 and nothing else there; its MusicXML 5 score parts, the Drums part unpitched.
- * Run with `smoke` for the knight at seed 1 (and the band at seed 1) and `measure` to print the measures. Measured on 4 cores (see the table at the end of the file).
+ * Run with `smoke` for the knight at seed 1 (and the band at seed 1), with a case name (`knight`, `hornet`, `waltz`, `compound`) or `band` for that part alone, and with
+ * `measure` for every part, printing the measures and counting the failed checks instead of stopping at the first. Measured on 4 cores (see the table at the end of the file).
  */
 
 typedef struct {
@@ -209,10 +210,14 @@ static size_t voice_notes(const Result *r, int voice, N *out) {
     return trim(out, collect(r->plan, "texture", "inner_voice", voice, out), r->end);
 }
 
-/* No parallel fifths or octaves between the line and the reference notes: the same interval above the reference twice in a row where the reference moves. */
+/* No parallel fifths or octaves between the line and the reference notes: the same perfect interval to the reference twice in a row where the reference moves.
+ * Two notes with a rest between them are not in a row. */
 static bool no_parallels(const N *line, size_t line_count, const N *reference, size_t reference_count) {
     for (size_t i = 1; i < line_count; i++) {
         int r0, r1;
+        if (line[i - 1].on + line[i - 1].duration < line[i].on - 1e-9) {
+            continue;
+        }
         if (sounding(reference, reference_count, line[i - 1].on, &r0) && sounding(reference, reference_count, line[i].on, &r1) && r0 != r1 &&
             perfect(r0, line[i - 1].midi) && perfect(r1, line[i].midi) && mod12(r0 - line[i - 1].midi) == mod12(r1 - line[i].midi)) {
             return false;
@@ -333,7 +338,7 @@ static void check_drums(const Case *c, const Result *r, Tally *t) {
     size_t bars = (size_t)floor(r->end / c->bar + 0.5);
     SWEEP_CHECK(bars == 8);
     for (size_t bar = 0; bar < bars; bar++) {
-        if (bar == bars - 1 && strcmp(c->name, "knight") == 0) {
+        if (bar == bars - 1 && c->bar > 0.9) {
             expect_bar(drums, count, bar * c->bar, c->bar, FILL, sizeof(FILL) / sizeof(FILL[0]));
         } else {
             expect_bar(drums, count, bar * c->bar, c->bar, groove, groove_count);
@@ -369,7 +374,12 @@ static void check_layers(const Case *c, const Result *plain, const Result *layer
         SWEEP_CHECK(bars_of_voices_in(c, layered, 11, 18) + 1 >= own);
     }
     SWEEP_CHECK(layered->bass_count >= plain->bass_count);
+    /* the note a bar starts on is the bass of the theme without lines (a figure may move the notes inside a chord) */
     for (size_t i = 0; i < plain->bass_count; i++) {
+        double bars = plain->bass[i].on / c->bar;
+        if (fabs(bars - round(bars)) > 1e-9) {
+            continue;
+        }
         for (size_t j = 0; j < layered->bass_count; j++) {
             if (fabs(layered->bass[j].on - plain->bass[i].on) < 1e-9) {
                 SWEEP_CHECK(layered->bass[j].midi == plain->bass[i].midi);
@@ -544,16 +554,20 @@ static void sweep_band(int seeds) {
 }
 
 int main(int argc, char **argv) {
-    bool smoke = argc > 1 && strcmp(argv[1], "smoke") == 0;
-    MEASURE = argc > 1 && strcmp(argv[1], "measure") == 0;
+    const char *mode = argc > 1 ? argv[1] : "measure";
+    bool smoke = strcmp(mode, "smoke") == 0;
+    MEASURE = strcmp(mode, "measure") == 0;
+    bool all = MEASURE;
     int seeds = smoke ? 1 : 10;
     for (size_t i = 0; i < CASE_COUNT; i++) {
-        if (smoke && i > 0) {
-            break;
+        if (smoke ? i > 0 : (!all && strcmp(mode, CASES[i].name) != 0)) {
+            continue;
         }
         sweep_case(&CASES[i], seeds);
     }
-    sweep_band(seeds);
+    if (smoke || all || strcmp(mode, "band") == 0) {
+        sweep_band(seeds);
+    }
     if (g_failures > 0) {
         printf("test_lines_sweep: %d checks failed\n", g_failures);
         return 1;
