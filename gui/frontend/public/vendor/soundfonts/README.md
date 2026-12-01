@@ -80,3 +80,13 @@
 - Content: Lead 1, square (80), 88 keys, A0 to C8, named with flats, as `MIDI.Soundfont.lead_1_square = {"A0": "data:audio/mp3;base64,..."}`
 - License: Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/us/)
 - Credit: FluidR3_GM by Frank Wen, rendered by Benjamin Gleitzman (midi-js-soundfonts)
+
+## fluidr3-gm/percussion-mp3.js
+
+- Source: made from `/usr/share/sounds/sf2/FluidR3_GM.sf2` by `gui/tools/make-percussion-soundfont.py <sf2> <output>` (needs FluidSynth, ffmpeg and python3 mido)
+- SHA-256: `47bc82e0d5fc91070ddb647b5485d0493f5cfcbfa9e873a8cfc7cdfa4972a786`
+- Size: 574,840 bytes
+- Content: the General MIDI drum kit, keys 35 to 81 (B1 to A5) of channel 10, each struck at velocity 100 and rendered at 44.1 kHz, gain 0.8, trailing silence below -60 dB removed, mono MP3 at 64 kbit/s, named with flats, as `MIDI.Soundfont.percussion = {"B1": "data:audio/mp3;base64,..."}`
+- Built with: FluidSynth 2.3.4 and ffmpeg 6.1.1 (a different version may encode other bytes: the hash is of this build)
+- License: MIT (FluidR3_GM.sf2)
+- Credit: FluidR3_GM by Frank Wen
