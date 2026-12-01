@@ -96,6 +96,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [testing/connecting-phrases.md](testing/connecting-phrases.md): the connecting phrase sweep, P71.
 - [testing/p72-sweeps.md](testing/p72-sweeps.md): the purpose preset and joined motif sweeps, P72.
 - [testing/p74-sweep.md](testing/p74-sweep.md): the lines sweep: harmony, counter-melody, drums, layers and the band, P74.
+- [testing/p75-sweep.md](testing/p75-sweep.md): the piano playability sweep: pieces, K11 patterns and themes fitted to two hands, P75.
 - [analyzer-check.md](analyzer-check.md): the Analyzer check of a composed section.
 - [explain.md](explain.md): why each candidate was chosen or rejected.
 
