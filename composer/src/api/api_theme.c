@@ -655,6 +655,8 @@ typedef struct {
     bool implicit_blueprint;  /* the request named no development and is written as a blueprint (R-756): a theme that cannot be, is balanced */
     GrowBlueprint *blueprint; /* the request's blueprint, NULL for none */
     cJSON *transform_echo;    /* the response's "transform" (R-809), NULL for a request without one */
+    PlanScoring scoring;      /* the request's "arrangement" (R-819), set on each made theme's plan */
+    bool has_scoring;
 } ThemeState;
 
 /*
@@ -913,6 +915,10 @@ static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOu
         outputs->export_options.tempo_numerator = tempo_options.tempo_numerator;
         outputs->export_options.tempo_denominator = tempo_options.tempo_denominator;
     }
+    status = api_read_arrangement(request, setup->knowledge, &state->scoring, &state->has_scoring, error);
+    if (status != URSATZ_OK) {
+        return status;
+    }
     if (state->brief.style) {
         status = api_load_blend(state->brief.style, state->brief.blend, &weights, state->brief.without,
                                 state->brief.text.without_count, &state->style, error);
@@ -989,6 +995,12 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
             state.setup.generate_blueprint = false;
             state.setup.critic = state.has_preferences ? &state.preferences.critic : NULL;
             status = api_grow_run(&state.setup, &state.run, &out->error);
+        }
+    }
+    for (size_t t = 0; status == URSATZ_OK && state.has_scoring && t < state.run.made; t++) {
+        /* the arrangement is part of each plan, so its plan file, MIDI and MusicXML are arranged (R-819) */
+        if (plan_set_scoring(state.run.themes[t].plan, &state.scoring) != PLAN_OK) {
+            status = api_fail_alloc(&out->error);
         }
     }
     if (status == URSATZ_OK) {
