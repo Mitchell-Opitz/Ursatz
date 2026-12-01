@@ -4,10 +4,11 @@ After a theme is composed, the lines pass can add lines of their own beside its 
 
 ## The member
 
-`lines` is a member of the theme request: `null`, or an object of the lines to write. This page covers `harmony`; the counter-melody, the accompaniment layers and the drums are the next members. A member that is not one is refused at `/lines/<x>`: "lines takes harmony, counter_melody, layers and drums".
+`lines` is a member of the theme request: `null`, or an object of the lines to write. This page covers `harmony` and `counter_melody`; the accompaniment layers and the drums are the next members. A member that is not one is refused at `/lines/<x>`: "lines takes harmony, counter_melody, layers and drums".
 
 | Member | Meaning |
 |---|---|
+| `counter_melody` | `null`, or `{"side": "below" or "above" (default below)}` |
 | `harmony` | `null`, or `{"side": "below" or "above" (default below), "prefer": "thirds" or "sixths" (default thirds), "break": [...]}`. `break` is at most 32 of `"cadence"` (the last bar of each phrase) and whole bar numbers from 1 |
 
 ## The voice blocks
@@ -20,9 +21,13 @@ For each melody note, outside the break bars, in time order: the diatonic third 
 
 Otherwise, and in a break bar, the line holds its previous note when that is a chord tone on its side making a third, fifth or sixth with the melody above the bass; else it takes the chord tone on its side at least 3 semitones from the melody (unison, third, fifth or sixth) nearest the previous note; else it rests. In a break bar equal notes in a row join into one. The line copies the melody's rhythm, a note for a note.
 
+## The counter-melody (R-821)
+
+A line with a rhythm of its own that fills the gaps in the melody, written by a free-counterpoint beam search (`composer/src/counterpoint/counter_melody.c`); the species writer of [counterpoint.md](counterpoint.md) is unchanged. The rhythm, for each section that is not material: in the last bar one note to the end; a beat where the melody has two or more onsets, or one off the beat, gets one note; any other beat gets a note on each half (each third of a compound beat). The pitches, by a search that keeps the 64 cheapest paths: a rest costs 4; a pitch is in the key's material, in the register (below 50 to 72, above 64 to 86), on its side of the melody and above the bass sounding then; on a beat a chord tone making a third or sixth with the melody (a fifth costs 1 more, an octave 2 more, anything else is refused); off the beat a chord tone, or a non-chord tone approached and left by step (1 more); a second or seventh with the melody costs 1 more; leaps cost 2 for none, 0 for 1 to 2 semitones, 0.5 for 3 to 4, 1.5 for 5 to 7, 3 for 8 to 12 and larger ones are refused; a leap of 5 or more not answered by a step back costs 1 more; parallel fifths or octaves with the melody or the bass are refused; ties are broken by the seed. A rest is always possible, so the line is always written. Each note is cut at the end of its melody span; the notes are voice 32 and the lines table row is `{32, "counter-melody", "counter-melody"}`.
+
 ## The report
 
-The response has `lines`, one entry for each theme: `{"harmony": {"notes", "thirds", "sixths", "held", "chord", "rests"}}`, the melody notes and how many were answered by a third, a sixth, a held note, a chord tone, or not at all. On the knight theme at seed 1 with the defaults it is 46 notes, 22 thirds, 16 sixths and 8 rests.
+The response has `lines`, one entry for each theme: `{"harmony": {"notes", "thirds", "sixths", "held", "chord", "rests"}}`, the melody notes and how many were answered by a third, a sixth, a held note, a chord tone, or not at all. On the knight theme at seed 1 with the defaults it is 46 notes, 22 thirds, 16 sixths and 8 rests. The counter-melody adds `"counter_melody": {"onsets", "notes", "rests"}` (on the knight at seed 1: 40 onsets, 32 notes, 8 rests).
 
 ## Example
 
@@ -34,4 +39,4 @@ The response has `lines`, one entry for each theme: `{"harmony": {"notes", "thir
 
 ## Measured
 
-The prototype (`phases/P74-measure/lines_proto.py`, four theme cases at seeds 1 to 10): the share of melody notes answered by a third or sixth below was at least 0.57 and 0.76 to 0.89 on average for each case; above, at least 0.62 and 0.77 to 0.99; parallels with the bass 0. The sweep `test_lines_sweep` pins the floors.
+The prototype (`phases/P74-measure/lines_proto.py`, four theme cases at seeds 1 to 10): the share of melody notes answered by a third or sixth below was at least 0.57 and 0.76 to 0.89 on average for each case; above, at least 0.62 and 0.77 to 0.99; parallels with the bass 0. The counter-melody was written on 40 of 40 themes each side; the share of onsets that rest was at most 0.40 below (0.08 to 0.32 on average) and 0.09 above (0.01 to 0.05). The sweep `test_lines_sweep` pins the floors.
