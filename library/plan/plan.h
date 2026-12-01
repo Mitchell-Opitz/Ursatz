@@ -139,4 +139,7 @@ const char *plan_node_name(const Plan *plan, NodeId id);
 size_t plan_node_child_count(const Plan *plan, NodeId id);
 NodeId plan_node_child_at(const Plan *plan, NodeId id, size_t index);
 
+/* The plan's lines and scoring (R-818, R-819): plan_set_lines, plan_lines, plan_set_scoring, plan_scoring. */
+#include "plan/plan_lines.h"
+
 #endif

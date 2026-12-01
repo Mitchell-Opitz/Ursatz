@@ -54,6 +54,8 @@ struct Plan {
     PlanFormRecord form_record;                       /* the form the plan was built from, when has_form_record */
     bool has_derivation;
     PlanDerivation derivation;                        /* the reading the plan was made from, when has_derivation */
+    PlanLines *lines;                                 /* the lines the plan names (R-818), or NULL */
+    PlanScoring *scoring;                             /* which part plays which line (R-819), or NULL */
 };
 
 /*
