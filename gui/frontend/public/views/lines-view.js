@@ -298,6 +298,9 @@ export function mountPianoPanel(host, ctx) {
   const body = (ctx.data && ctx.data.body) || {};
   const request = body.request && typeof body.request === "object" ? body.request : body;
   const page = { keyboard: LinesModel.keyboardState(request), busy: false };
+  /* The version's result: its body's (the piece page holds it), else its result.json. */
+  const resultOf = async () =>
+    body.result && typeof body.result === "object" ? body.result : readVersionFile(ctx.id, ctx.item.current_version, "result.json");
   const section = element("div", "lines-panel piano-panel");
   section.appendChild(element("h2", "section-title", "Piano"));
   const controls = element("div", "lines-controls");
@@ -327,7 +330,7 @@ export function mountPianoPanel(host, ctx) {
     page.busy = true;
     applyButton.disabled = true;
     say("Applying...");
-    const result = await readVersionFile(ctx.id, ctx.item.current_version, "result.json");
+    const result = await resultOf();
     const seed = result && Number.isInteger(result.seed) ? result.seed : null;
     let failure = null;
     const answer = await commandResult("lines.keyboard", { target: ctx.id, params: LinesModel.keyboardParams(page.keyboard) });
@@ -353,7 +356,7 @@ export function mountPianoPanel(host, ctx) {
   applyButton.addEventListener("click", () => apply());
 
   paint();
-  readVersionFile(ctx.id, ctx.item.current_version, "result.json").then((result) => {
+  resultOf().then((result) => {
     const list = buildPlayability(result);
     if (list) {
       playHost.appendChild(list);
