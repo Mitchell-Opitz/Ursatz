@@ -786,6 +786,15 @@ foreach(part knight hornet waltz compound band)
 endforeach()
 ursatz_test(test_lines_sweep_smoke TARGET test_lines_sweep ARGS smoke)
 
+# Gate 2 of P75 (R-838): the piano playability of pieces and themes: every case composed with keyboard {} and rendered without keyboard, with {fit, chords} and with
+# {fit, pattern}, no playability finding after the fit, the melody and bass kept, the notes changed within the floors, the pedal as R-829 says. Slow: see test_piano_sweep.c;
+# the smoke test runs the rounded binary and the theme in block chords at seed 1.
+ursatz_test_executable(test_piano_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src)
+foreach(part pieces k11 themes)
+    ursatz_test(test_piano_sweep_${part} TARGET test_piano_sweep ARGS ${part} LABELS slow TIMEOUT 1800)
+endforeach()
+ursatz_test(test_piano_sweep_smoke TARGET test_piano_sweep ARGS smoke)
+
 # Gate 2 of P72 (R-814): the four purpose presets (fixtures/presets) on the Knight, the Hornet and the two joined, eight cases on seeds 1 to 10. Slow: see
 # test_purpose_presets_sweep.c; the smoke test runs the first case at seed 1.
 ursatz_test_executable(test_purpose_presets_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
