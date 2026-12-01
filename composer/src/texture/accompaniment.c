@@ -294,6 +294,7 @@ bool accomp_read_at(const Plan *plan, LaneSpanId target, int base, const Compose
         memset(&out->hits_entry, 0, sizeof(out->hits_entry));
         out->hits_entry.id = "accent-hits";
         out->hits_entry.name = "accent hits";
+        out->hits_entry.kind = PATTERN_KIND_ACCOMPANIMENT;
         if (!accent_hits_figure(&out->meter, accented->accents, accented->accent_count, &out->hits_entry.accompaniment)) {
             return false;
         }
