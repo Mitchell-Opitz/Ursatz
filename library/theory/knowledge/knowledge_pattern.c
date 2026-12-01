@@ -193,6 +193,15 @@ static KnowledgeStatus read_accompaniment(Slot *slot, const cJSON *content, cons
         return KNOWLEDGE_ERR_FIELD;
     }
     accompaniment->layer = (PatternLayer)layer_index;
+    const cJSON *pedal = knowledge_member(content, "pedal");
+    if (pedal != NULL) {
+        const char *word = knowledge_string_of(pedal);
+        if (word == NULL || (strcmp(word, "chord") != 0 && strcmp(word, "none") != 0)) {
+            knowledge_fail(message, message_size, path, id, "content.pedal", "not chord or none");
+            return KNOWLEDGE_ERR_FIELD;
+        }
+        accompaniment->pedal = strcmp(word, "chord") == 0 ? PATTERN_PEDAL_CHORD : PATTERN_PEDAL_NONE;
+    }
     const cJSON *character = knowledge_member(content, "character");
     if (character != NULL) {
         int size = cJSON_IsArray(character) ? cJSON_GetArraySize(character) : -1;

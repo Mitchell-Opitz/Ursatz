@@ -664,6 +664,8 @@ def check_pattern(path, entry):
         for word in words if isinstance(words, list) else []:
             if word not in PATTERN_CHARACTERS:
                 problem(path, entry["id"], "content.character: '%s' is not one of %s" % (word, ", ".join(PATTERN_CHARACTERS)))
+        if content.get("pedal", "none") not in ("chord", "none"):
+            problem(path, entry["id"], "content.pedal: '%s' is not chord or none" % content.get("pedal"))
 
 
 GALANT_FUNCTIONS = ("opening-gambit", "continuation", "pre-cadential", "cadence", "post-cadential")

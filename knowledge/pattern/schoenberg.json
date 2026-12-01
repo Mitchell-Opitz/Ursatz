@@ -9,6 +9,7 @@
    "subtype": "accompaniment",
    "name": "block chords",
    "content": {
+    "pedal": "chord",
     "grid": "beat",
     "steps": [
      "chord"
@@ -31,7 +32,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   },
   {
    "id": "schoenberg.pattern.arpeggiated",
@@ -39,6 +40,7 @@
    "subtype": "accompaniment",
    "name": "arpeggiated chords",
    "content": {
+    "pedal": "chord",
     "grid": "eighth",
     "steps": [
      {
@@ -83,7 +85,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   },
   {
    "id": "schoenberg.pattern.alberti",
@@ -91,6 +93,7 @@
    "subtype": "accompaniment",
    "name": "Alberti bass",
    "content": {
+    "pedal": "none",
     "grid": "eighth",
     "steps": [
      {
@@ -135,7 +138,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   },
   {
    "id": "schoenberg.pattern.oom-pah",
@@ -143,6 +146,7 @@
    "subtype": "accompaniment",
    "name": "oom-pah",
    "content": {
+    "pedal": "none",
     "grid": "beat",
     "steps": [
      "rest",
@@ -190,7 +194,7 @@
      ]
     }
    ],
-   "version": 1
+   "version": 2
   }
  ]
 }
