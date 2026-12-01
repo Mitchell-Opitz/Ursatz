@@ -130,6 +130,26 @@ static int program_list_push(ProgramList *list, MidiProgramEvent event) {
     return 0;
 }
 
+typedef struct {
+    MidiSustainEvent *items;
+    size_t count;
+    size_t capacity;
+} SustainList;
+
+static int sustain_list_push(SustainList *list, MidiSustainEvent event) {
+    if (list->count == list->capacity) {
+        size_t new_capacity = (list->capacity == 0) ? 4 : list->capacity * 2;
+        MidiSustainEvent *grown = realloc(list->items, sizeof(MidiSustainEvent) * new_capacity);
+        if (grown == NULL) {
+            return -1;
+        }
+        list->items = grown;
+        list->capacity = new_capacity;
+    }
+    list->items[list->count++] = event;
+    return 0;
+}
+
 /* Where one walk of a track puts what it finds; every sink is optional (NULL: that kind of event is
    skipped). The caller owns everything the sinks point at, also on failure. */
 typedef struct {
@@ -137,14 +157,15 @@ typedef struct {
     RawTimeSignatureList *time_signatures;
     RawTempoList *tempos;
     ProgramList *programs;
+    SustainList *sustains;
     char **name; /* the first track name (0xFF 0x03) of the track is stored here; *name starts NULL */
     MidiKeySignatureCollector *keys;
     size_t track_index; /* for keys */
 } TrackSinks;
 
 /* Walks one track once, handing note events, well-formed time signature meta-events (0xFF 0x58),
-   set-tempo meta-events (0xFF 0x51), program changes (0xC0), the first track name and key signature
-   meta-events (0xFF 0x59) to whichever sinks are set. */
+   set-tempo meta-events (0xFF 0x51), program changes (0xC0), sustain pedal events (controller 64), the first track name and key
+   signature meta-events (0xFF 0x59) to whichever sinks are set. */
 static MidiEventDecoderResult walk_track(const unsigned char *track_data, size_t track_size,
                                           const TrackSinks *sinks) {
     Cursor c = {track_data, track_size, 0};
@@ -261,11 +282,18 @@ static MidiEventDecoderResult walk_track(const unsigned char *track_data, size_t
                 return MIDI_EVENT_DECODER_ERR_ALLOC;
             }
         } else if (high_nibble == 0xA0 || high_nibble == 0xB0 || high_nibble == 0xE0) {
-            /* Polyphonic aftertouch, CC, pitch bend: 2 data bytes, ignored. */
+            /* Polyphonic aftertouch, CC, pitch bend: 2 data bytes, ignored; controller 64 (the sustain pedal) is read when a sink wants it. */
             if (!cursor_has(&c, 2)) {
                 return MIDI_EVENT_DECODER_ERR_TRUNCATED;
             }
-            c.pos += 2;
+            unsigned char first = cursor_byte(&c);
+            unsigned char second = cursor_byte(&c);
+            if (high_nibble == 0xB0 && first == 64 && sinks->sustains != NULL) {
+                MidiSustainEvent event = {tick, channel, second};
+                if (sustain_list_push(sinks->sustains, event) != 0) {
+                    return MIDI_EVENT_DECODER_ERR_ALLOC;
+                }
+            }
         } else if (high_nibble == 0xC0 || high_nibble == 0xD0) {
             /* Program change (0xC0) is read when a sink wants it; channel aftertouch (0xD0) is ignored.
                Both have 1 data byte. */
@@ -531,6 +559,7 @@ void midi_file_scan_destroy(MidiFileScan *scan) {
     for (size_t t = 0; t < scan->track_count; t++) {
         free(scan->tracks[t].notes);
         free(scan->tracks[t].programs);
+        free(scan->tracks[t].sustains);
         free(scan->tracks[t].name);
     }
     free(scan->tracks);
@@ -568,11 +597,13 @@ MidiEventDecoderResult midi_event_decoder_scan(const SmfTrack *tracks, size_t tr
         RawTimeSignatureList raw_signatures = {NULL, 0, 0};
         RawTempoList raw_tempos = {NULL, 0, 0};
         ProgramList programs = {NULL, 0, 0};
+        SustainList sustains = {NULL, 0, 0};
         char *name = NULL;
         TrackSinks sinks = {.notes = &notes,
                             .time_signatures = &raw_signatures,
                             .tempos = &raw_tempos,
                             .programs = &programs,
+                            .sustains = &sustains,
                             .name = &name,
                             .keys = keys,
                             .track_index = t};
@@ -589,6 +620,8 @@ MidiEventDecoderResult midi_event_decoder_scan(const SmfTrack *tracks, size_t tr
         result.tracks[t].note_count = notes.count;
         result.tracks[t].programs = programs.items;
         result.tracks[t].program_count = programs.count;
+        result.tracks[t].sustains = sustains.items;
+        result.tracks[t].sustain_count = sustains.count;
         result.tracks[t].name = name;
     }
     if (failure != MIDI_EVENT_DECODER_OK) {
