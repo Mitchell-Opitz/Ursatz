@@ -5,6 +5,7 @@
 #include <stddef.h>
 
 #include <plan/plan.h>
+#include <theory/knowledge/pattern_entry.h>
 #include <ursatz_composer/harmony_chords.h>
 
 /*
@@ -39,6 +40,21 @@ typedef struct {
     size_t break_count;
     int break_bars[LINES_BREAKS_MAX];
 } LinesHarmony;
+
+/* One accompaniment layer asked for (R-822): a K11 accompaniment entry by id and the layer it plays as. */
+typedef struct {
+    char id[64];
+    PatternLayer layer;
+} LinesLayer;
+
+/* What a layer did: over how many spans of the theme's accompaniment it was written, and in how many it rests (its draws all refused). */
+typedef struct {
+    char id[64];
+    PatternLayer layer;
+    size_t spans, empty;
+} LinesLayerReport;
+
+#define LINES_LAYERS_MAX 4
 
 typedef struct {
     bool has_harmony;

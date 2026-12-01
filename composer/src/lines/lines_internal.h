@@ -8,6 +8,7 @@
 #include <plan/plan.h>
 #include <plan/plan_lanes.h>
 #include <ursatz_composer/harmony_chords.h>
+#include <ursatz_composer/fill_rng.h>
 #include <ursatz_composer/lines.h>
 
 /* Private to composer/src/lines: what the writers of the lines pass read of a plan (lines_read.c). */
@@ -96,6 +97,14 @@ PlanResult lines_add_voice_spans(Plan *plan, const LinesContext *context, int vo
 
 /* The number of the bar (from 1) holding `at`. */
 long long lines_bar_of(const LinesContext *context, Rational at);
+
+/*
+ * The accompaniment layers (R-822, layers.c): in each span of the theme's accompaniment (inner voice 1, an accompaniment constraint, in no material
+ * section) voices 1 to 8 are cleared; the chords, arpeggio and pad layers are written in voices 1, 11 and 21 by the accompaniment stage (12 draws each) and
+ * the bass layer figures the bass lane. `layers` are 1 to LINES_LAYERS_MAX distinct layers, `reports` one for each. `context` is a read of the plan before.
+ */
+PlanResult layers_write(Plan *plan, const LinesContext *context, const ComposerChords *chords, const LinesLayer *layers, size_t layer_count,
+                        FillRng *rng, LinesLayerReport *reports);
 
 /*
  * The harmony line (R-820, harmony_line.c): for each melody note outside a break bar the diatonic third or sixth on the line's side, else (and in a
