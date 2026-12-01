@@ -193,4 +193,18 @@ ursatz(--data "${DATA}" rate "item:${theme}@v1" --rating 4)
 expect_status(2 "rate an older version of an item")
 expect_text("changed since you read it" "rate an older version of an item")
 
+# Arrange: the next version holds the arrangement and is composed again; render --parts writes a file for each part.
+ursatz(--data "${DATA}" arrange "item:${theme}" --ensemble general-midi.instrument.horn-band)
+expect_status(0 "arrange item")
+expect_text("item ${theme} version [0-9]+" "arrange item")
+ursatz(--data "${DATA}" history "item:${theme}")
+expect_text("lines.arrange" "history after arrange")
+ursatz(--data "${DATA}" render "item:${theme}" --midi "${WORK}/h.mid" --parts)
+expect_status(0 "render item --parts")
+if(NOT EXISTS "${WORK}/h.trumpets.mid" OR NOT EXISTS "${WORK}/h.bass.mid")
+    message(FATAL_ERROR "render item --parts did not write the part files:\n${out}")
+endif()
+ursatz(--data "${DATA}" arrange "item:${theme}" --ensemble general-midi.instrument.horn-band --midi "${WORK}/no.mid")
+expect_status(1 "arrange item with a file output")
+
 message(STATUS "ok")

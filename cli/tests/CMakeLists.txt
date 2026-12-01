@@ -49,6 +49,11 @@ file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/cli_extract)
 ursatz_test(cli_extract COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursatz> -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_extract/work
     -DSCORE=${URSATZ_FIXTURES_DIR}/scores/field-1.musicxml -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_extract.cmake)
 
+# ursatz arrange and render --parts (P74 B10, R-824): the knight arranged for the horn band, the parts printed, each part rendered alone, the refusals.
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/cli_arrange)
+ursatz_test(cli_arrange COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursatz> -DKNIGHT=${CMAKE_SOURCE_DIR}/composer/tests/fixtures/lines/knight.json
+    -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_arrange/work -P ${CMAKE_CURRENT_SOURCE_DIR}/cli_arrange.cmake)
+
 # ursatz listen on new motifs (P73 B10, R-789, R-790): 8 themes on 8 motives and 8 melodies, composed seeds, a second batch on none of them. Slow: a varied theme draws and ranks candidates.
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/cli_listen_new_motifs)
 ursatz_test(cli_listen_new_motifs COMMAND ${CMAKE_COMMAND} -DURSATZ=$<TARGET_FILE:ursatz> -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cli_listen_new_motifs/work
