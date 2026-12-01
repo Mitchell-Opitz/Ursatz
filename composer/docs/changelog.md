@@ -4,7 +4,7 @@ The Composer versions and what each changed. Back to the [docs index](README.md)
 
 ## Unreleased (phase P75)
 
-API 4.16 (R-833, P75 B6): the keyboard member. A theme, piece or export request takes `keyboard`, `{hands: fit|lines, pedal: pattern|chords|none}` (both default to the first); the plan keeps it, its MIDI file and MusicXML are written to it, and the response has `playability`, the findings of the playability check (rule, part, bar, beat, staff and message; empty when none). An export's `keyboard` replaces the plan's ([keyboard.md](keyboard.md)).
+API 4.16 (R-833, R-834, P75 B6 and B7): the keyboard member. A theme, piece or export request takes `keyboard`, `{hands: fit|lines, pedal: pattern|chords|none}` (both default to the first); the plan keeps it, its MIDI file and MusicXML are written to it, and the response has `playability`, the findings of the playability check (rule, part, bar, beat, staff and message; empty when none). An export's `keyboard` replaces the plan's ([keyboard.md](keyboard.md)). B7 (R-834): a piece request's `accompaniment` takes the id of a K11 accompaniment entry as well as the names, and a game loop section or an overlay of a sized form takes its own `accompaniment` (`{pattern}`) in place of the piece's; it is refused beside `accents`, the piece's `voicing` and a motif, and on a section that returns another ([piece-request.md](piece-request.md)).
 
 ## Unreleased (phase P74)
 
