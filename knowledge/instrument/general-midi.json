@@ -1,0 +1,103 @@
+{
+  "schema": "ursatz-knowledge",
+  "schema_version": 1,
+  "source": "general-midi",
+  "entries": [
+    {
+      "id": "general-midi.instrument.trumpet", "kind": "instrument", "subtype": "instrument", "name": "Trumpet",
+      "content": { "family": "brass", "transposition": -2, "clefs": ["treble"], "general_midi_program": 56 },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "program 57, Trumpet, numbered from 0 here" }],
+      "status": "active",
+      "examples": [{ "midi": 60, "in_range": true }],
+      "version": 1
+    },
+    {
+      "id": "general-midi.instrument.trombone", "kind": "instrument", "subtype": "instrument", "name": "Trombone",
+      "content": { "family": "brass", "transposition": 0, "clefs": ["bass"], "general_midi_program": 57 },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "program 58, Trombone, numbered from 0 here" }],
+      "status": "active",
+      "examples": [{ "midi": 60, "in_range": true }],
+      "version": 1
+    },
+    {
+      "id": "general-midi.instrument.french-horn", "kind": "instrument", "subtype": "instrument", "name": "French horn",
+      "content": { "family": "brass", "transposition": -7, "clefs": ["treble"], "general_midi_program": 60 },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "program 61, French Horn, numbered from 0 here" }],
+      "status": "active",
+      "examples": [{ "midi": 60, "in_range": true }],
+      "version": 1
+    },
+    {
+      "id": "general-midi.instrument.electric-bass", "kind": "instrument", "subtype": "instrument", "name": "Electric bass",
+      "content": { "family": "plucked", "transposition": -12, "clefs": ["bass"], "general_midi_program": 33 },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "program 34, Electric Bass (finger), numbered from 0 here" }],
+      "status": "active",
+      "examples": [{ "midi": 60, "in_range": true }],
+      "version": 1
+    },
+    {
+      "id": "general-midi.instrument.strings", "kind": "instrument", "subtype": "instrument", "name": "Strings",
+      "content": { "family": "strings", "transposition": 0, "clefs": ["treble", "bass"], "general_midi_program": 48 },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "program 49, String Ensemble 1, numbered from 0 here" }],
+      "status": "active",
+      "examples": [{ "midi": 60, "in_range": true }],
+      "version": 1
+    },
+    {
+      "id": "general-midi.instrument.flute", "kind": "instrument", "subtype": "instrument", "name": "Flute",
+      "content": { "family": "woodwinds", "transposition": 0, "clefs": ["treble"], "general_midi_program": 73 },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "program 74, Flute, numbered from 0 here" }],
+      "status": "active",
+      "examples": [{ "midi": 60, "in_range": true }],
+      "version": 1
+    },
+    {
+      "id": "general-midi.instrument.clarinet", "kind": "instrument", "subtype": "instrument", "name": "Clarinet",
+      "content": { "family": "woodwinds", "transposition": -2, "clefs": ["treble"], "general_midi_program": 71 },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "program 72, Clarinet, numbered from 0 here" }],
+      "status": "active",
+      "examples": [{ "midi": 60, "in_range": true }],
+      "version": 1
+    },
+    {
+      "id": "general-midi.instrument.square-lead", "kind": "instrument", "subtype": "instrument", "name": "Square lead",
+      "content": { "family": "keyboard", "transposition": 0, "clefs": ["treble"], "general_midi_program": 80 },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "program 81, Lead 1 (square), numbered from 0 here" }],
+      "status": "active",
+      "examples": [{ "midi": 60, "in_range": true }],
+      "version": 1
+    },
+    {
+      "id": "general-midi.instrument.percussion", "kind": "instrument", "subtype": "instrument", "name": "Drum kit",
+      "content": { "family": "percussion", "transposition": 0, "clefs": ["percussion"], "general_midi_program": 0, "percussion": true },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "channel 10, the percussion key map; program 1, Standard Kit" }],
+      "status": "active",
+      "examples": [{ "midi": 60, "in_range": true }],
+      "version": 1
+    },
+    {
+      "id": "general-midi.instrument.horn-band", "kind": "instrument", "subtype": "ensemble", "name": "Horn band",
+      "content": { "slots": [
+        { "instrument": "general-midi.instrument.trumpet", "name": "Trumpets", "players": 2, "roles": ["melody"] },
+        { "instrument": "general-midi.instrument.french-horn", "name": "Horns", "players": 2, "roles": ["harmony-line", "counter-melody"] },
+        { "instrument": "general-midi.instrument.electric-bass", "name": "Bass", "players": 1, "roles": ["bass"] },
+        { "instrument": "omt.instrument.piano", "name": "Piano", "players": 1, "roles": ["chords", "accompaniment"] },
+        { "instrument": "general-midi.instrument.strings", "name": "Strings", "players": 1, "roles": ["pad"] },
+        { "instrument": "general-midi.instrument.percussion", "name": "Drums", "players": 1, "roles": ["drums"] } ] },
+      "citations": [{ "source": "general-midi", "chapter": "sound set",
+                      "note": "trumpet, French horn, electric bass, piano, string ensemble and the drum kit, each by its program" }],
+      "status": "active",
+      "examples": [{ "performers": ["Trumpets", "Horns", "Bass", "Piano", "Strings", "Drums"] }],
+      "version": 1
+    }
+  ]
+}
