@@ -95,6 +95,8 @@ typedef struct {
     PlanExportOptions export_options;
     PlanScoring scoring; /* the request's "arrangement" (R-819), set on every plan the piece writes */
     bool has_scoring;
+    PlanKeyboard keyboard; /* the request's "keyboard" (R-833), set on every plan the piece writes */
+    bool has_keyboard;
     const UrsatzJob *job;
     const KnowledgeSnapshot *knowledge; /* the call context's; set by api_piece_read_request, must outlive the request */
     const CommonPracticeMaterials *materials; /* its common-practice materials, resolved once for the call; as long-lived */

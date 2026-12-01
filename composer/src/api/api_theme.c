@@ -657,6 +657,8 @@ typedef struct {
     cJSON *transform_echo;    /* the response's "transform" (R-809), NULL for a request without one */
     PlanScoring scoring;      /* the request's "arrangement" (R-819), set on each made theme's plan */
     bool has_scoring;
+    PlanKeyboard keyboard;    /* the request's "keyboard" (R-833), set on each made theme's plan */
+    bool has_keyboard;
     LinesRequest lines;       /* the request's "lines" (R-818), written on each made theme's plan */
     bool has_lines;
 } ThemeState;
@@ -921,6 +923,10 @@ static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOu
     if (status != URSATZ_OK) {
         return status;
     }
+    status = api_read_keyboard(request, &state->keyboard, &state->has_keyboard, error);
+    if (status != URSATZ_OK) {
+        return status;
+    }
     {
         const cJSON *meter_member = cJSON_GetObjectItemCaseSensitive(request, "meter");
         status = api_read_lines(request, setup->knowledge, cJSON_IsString(meter_member) ? meter_member->valuestring : "4/4", &state->lines,
@@ -1094,6 +1100,12 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
             status = api_fail_alloc(&out->error);
         }
     }
+    for (size_t t = 0; status == URSATZ_OK && state.has_keyboard && t < state.run.made; t++) {
+        /* the keyboard choices are part of each plan, so its plan file, MIDI and MusicXML are written as asked (R-832, R-833) */
+        if (plan_set_keyboard(state.run.themes[t].plan, &state.keyboard) != PLAN_OK) {
+            status = api_fail_alloc(&out->error);
+        }
+    }
     if (status == URSATZ_OK) {
         GrowThemeInfo info;
         memset(&info, 0, sizeof(info));
@@ -1121,6 +1133,9 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
             } else {
                 status = api_fail_alloc(&out->error);
             }
+        }
+        if (status == URSATZ_OK && state.has_keyboard) {
+            status = api_add_playability(document, state.run.themes[0].plan, context->knowledge, &out->error);
         }
         if (status == URSATZ_OK) {
             status = render_first(context->knowledge, &state.run.themes[0], &outputs, document, out);

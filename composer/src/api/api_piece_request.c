@@ -603,6 +603,14 @@ static UrsatzStatus read_brief(PieceSpec *request, const cJSON *root, const char
             snprintf(error->path, sizeof error->path, "%s", prefixed);
             return arranged;
         }
+        /* the keyboard choices: how a piano part is written (R-833); its refusals are at "<base>/keyboard/..." */
+        UrsatzStatus keyed = api_read_keyboard(root, &request->keyboard, &request->has_keyboard, error);
+        if (keyed != URSATZ_OK) {
+            char prefixed[sizeof error->path];
+            snprintf(prefixed, sizeof prefixed, "%s%.200s", base, error->path);
+            snprintf(error->path, sizeof error->path, "%s", prefixed);
+            return keyed;
+        }
     }
     if (voicing) {
         snprintf(path, sizeof path, "%s/voicing", base);

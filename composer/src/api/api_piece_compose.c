@@ -197,17 +197,22 @@ PieceResult api_piece_compose_ending(const PieceSpec *request, bool check, unsig
     return result;
 }
 
-/* The arrangement of the request on the plan each version is written out from (R-819): the plan file, the MIDI and the MusicXML. */
-static PieceResult set_scoring(const PieceSpec *request, PieceMade *piece) {
+/* The arrangement (R-819) and the keyboard choices (R-833) of the request on one plan. */
+static bool set_plan_choices(const PieceSpec *request, Plan *plan) {
+    return plan == NULL || ((!request->has_scoring || plan_set_scoring(plan, &request->scoring) == PLAN_OK) &&
+                            (!request->has_keyboard || plan_set_keyboard(plan, &request->keyboard) == PLAN_OK));
+}
+
+/* The arrangement and the keyboard choices of the request on the plan each version is written out from: the plan file, the MIDI and the MusicXML. */
+static PieceResult set_choices(const PieceSpec *request, PieceMade *piece) {
     for (size_t i = 0; i < piece->version_count; i++) {
         PieceVersion *version = &piece->versions[i];
-        Plan *plan = version->performed ? version->performance.plan : version->plan;
-        if (plan != NULL && plan_set_scoring(plan, &request->scoring) != PLAN_OK) {
+        if (!set_plan_choices(request, version->performed ? version->performance.plan : version->plan)) {
             return PIECE_ERR_ALLOC;
         }
     }
     for (size_t i = 0; i < piece->parts.count; i++) {
-        if (piece->parts.plans[i] != NULL && plan_set_scoring(piece->parts.plans[i], &request->scoring) != PLAN_OK) {
+        if (!set_plan_choices(request, piece->parts.plans[i])) {
             return PIECE_ERR_ALLOC;
         }
     }
@@ -256,8 +261,8 @@ PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed
     if (result == PIECE_OK && piece->version_count == 2) {
         result = api_piece_compose_ending(request, check, seed, piece);
     }
-    if (result == PIECE_OK && request->has_scoring) {
-        result = set_scoring(request, piece);
+    if (result == PIECE_OK && (request->has_scoring || request->has_keyboard)) {
+        result = set_choices(request, piece);
     }
     return result;
 }
