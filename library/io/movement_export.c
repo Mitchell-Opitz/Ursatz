@@ -274,6 +274,7 @@ static MovementExportResult build_midi_parts(const Movement *movement, bool name
         MidiRenderPart *out = &build->parts[p];
         out->name = names ? performer_part_name(part) : NULL;
         out->program = performer_part_midi_program(part);
+        out->percussion = performer_part_percussion(part);
         out->voice_ids = &build->voice_ptr[voice_at];
         for (size_t k = 0; k < n; k++) {
             if (k > 0 && voices[k] == voices[k - 1]) {
@@ -352,6 +353,7 @@ MovementExportResult movement_export_midi(const Movement *movement, const Moveme
     render.marker_count = marker_count;
     render.parts = build.parts;
     render.part_count = movement_part_count(movement);
+    render.channel_per_part = movement_part_count(movement) > 1; /* one channel a part, as a score plays (R-816); one part is as ever */
     /* An accented note sounds louder (R-798); with none accented no velocities are passed, so the file is as it always was. */
     unsigned char *velocities = built.any_accent ? malloc(built.count) : NULL;
     if (built.any_accent && velocities == NULL) {

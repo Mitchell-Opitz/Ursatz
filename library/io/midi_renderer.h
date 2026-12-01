@@ -1,6 +1,7 @@
 #ifndef MUSIC_IO_MIDI_RENDERER_H
 #define MUSIC_IO_MIDI_RENDERER_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "model/events/note_event.h"
@@ -88,6 +89,15 @@
  * Refused: a voice listed twice, a note with no voice or whose voice no part lists, a program outside 0 to 127, a pedal
  * whose ticks are not whole (all MIDI_RENDER_ERR_NOT_REPRESENTABLE), more than 15 channels (MIDI_RENDER_ERR_TOO_MANY_VOICES).
  * A same-pitch overlap is refused per channel. A part none of whose voices has a note still gets its (empty) track.
+ *
+ * PERCUSSION AND ONE CHANNEL A PART (R-816): a part with `percussion` set plays on channel 9 (the General MIDI drum channel),
+ * in either mode: its notes' pitches are percussion keys, it has one program change (0xC9, its program) at tick 0 after the track
+ * name, no pedal, and it takes no rank, so it does not count against the 15 channels. The notes of its voices that overlap on one key are
+ * joined into one note from the first onset to the last end. With options->channel_per_part each part that is not
+ * percussion plays on one channel, taken in the order the parts first sound (the rule above, skipping channel 9), and gets one
+ * program change; its voices may be up to MIDI_RENDER_MAX_VOICE_GROUPS in all, more than 15 such parts are
+ * MIDI_RENDER_ERR_TOO_MANY_VOICES, and notes of one channel and one pitch that overlap are joined as above. Without
+ * channel_per_part and with no percussion part every byte is as before.
  */
 
 typedef enum {
@@ -107,6 +117,8 @@ typedef enum {
 /* The note-on velocity of an accented note (R-798), written by movement_export when a note is accented. */
 #define MIDI_RENDER_ACCENT_VELOCITY 100
 #define MIDI_RENDER_MAX_VOICE_TRACKS 15
+/* The most voice groups (distinct voices) the parts form write: a part may hold many voices on one channel (channel_per_part). */
+#define MIDI_RENDER_MAX_VOICE_GROUPS 64
 
 /*
  * The name of the track holding one voice's notes: voice_id is the voice reference's target id value
@@ -142,6 +154,7 @@ typedef struct {
     size_t voice_count;
     const TimeSpan *pedals;
     size_t pedal_count;
+    bool percussion;
 } MidiRenderPart;
 
 /*
@@ -160,6 +173,7 @@ typedef struct {
     const MidiRenderPart *parts;
     size_t part_count;
     const unsigned char *velocities;
+    bool channel_per_part;
 } MidiRenderOptions;
 
 /*
