@@ -57,7 +57,7 @@ static UrsatzStatus check_edited(const cJSON *body, bool theme, UrsatzError *err
     return status;
 }
 
-typedef enum { LINES_SET, LINES_ARRANGE, LINES_ASSIGN } LinesCommand;
+typedef enum { LINES_SET, LINES_ARRANGE, LINES_ASSIGN, LINES_KEYBOARD } LinesCommand;
 
 /* Replaces the member `name` of the request with a copy of `value`, or takes it away for a missing or null value. */
 static bool put_member(cJSON *request, const char *name, const cJSON *value) {
@@ -137,6 +137,10 @@ static UrsatzStatus lines_command(const WorkshopCall *call, WorkshopReply *reply
         } else {
             snprintf(note, sizeof note, "arranged for %d parts", cJSON_IsArray(parts) ? cJSON_GetArraySize(parts) : 0);
         }
+    } else if (which == LINES_KEYBOARD) {
+        const cJSON *keyboard = cJSON_GetObjectItemCaseSensitive(call->params, "keyboard");
+        ok = put_member(edited, "keyboard", keyboard);
+        snprintf(note, sizeof note, "%s", cJSON_IsObject(keyboard) ? "keyboard set" : "keyboard cleared");
     } else {
         const char *line = common_json_string(call->params, "line");
         const char *part = common_json_string(call->params, "part");
@@ -190,4 +194,8 @@ WORKSHOP_HANDLER(workshop_c_lines_arrange) {
 
 WORKSHOP_HANDLER(workshop_c_lines_assign) {
     return lines_command(call, reply, error, LINES_ASSIGN);
+}
+
+WORKSHOP_HANDLER(workshop_c_lines_keyboard) {
+    return lines_command(call, reply, error, LINES_KEYBOARD);
 }
