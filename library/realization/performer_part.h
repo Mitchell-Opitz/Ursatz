@@ -67,6 +67,10 @@ RealizationResult performer_part_add_pedal(PerformerPart *part, const PedalMarki
 /* Takes ownership of `map` and frees the one held before; NULL clears. On ERR_NULL (no part) the caller keeps `map`. */
 RealizationResult performer_part_set_local_meter_map(PerformerPart *part, MeterMap *map);
 
+/* Marks the part as a percussion part (R-816): its notes are General MIDI percussion keys (the note's `midi` is the key), played on
+   channel 10 and written unpitched. A part made by performer_part_create is not. ERR_NULL for no part. */
+RealizationResult performer_part_set_percussion(PerformerPart *part, bool percussion);
+
 const char *performer_part_id(const PerformerPart *part);
 const char *performer_part_instrument(const PerformerPart *part);
 const char *performer_part_name(const PerformerPart *part);
@@ -74,6 +78,7 @@ int performer_part_number(const PerformerPart *part);
 int performer_part_players(const PerformerPart *part);
 int performer_part_staff_count(const PerformerPart *part);
 int performer_part_midi_program(const PerformerPart *part);
+bool performer_part_percussion(const PerformerPart *part);
 size_t performer_part_note_count(const PerformerPart *part);
 const PerformerNote *performer_part_note_at(const PerformerPart *part, size_t index); /* NULL out of range */
 size_t performer_part_pedal_count(const PerformerPart *part);

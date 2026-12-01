@@ -12,6 +12,7 @@ struct PerformerPart {
     int players;
     int staff_count;
     int midi_program;
+    bool percussion;
     PerformerNote *notes;
     size_t note_count;
     size_t note_capacity;

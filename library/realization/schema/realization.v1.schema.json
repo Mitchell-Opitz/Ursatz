@@ -240,6 +240,7 @@
         "players": { "type": "integer", "minimum": 1 },
         "staves": { "type": "integer", "minimum": 1, "maximum": 4 },
         "program": { "type": "integer", "minimum": 0, "maximum": 127 },
+        "percussion": { "type": "boolean" },
         "local_meter": { "$ref": "#/$defs/meter" },
         "pedals": {
           "type": "array",

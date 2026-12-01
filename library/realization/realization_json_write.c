@@ -245,6 +245,9 @@ static cJSON *part_item(Writer *w, const PerformerPart *part) {
     put(w, object, "players", number_item(performer_part_players(part)));
     put(w, object, "staves", number_item(performer_part_staff_count(part)));
     put(w, object, "program", number_item(performer_part_midi_program(part)));
+    if (performer_part_percussion(part)) {
+        put(w, object, "percussion", cJSON_CreateTrue());
+    }
     put(w, object, "local_meter", meter_item(w, performer_part_local_meter_map(part)));
     cJSON *pedals = cJSON_CreateArray();
     for (size_t i = 0; i < performer_part_pedal_count(part); i++) {
