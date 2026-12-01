@@ -33,8 +33,8 @@ imported_score_destroy(&notes);
 | --- | --- |
 | `tempo_source` | `"file"` (the MIDI file's set-tempo events), `"score"` (a MusicXML tempo and metronome marks), `"default"` (none given: 120 from 0). |
 | `tempo` | `AnalyzerTempoRegion` list, in time order, the first at 0. `quarters_per_minute` is rounded to thousandths. |
-| `notes` | One `AnalyzerPlaybackNote` per imported note: `index`, `onset` and `length` in whole notes, `midi` clamped to 0 to 127, `part`, and `velocity` (R-798): the note-on velocity of a MIDI import, written in the JSON only when it is not 64 (a MusicXML import has none and every note is 64). |
-| `end` | The latest onset plus length. |
+| `notes` | One `AnalyzerPlaybackNote` per imported note: `index`, `onset` and `length` in whole notes (a note of a MIDI file held by the sustain pedal, controller 64, has the length of its sound: it lasts until the pedal lifts, R-836), `midi` clamped to 0 to 127, `part`, and `velocity` (R-798): the note-on velocity of a MIDI import, written in the JSON only when it is not 64 (a MusicXML import has none and every note is 64). |
+| `end` | The latest onset plus the written length (the pedal does not move it). |
 
 A MusicXML metronome mark at the position of an earlier region replaces it. When a notation reading with a value scale
 was applied (`imported_reading_apply`), every region's tempo is multiplied by the scale (a scale of 2 doubles it) so the
