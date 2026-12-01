@@ -193,7 +193,8 @@
               "midi": { "$ref": "#/$defs/midi" },
               "spelling": { "$ref": "#/$defs/spelling" },
               "derivation": { "$ref": "#/$defs/derivation" },
-              "accent": { "type": "boolean" }
+              "accent": { "type": "boolean" },
+              "dynamic": { "enum": ["pp", "p", "mp", "mf", "f", "ff"] }
             }
           }
         }
@@ -267,6 +268,7 @@
               "voice": { "type": "integer", "minimum": 1 },
               "derivation": { "$ref": "#/$defs/derivation" },
               "accent": { "type": "boolean" },
+              "dynamic": { "enum": ["pp", "p", "mp", "mf", "f", "ff"] },
               "edited": { "type": "boolean" },
               "detached": { "type": "boolean" },
               "review": { "type": "boolean" }

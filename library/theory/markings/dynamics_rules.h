@@ -43,6 +43,12 @@ typedef enum {
  */
 bool standard_markings_dynamic_rank(const char *marking, int *out_rank);
 
+/* The level of a marked note (R-842): 1 to 6 for exactly pp, p, mp, mf, f, ff; 0 for anything else (NULL included). */
+int standard_markings_dynamic_level(const char *word);
+
+/* The word of a level 1 to 6; NULL for 0 or anything out of range. */
+const char *standard_markings_dynamic_word(int level);
+
 /* LOUDNESS_ORDER: true when both are level markings and `quieter` ranks
    strictly below `louder`. */
 bool standard_markings_dynamic_is_quieter(const char *quieter, const char *louder);

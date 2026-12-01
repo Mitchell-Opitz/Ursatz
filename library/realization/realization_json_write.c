@@ -14,6 +14,7 @@
 #include "model/time/note_value.h"
 #include "model/time/tempo_map.h"
 #include "model/time/time_signature.h"
+#include "theory/markings/dynamics_rules.h"
 
 void realization_json_set_error(RealizationJsonError *error, const char *path, const char *format, ...) {
     if (!error) {
@@ -210,6 +211,9 @@ static cJSON *line_item(Writer *w, const Line *line) {
         if (note->accent) {
             put(w, item, "accent", cJSON_CreateTrue());
         }
+        if (note->dynamic != 0) {
+            put(w, item, "dynamic", cJSON_CreateString(standard_markings_dynamic_word(note->dynamic)));
+        }
         push(w, notes, item);
     }
     put(w, object, "notes", notes);
@@ -273,6 +277,9 @@ static cJSON *part_item(Writer *w, const PerformerPart *part) {
         put(w, item, "derivation", derivation_item(w, &note->derivation));
         if (note->accent) {
             put(w, item, "accent", cJSON_CreateTrue());
+        }
+        if (note->dynamic != 0) {
+            put(w, item, "dynamic", cJSON_CreateString(standard_markings_dynamic_word(note->dynamic)));
         }
         put(w, item, "edited", cJSON_CreateBool(note->edited));
         put(w, item, "detached", cJSON_CreateBool(note->detached));

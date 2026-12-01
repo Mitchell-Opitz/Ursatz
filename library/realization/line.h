@@ -50,6 +50,7 @@ typedef struct {
     int accidental;
     NoteDerivation derivation;
     bool accent; /* the note is accented (R-798): written with a louder MIDI velocity and a MusicXML accent */
+    int dynamic; /* 0 none, 1 pp, 2 p, 3 mp, 4 mf, 5 f, 6 ff (R-842) */
 } LineNote;
 
 typedef enum {
