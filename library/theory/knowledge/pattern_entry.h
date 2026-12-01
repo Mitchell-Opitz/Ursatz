@@ -84,12 +84,42 @@ typedef struct {
     } meters[PATTERN_METER_MAX];
 } PatternAccompaniment;
 
+/* What a K11 entry is: a rhythm cell (the `rhythm` member), an accompaniment (`accompaniment`) or a drum groove (`groove`, R-823). */
+typedef enum { PATTERN_KIND_RHYTHM, PATTERN_KIND_ACCOMPANIMENT, PATTERN_KIND_GROOVE } PatternKind;
+
+#define PATTERN_GROOVE_ROWS_MAX 8
+#define PATTERN_GROOVE_UNITS_MAX 32
+
+/* One drum of a groove: its General MIDI key (from percussion_map_drum) and a text of `x` (a hit) and `.` for each grid unit of one bar. */
+typedef struct {
+    int key;
+    char hits[PATTERN_GROOVE_UNITS_MAX + 1];
+} PatternGrooveRow;
+
+/*
+ * A drum groove (R-823): one bar of rows for a meter on an eighth or sixteenth grid, and optionally the rows of a section's last bar (`fill`). The
+ * rows and the fill's rows are in ascending key order, which is R-823's order of the drums.
+ */
+typedef struct {
+    int beats_per_bar;
+    int beat_unit;
+    bool sixteenth; /* a unit is a sixteenth, else an eighth */
+    size_t units;   /* the grid units of one bar, the length of every row */
+    size_t row_count;
+    PatternGrooveRow rows[PATTERN_GROOVE_ROWS_MAX];
+    size_t fill_count;
+    PatternGrooveRow fill[PATTERN_GROOVE_ROWS_MAX];
+    unsigned character_count;
+    const char *character[PATTERN_CHARACTER_MAX];
+} PatternGroove;
+
 typedef struct {
     const char *id;
     const char *name;
-    bool is_rhythm; /* rhythm cell (the `rhythm` member) or accompaniment (the `accompaniment` member) */
+    PatternKind kind;
     PatternRhythm rhythm;
     PatternAccompaniment accompaniment;
+    PatternGroove groove;
 } PatternEntry;
 
 #endif

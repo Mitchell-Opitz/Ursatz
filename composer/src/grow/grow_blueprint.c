@@ -205,7 +205,7 @@ static UrsatzStatus read_job(const char *text, const KnowledgeSnapshot *knowledg
         }
     }
     const PatternEntry *entry = strchr(text, '.') && knowledge ? knowledge_snapshot_pattern(knowledge, text) : NULL;
-    if (!entry || !entry->is_rhythm) {
+    if (!entry || entry->kind != PATTERN_KIND_RHYTHM) {
         return fail(error, path,
                     "bar %zu: '%s' is not a rhythm job (motif, variant, contrast, running, long, syncopated, liquidation, cadence, fragment) "
                     "or the id of a K11 rhythm",

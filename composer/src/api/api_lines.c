@@ -125,7 +125,7 @@ static bool read_layers(const cJSON *item, const KnowledgeSnapshot *knowledge, L
             return refuse(error, path, "a layer is the id of a K11 accompaniment entry or {\"pattern\", \"layer\"}");
         }
         const PatternEntry *found = knowledge_snapshot_pattern(knowledge, id);
-        if (found == NULL || found->is_rhythm) {
+        if (found == NULL || found->kind != PATTERN_KIND_ACCOMPANIMENT) {
             char message[160];
             snprintf(message, sizeof(message), "'%.80s' is not a K11 accompaniment entry", id);
             return refuse(error, path, message);

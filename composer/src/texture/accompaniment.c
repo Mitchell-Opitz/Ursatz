@@ -239,7 +239,7 @@ bool accomp_read_at(const Plan *plan, LaneSpanId target, int base, const Compose
         out->entry = composer_chords && composer_chords->knowledge
                          ? knowledge_snapshot_pattern(composer_chords->knowledge, constraint.params.accompaniment.pattern_id)
                          : NULL;
-        if (!out->entry || out->entry->is_rhythm) {
+        if (!out->entry || out->entry->kind != PATTERN_KIND_ACCOMPANIMENT) {
             return false;
         }
     }

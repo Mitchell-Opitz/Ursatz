@@ -32,7 +32,7 @@ static void same_steps(const PatternStep *steps, size_t count, const PatternStep
 
 static const PatternAccompaniment *accompaniment(const KnowledgeSnapshot *snapshot, const char *id) {
     const PatternEntry *entry = knowledge_snapshot_pattern(snapshot, id);
-    assert(entry != NULL && !entry->is_rhythm && strcmp(entry->id, id) == 0);
+    assert(entry != NULL && entry->kind == PATTERN_KIND_ACCOMPANIMENT && strcmp(entry->id, id) == 0);
     return &entry->accompaniment;
 }
 
@@ -131,7 +131,10 @@ static void test_rhythm_cells(void) {
     for (size_t i = 0; i < knowledge_snapshot_pattern_count(snapshot); i++) {
         const PatternEntry *entry = knowledge_snapshot_pattern_at(snapshot, i);
         assert(entry != NULL && entry->id != NULL && entry->name != NULL);
-        if (!entry->is_rhythm) {
+        if (entry->kind == PATTERN_KIND_GROOVE) {
+            continue;
+        }
+        if (entry->kind == PATTERN_KIND_ACCOMPANIMENT) {
             accompaniments++;
             continue;
         }
@@ -149,7 +152,7 @@ static void test_rhythm_cells(void) {
     assert(knowledge_snapshot_pattern(snapshot, "omt.chord-type.sus2") == NULL && knowledge_snapshot_pattern(snapshot, "no.pattern.here") == NULL);
 
     const PatternEntry *groups = knowledge_snapshot_pattern(snapshot, "michelle.pattern.run-groups");
-    assert(groups != NULL && groups->is_rhythm && strcmp(groups->rhythm.meter, "4/4") == 0);
+    assert(groups != NULL && groups->kind == PATTERN_KIND_RHYTHM && strcmp(groups->rhythm.meter, "4/4") == 0);
     assert(strcmp(groups->rhythm.rhythm, "x:e x:e x:q x:e x:e x:q") == 0 && groups->rhythm.jobs == PATTERN_JOB_RUNNING);
     const PatternEntry *whole = knowledge_snapshot_pattern(snapshot, "michelle.pattern.end-whole");
     assert(whole != NULL && whole->rhythm.jobs == PATTERN_JOB_CADENCE && strcmp(whole->rhythm.rhythm, "x:w") == 0);
@@ -198,7 +201,7 @@ static void test_user_files(void) {
     char message[256];
     assert(knowledge_snapshot_build(&good, 1, &snapshot, message, sizeof(message)) == KNOWLEDGE_OK);
     const PatternEntry *fine = knowledge_snapshot_pattern(snapshot, "user.pattern.fine");
-    assert(fine != NULL && fine->is_rhythm && fine->rhythm.jobs == (PATTERN_JOB_LONG | PATTERN_JOB_CADENCE));
+    assert(fine != NULL && fine->kind == PATTERN_KIND_RHYTHM && fine->rhythm.jobs == (PATTERN_JOB_LONG | PATTERN_JOB_CADENCE));
     assert(knowledge_snapshot_pattern_count(snapshot) == 34);
     knowledge_snapshot_destroy(snapshot);
 }

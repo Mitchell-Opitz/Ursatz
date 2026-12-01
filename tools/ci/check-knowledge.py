@@ -613,6 +613,24 @@ def check_pattern(path, entry):
             total += length
         if total != PATTERN_METERS[meter]:
             problem(path, entry["id"], "content.rhythm: the durations fill %s of a whole note, not one bar of %s" % (total, meter))
+    elif entry.get("subtype") == "groove":
+        meter, grid = content.get("meter"), content.get("grid")
+        if meter not in PATTERN_METERS or grid not in ("eighth", "sixteenth"):
+            return
+        eighths = {"2/4": 4, "3/4": 6, "4/4": 8, "6/8": 6}[meter]
+        units = eighths * (2 if grid == "sixteenth" else 1)
+        drums = set()
+        for member in ("rows", "fill"):
+            rows = content.get(member)
+            if not isinstance(rows, dict):
+                continue
+            for drum, text in rows.items():
+                drums.add(drum)
+                if not isinstance(text, str) or len(text) != units or set(text) - set("x."):
+                    problem(path, entry["id"], "content.%s.%s: a row is %d characters of x and . (one bar of %s on the %s grid)" % (
+                        member, drum, units, meter, grid))
+        if len(drums) > 8:
+            problem(path, entry["id"], "content: %d distinct drums across the rows and the fill, at most 8" % len(drums))
     elif entry.get("subtype") == "accompaniment":
         lists = [content.get("steps")]
         by_meter = content.get("by_meter")

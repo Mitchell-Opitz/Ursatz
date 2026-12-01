@@ -275,7 +275,7 @@ WORKSHOP_HANDLER(workshop_q_knowledge_patterns) {
     bool ok = snapshot != NULL && list != NULL;
     for (size_t i = 0; ok && i < knowledge_snapshot_pattern_count(snapshot); i++) {
         const PatternEntry *pattern = knowledge_snapshot_pattern_at(snapshot, i);
-        if (pattern->is_rhythm) {
+        if (pattern->kind != PATTERN_KIND_ACCOMPANIMENT) {
             continue;
         }
         cJSON *item = cJSON_CreateObject();

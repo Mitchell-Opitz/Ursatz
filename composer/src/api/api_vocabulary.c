@@ -856,7 +856,7 @@ static bool add_accompaniment_patterns(cJSON *root, const KnowledgeSnapshot *kno
     }
     for (size_t i = 0; list && knowledge && i < knowledge_snapshot_pattern_count(knowledge); i++) {
         const PatternEntry *entry = knowledge_snapshot_pattern_at(knowledge, i);
-        if (entry && !entry->is_rhythm && strncmp(entry->id, "schoenberg.pattern.", 19) != 0 && !add_choice(list, entry->id, entry->name)) {
+        if (entry && entry->kind == PATTERN_KIND_ACCOMPANIMENT && strncmp(entry->id, "schoenberg.pattern.", 19) != 0 && !add_choice(list, entry->id, entry->name)) {
             return false;
         }
     }
