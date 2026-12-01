@@ -156,7 +156,7 @@ check(button("ws-ending").disabled === false && button("ws-ending").textContent 
 button("ws-play").click();
 await new Promise((resolve) => setTimeout(resolve, 20));
 check(button("ws-play").textContent === "Pause", "Play starts the sound and the button says Pause");
-check(statuses.includes("Piano samples could not load; using basic synth"), "samples that cannot load fall back to the basic synth");
+check(statuses.includes("Acoustic grand piano sounds could not load; using basic synth"), "samples that cannot load fall back to the basic synth");
 advance(1.5);
 check(oscillators > 0, "the notes of the first second are started on the audio context");
 check(cursors.some((position) => position !== null && position > 0), "the cursor moves with the music");

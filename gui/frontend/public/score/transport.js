@@ -172,9 +172,13 @@ export function createTransport(host) {
 
   /* The source a part plays: its override or program, and the basic synth
    * when that source could not load. */
-  function sourceForPartIndex(partIndex) {
+  function registrySourceFor(partIndex) {
     const info = partInfo.get(partIndex);
-    const source = registry.sourceForPart(partIndex, info ? info.program : 0);
+    return registry.sourceForPart(partIndex, { program: (info && info.program) || 0, percussion: Boolean(info && info.percussion) });
+  }
+
+  function sourceForPartIndex(partIndex) {
+    const source = registrySourceFor(partIndex);
     if (failedSources.has(source.id)) {
       return registry.sources().find((candidate) => candidate.id === FALLBACK_SOURCE_ID) || source;
     }
@@ -198,7 +202,7 @@ export function createTransport(host) {
       Array.from(wanted.values()).map(({ source, pitches }) =>
         source.load(audio.ctx, { pitches: Array.from(pitches) }).catch(() => {
           failedSources.add(source.id);
-          setStatus("Piano samples could not load; using basic synth", false);
+          setStatus(`${source.label} sounds could not load; using basic synth`, false);
         }),
       ),
     );
@@ -281,7 +285,7 @@ export function createTransport(host) {
   function syncTransport() {
     const current = player ? player.state() : "stopped";
     playButton.disabled = !player || timeline.notes.length === 0 || preparing;
-    playButton.textContent = preparing ? "Loading piano..." : current === "playing" ? "Pause" : "Play";
+    playButton.textContent = preparing ? "Loading sounds..." : current === "playing" ? "Pause" : "Play";
     playButton.setAttribute("aria-pressed", String(current === "playing"));
     stopButton.disabled = !player;
     loopButton.disabled = !player;
@@ -665,7 +669,7 @@ export function createTransport(host) {
         option.value = source.id;
         select.appendChild(option);
       }
-      select.value = registry.sourceForPart(partIndex, info.program).id;
+      select.value = registrySourceFor(partIndex).id;
       select.addEventListener("change", () => {
         registry.setPartSource(partIndex, select.value);
         failedSources.delete(select.value);
@@ -703,7 +707,7 @@ export function createTransport(host) {
     soundMenu.appendChild(reverbRow);
     const credits = new Set();
     for (const partIndex of partInfo.keys()) {
-      const source = registry.sourceForPart(partIndex, (partInfo.get(partIndex) || {}).program || 0);
+      const source = registrySourceFor(partIndex);
       if (source.credit) {
         credits.add(source.credit);
       }

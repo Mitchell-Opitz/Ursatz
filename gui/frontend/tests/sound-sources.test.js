@@ -37,7 +37,7 @@ check(same(SoundSources.pitchPlan(60), { key: "C4", rate: 1 }) && SoundSources.p
 check(SoundSources.pitchPlan(10).key === "A0" && SoundSources.pitchPlan(10).rate < 1, "a pitch below uses the lowest one, shifted down");
 
 const registry = SoundSources.createDefaultRegistry(Instruments);
-check(registry.sources().map((s) => s.id).join() === "gm-piano,basic-synth", "the registry offers the piano and the basic synth");
+check(registry.sources().map((s) => s.id).join() === "gm-piano,gm-trumpet,gm-trombone,gm-french-horn,gm-electric-bass,gm-strings,gm-flute,gm-clarinet,gm-square-lead,gm-percussion,basic-synth", "the registry offers the piano, the General MIDI sounds, the drum kit and the basic synth");
 check(registry.sourceForProgram(40).id === "gm-piano", "a program with no source plays the piano");
 registry.setPartSource(0, "basic-synth");
 check(registry.sourceForPart(0, 0).id === "basic-synth" && registry.sourceForPart(1, 0).id === "gm-piano", "a part can be given the basic synth");
