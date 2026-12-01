@@ -266,7 +266,7 @@ static UrsatzStatus put_structure(cJSON *section, const cJSON *params, UrsatzErr
 }
 
 /* The members of `params` the section.set command writes, in the order it lists them. */
-static const char *const kSetMembers[] = {"role", "letter", "function", "cadence", "pickup", "fill", "region", "harmony", "move", "smoothness", "accents", "blueprint", "motive"};
+static const char *const kSetMembers[] = {"role", "letter", "function", "cadence", "pickup", "fill", "region", "harmony", "accompaniment", "move", "smoothness", "accents", "blueprint", "motive"};
 
 static bool set_members(cJSON *section, const cJSON *params, bool loop, char *list, size_t size) {
     bool ok = true;
@@ -334,7 +334,8 @@ UrsatzStatus workshop_sections_edit(const char *command, const cJSON *request, c
     }
     bool loop = is_loop(request);
     bool is_set = strcmp(command, "section.set") == 0;
-    bool form_member = given(params, "region") || given(params, "harmony") || given(params, "fill") || given(params, "motive");
+    bool form_member = given(params, "region") || given(params, "harmony") || given(params, "accompaniment") || given(params, "fill") ||
+                       given(params, "motive");
     bool other_member = given(params, "role") || given(params, "letter") || given(params, "function") || given(params, "cadence") ||
                         given(params, "pickup") || given(params, "move") || given(params, "smoothness") || given(params, "accents") ||
                         given(params, "blueprint");
