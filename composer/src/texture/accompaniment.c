@@ -537,6 +537,28 @@ static PlanResult voice_payload(const AccompCandidate *candidate, size_t voice, 
     return PLAN_OK;
 }
 
+/* Writes the voices of a candidate: the target takes voice `base`, the other voices their spans over the same time (made, Realized, when none is there). */
+static PlanResult write_voices(Plan *plan, const AccompContext *read, const AccompCandidate *accompaniment, PlanNote *notes, LaneSpanId target) {
+    PlanResult result = PLAN_OK;
+    for (size_t voice = 0; result == PLAN_OK && voice < ACCOMP_VOICES; voice++) {
+        PlanLanePayload payload;
+        LaneSpanId id = voice == 0 ? target : read->voice_span[voice];
+        result = voice_payload(accompaniment, voice, notes, &payload);
+        if (result != PLAN_OK) {
+            break;
+        }
+        if (id != PLAN_LANE_SPAN_NONE) {
+            result = plan_lane_span_write(plan, id, &payload);
+        } else if (accompaniment->note_count[voice] > 0) {
+            result = plan_add_lane_span(plan, read->owner, PLAN_LANE_INNER_VOICE, read->base + (int)voice, read->span, &payload, &id);
+            if (result == PLAN_OK) {
+                result = plan_lane_span_set_state(plan, id, PLAN_STATE_REALIZED);
+            }
+        }
+    }
+    return result;
+}
+
 /* The target keeps its id and takes voice 1; voices 2 and 3 are written in the spans over the same time. */
 static PlanResult operator_apply(Plan *plan, FillTarget target, const FillCandidate *candidate, void *context) {
     const AccompCandidate *accompaniment = candidate ? candidate->payload : NULL;
@@ -557,21 +579,8 @@ static PlanResult operator_apply(Plan *plan, FillTarget target, const FillCandid
     if (!accomp_read(plan, (LaneSpanId)target.id, composer_context_chords(context), read) || !accomp_pattern_allowed(read, accompaniment->pattern)) {
         result = PLAN_ERR_BAD_PAYLOAD;
     }
-    for (size_t voice = 0; result == PLAN_OK && voice < ACCOMP_VOICES; voice++) {
-        PlanLanePayload payload;
-        LaneSpanId id = voice == 0 ? (LaneSpanId)target.id : read->voice_span[voice];
-        result = voice_payload(accompaniment, voice, notes, &payload);
-        if (result != PLAN_OK) {
-            break;
-        }
-        if (id != PLAN_LANE_SPAN_NONE) {
-            result = plan_lane_span_write(plan, id, &payload);
-        } else if (accompaniment->note_count[voice] > 0) {
-            result = plan_add_lane_span(plan, read->owner, PLAN_LANE_INNER_VOICE, read->base + (int)voice, read->span, &payload, &id);
-            if (result == PLAN_OK) {
-                result = plan_lane_span_set_state(plan, id, PLAN_STATE_REALIZED);
-            }
-        }
+    if (result == PLAN_OK) {
+        result = write_voices(plan, read, accompaniment, notes, (LaneSpanId)target.id);
     }
     free(read);
     free(notes);
@@ -626,4 +635,32 @@ FillResult accompaniment_register(FillOperatorRegistry *registry, const Accompan
     operator_.generate = operator_generate;
     operator_.apply = operator_apply;
     return composer_register_operator(registry, &operator_, params, chords);
+}
+
+bool accomp_write_layer(Plan *plan, LaneSpanId target, int base, const ComposerChords *chords, const AccompanimentParams *params, FillRng *rng,
+                        size_t attempts) {
+    AccompContext *read = malloc(sizeof(*read));
+    AccompCandidate *scratch = malloc(sizeof(*scratch));
+    PlanNote *notes = calloc(ACCOMP_MAX_NOTES, sizeof(*notes));
+    bool written = false;
+    if (read && scratch && notes && accomp_read_at(plan, target, base, chords, read)) {
+        if (params != NULL) {
+            accomp_set_voicing(read, params->knowledge, params->voicing);
+        }
+        for (size_t attempt = 0; !written && attempt < attempts; attempt++) {
+            AccompVerdict verdict;
+            if (!accomp_build(read, PLAN_ACCOMPANIMENT_ENTRY, rng, scratch)) {
+                continue;
+            }
+            accomp_judge(read, params ? params->knowledge : NULL, scratch, &verdict);
+            if (!verdict.hard) {
+                written = write_voices(plan, read, scratch, notes, target) == PLAN_OK;
+                break;
+            }
+        }
+    }
+    free(read);
+    free(scratch);
+    free(notes);
+    return written;
 }

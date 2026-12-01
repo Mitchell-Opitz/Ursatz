@@ -69,6 +69,15 @@ bool accompaniment_checker(const Plan *plan, FillTarget target, const FillOperat
 FillResult accompaniment_register(FillOperatorRegistry *registry, const AccompanimentParams *params, const ComposerChords *chords);
 
 /*
+ * Writes one accompaniment layer of the lines pass (R-822): the target, an inner voice `base` span Constrained with an accompaniment constraint of the
+ * pattern ENTRY (pattern_id set), is read at that base voice, and up to `attempts` candidates are built with `rng` and judged as the operator judges
+ * them; the first that no hard rule refuses is written in the voices base to base + 7 (spans over the target's time, Realized). False, nothing written,
+ * when none is, or when the target cannot be read.
+ */
+bool accomp_write_layer(Plan *plan, LaneSpanId target, int base, const ComposerChords *chords, const AccompanimentParams *params, FillRng *rng,
+                        size_t attempts);
+
+/*
  * After the bass is written, an accented section's bass note that sounds across an accent onset is split there into two notes of the same pitch (R-798): the
  * second a new note (id 0 until the plan writes it) made from the first by PLAN_NOTE_FROM_COPY. A Given bass span is left as it is. PLAN_OK, or the plan's error.
  */

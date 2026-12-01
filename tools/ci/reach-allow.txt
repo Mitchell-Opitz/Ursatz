@@ -48,3 +48,4 @@ composer/src/harmony/connect_move.c connect_smoothness_name  # the rows and the 
 composer/src/harmony/connect_move.c connect_smoothness_from_name  # the rows and the section codec name the move and smoothness with the library's section names; the tests of the planner call it
 composer/src/motive/motive_join.c motive_join_result_name  # no app names a join result (the API words each refusal itself, P72 R-808); its tests call it
 library/theory/knowledge/percussion_map.c percussion_map_drum  # no app reads a drum by name until P74 B8 writes grooves; its tests call it
+composer/src/texture/accompaniment.c accomp_write_layer  # no theme writes accompaniment layers until P74 B7 commit 3; its tests call it
