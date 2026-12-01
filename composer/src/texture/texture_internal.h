@@ -32,6 +32,7 @@ typedef struct {
 /* What the operator reads from the plan: the target, the chords, the bass and the melody it is written under. */
 typedef struct {
     LaneSpanId target;
+    int base;          /* the voice of the target: 1 for the accompaniment, 11 or 21 for a layer of the lines pass (R-822); voices base + 1 and base + 2 are read and the candidate's voices are written from base */
     NodeId owner;
     PlanSpan span;
     SpelledKey key;
@@ -108,6 +109,8 @@ typedef struct {
 
 /* Reads a target; false when it is not one the operator applies to. */
 bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *chords, AccompContext *out);
+/* The same read for a target that is voice `base` (accomp_read is base 1). */
+bool accomp_read_at(const Plan *plan, LaneSpanId target, int base, const ComposerChords *chords, AccompContext *out);
 
 /*
  * The figure of an accented section (R-798): `chord` steps on the eighths of the accents (onsets in beats from the barline), `rest` elsewhere, one bar of steps (8 in

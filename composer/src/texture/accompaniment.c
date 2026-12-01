@@ -206,6 +206,10 @@ static Rational liquidation_start(const Plan *plan, const AccompContext *context
 }
 
 bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *composer_chords, AccompContext *out) {
+    return accomp_read_at(plan, target, 1, composer_chords, out);
+}
+
+bool accomp_read_at(const Plan *plan, LaneSpanId target, int base, const ComposerChords *composer_chords, AccompContext *out) {
     PhraseChord chords[HARMONY_MAX_CHORDS];
     PhraseMetre metre;
     LaneSpanId harmony[HARMONY_MAX_CHORDS];
@@ -215,11 +219,12 @@ bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *comp
     Rational origin;
     Rational meter_start;
     if (!plan || !out || !plan_has_lane_span(plan, target) ||
-        plan_lane_span_lane(plan, target) != PLAN_LANE_INNER_VOICE || plan_lane_span_voice(plan, target) != 1 ||
+        plan_lane_span_lane(plan, target) != PLAN_LANE_INNER_VOICE || plan_lane_span_voice(plan, target) != base ||
         plan_lane_span_state(plan, target) != PLAN_STATE_CONSTRAINED) {
         return false;
     }
     accomp_context_zero(out);
+    out->base = base;
     out->composer_chords = composer_chords;
     out->target = target;
     out->owner = plan_lane_span_owner(plan, target);
@@ -337,7 +342,7 @@ bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *comp
         }
         out->liquidate_from = liquidation_start(plan, out, origin);
     }
-    return accomp_read_voice(plan, 2, out->span, &out->voice_span[1]) && accomp_read_voice(plan, 3, out->span, &out->voice_span[2]);
+    return accomp_read_voice(plan, base + 1, out->span, &out->voice_span[1]) && accomp_read_voice(plan, base + 2, out->span, &out->voice_span[2]);
 }
 
 /* ------------------------------------------------------------ judging */
@@ -562,7 +567,7 @@ static PlanResult operator_apply(Plan *plan, FillTarget target, const FillCandid
         if (id != PLAN_LANE_SPAN_NONE) {
             result = plan_lane_span_write(plan, id, &payload);
         } else if (accompaniment->note_count[voice] > 0) {
-            result = plan_add_lane_span(plan, read->owner, PLAN_LANE_INNER_VOICE, (int)voice + 1, read->span, &payload, &id);
+            result = plan_add_lane_span(plan, read->owner, PLAN_LANE_INNER_VOICE, read->base + (int)voice, read->span, &payload, &id);
             if (result == PLAN_OK) {
                 result = plan_lane_span_set_state(plan, id, PLAN_STATE_REALIZED);
             }
