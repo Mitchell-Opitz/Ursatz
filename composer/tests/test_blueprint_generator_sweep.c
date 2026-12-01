@@ -37,7 +37,7 @@
  * (R-784); each note of its MusicXML whose alter differs from the key signature or from an earlier note of its letter and octave on its staff in the measure
  * has an accidental (R-786). Counted over all the cases, and pinned at the measured values (each may only improve): the themes whose melody spans at most 16
  * semitones, or 17 with a single top note (R-775), 80 of 80 (P73: 72 before); the themes with no leap over an octave, 80 (P73: 72 before); the sentences whose bar 5 repeats a
- * pitch, at most 2 of 40 (P73: 9 before); the themes whose melody (onsets and pitches) is not an earlier theme's, 80 of 80, and the themes composed at the seed of their request (`themes[0].seed` equals it), at least 53 of 80 (R-789, measured after P73 B2; 47 before). With `fast`, seed 1 of the u51 and two-bar-3-4 cases (the smoke test);
+ * pitch, at most 2 of 40 (P73: 9 before); the themes whose melody (onsets and pitches) is not an earlier theme's, 80 of 80, and the themes composed at the seed of their request (`themes[0].seed` equals it), at least 53 of 80 (R-789, measured after P73 B2; 47 before). With `fast`, seed 1 of the two-bar-3-4 case (the smoke test: u51 took it over 30 s on the CI runner);
  * with a case's name ("u51:period") that case alone; the environment variable SWEEP_SEED limits a run to one seed.
  */
 
@@ -456,8 +456,8 @@ int main(int argc, char **argv) {
             if (only && strcmp(only, case_name) != 0) {
                 continue;
             }
-            if (fast_run && which != 1 && which != 2) {
-                continue; /* the smoke test: seed 1 of u51 and two-bar-3-4 (a seed that does not compose costs its melody stage: s77 and the arpeggio take half a minute) */
+            if (fast_run && which != 2) {
+                continue; /* the smoke test: seed 1 of two-bar-3-4 (a seed that does not compose costs its melody stage: s77 and the arpeggio take half a minute) */
             }
             unsigned composed = 0;
             for (unsigned seed = first; seed <= last; seed++) {

@@ -690,7 +690,7 @@ ursatz_test(test_blueprint_generate LIBS ursatz_composer_engine composer_test_su
 ursatz_test(test_blueprint_generate_ranking TARGET test_blueprint_generate ARGS ranking)
 
 # Gate 2 of P69c (R-757): the four motif fixtures as sentences and periods, seeds 1 to 10, no development, through composer_api_theme; the composed count is pinned.
-# Slow: see test_blueprint_generator_sweep.c; the smoke test runs seed 1 of every case.
+# Slow: see test_blueprint_generator_sweep.c; the smoke test runs seed 1 of two-bar-3-4.
 ursatz_test_executable(test_blueprint_generator_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 ursatz_test(test_blueprint_generator_sweep TARGET test_blueprint_generator_sweep LABELS slow)
