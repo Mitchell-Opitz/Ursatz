@@ -21,6 +21,7 @@ Every doc of the Ursatz GUI, one line each. Back to the [README](../README.md). 
 - [views/presets.md](views/presets.md): the Presets page: her transformation presets listed, made, tuned, kept, deleted and applied to a motif or a theme.
 - [views/harmony-lab.md](views/harmony-lab.md): the Harmony Lab: the palette, the bars, spans and shapes, Hear, keep as my schema, apply to a theme or a section; the theme editor's chord hint.
 - [views/playback.md](views/playback.md): playback of pieces and motifs.
+- [views/lines.md](views/lines.md): the Lines and instruments panel of the theme page: the harmony line, counter-melody, drums, layers and the arrangement, Apply, the parts table.
 
 ## API reference
 
