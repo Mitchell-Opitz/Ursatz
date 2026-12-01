@@ -11,6 +11,7 @@ add_library(ursatz_realization
     work.c
     piano_reduction.c
     arrangement.c
+    playability.c
     realization_json_read.c
     realization_json_write.c
 )
