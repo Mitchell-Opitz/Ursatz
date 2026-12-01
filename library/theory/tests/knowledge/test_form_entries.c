@@ -151,6 +151,36 @@ static void test_expectations(void) {
     knowledge_snapshot_destroy(snapshot);
 }
 
+static void test_arrangement_roles(void) {
+    KnowledgeSnapshot *snapshot = build();
+    assert(knowledge_snapshot_arrangement_role_count(snapshot) == 4);
+    const ArrangementRole *intro = knowledge_snapshot_arrangement_role(snapshot, "intro");
+    assert(intro != NULL && strcmp(intro->id, "ursatz.function.intro") == 0 && !intro->core && intro->enter_count == 0);
+    assert(intro->rest_count == 3 && strcmp(intro->rests[0], "harmony-line") == 0 && strcmp(intro->rests[1], "counter-melody") == 0 &&
+           strcmp(intro->rests[2], "drums") == 0);
+    const ArrangementRole *body = knowledge_snapshot_arrangement_role(snapshot, "body");
+    assert(body != NULL && strcmp(body->id, "ursatz.function.loop-body") == 0 && strcmp(body->name, "loop body") == 0 && body->core);
+    assert(body->rest_count == 0 && body->enter_count == 8);
+    static const char *const ROLES[8] = {"melody", "bass", "chords", "accompaniment", "pad", "drums", "harmony-line", "counter-melody"};
+    static const int PASSES[8] = {1, 1, 1, 1, 2, 2, 2, 3};
+    for (size_t i = 0; i < 8; i++) {
+        assert(strcmp(body->enter[i].role, ROLES[i]) == 0 && body->enter[i].pass == PASSES[i]);
+    }
+    const ArrangementRole *turnaround = knowledge_snapshot_arrangement_role(snapshot, "turnaround");
+    assert(turnaround != NULL && !turnaround->core && turnaround->rest_count == 0 && turnaround->enter_count == 0);
+    const ArrangementRole *ending = knowledge_snapshot_arrangement_role(snapshot, "ending");
+    assert(ending != NULL && !ending->core && ending->rest_count == 0);
+    assert(knowledge_snapshot_arrangement_role(snapshot, "verse") == NULL);
+    assert(knowledge_snapshot_arrangement_role(NULL, "body") == NULL);
+    for (size_t i = 0; i < 4; i++) {
+        assert(knowledge_snapshot_arrangement_role_at(snapshot, i) != NULL);
+    }
+    assert(knowledge_snapshot_arrangement_role_at(snapshot, 4) == NULL);
+    /* an arrangement role is not a formal function: the nine theme types still find theirs */
+    assert(knowledge_snapshot_theme_type_of(snapshot, "presentation", "continuation") != NULL);
+    knowledge_snapshot_destroy(snapshot);
+}
+
 static void refused(const char *entries, const char *path, const char *id, const char *field) {
     char text[2048];
     snprintf(text, sizeof(text), "{\"schema\":\"ursatz-knowledge\",\"schema_version\":1,\"source\":\"user\",\"entries\":[%s]}", entries);
@@ -167,6 +197,11 @@ static void refused(const char *entries, const char *path, const char *id, const
     "\"content\":{\"code\":\"odd\",\"core\":\"medial\",\"level\":\"idea\",\"harmonic_rhythm\":\"any\","               \
     "\"rhythmic_activity\":\"any\",\"motive_harmony\":\"keep\","
 #define FUNCTION_TAIL "},\"citations\":[],\"status\":\"reference\",\"version\":1}"
+
+#define ARRANGEMENT_HEAD                                                                                                 \
+    "{\"id\":\"user.function.odd\",\"kind\":\"function\",\"subtype\":\"arrangement-role\",\"name\":\"odd\","         \
+    "\"content\":{\"code\":\"body\",\"section\":\"core\","
+#define ARRANGEMENT_TAIL "},\"citations\":[],\"status\":\"reference\",\"version\":1}"
 
 #define THEME_HEAD                                                                                                       \
     "{\"id\":\"user.theme-type.odd\",\"kind\":\"theme-type\",\"name\":\"odd\",\"content\":{\"code\":\"odd\","                    \
@@ -185,6 +220,12 @@ static void test_refusals(void) {
     refused(FUNCTION_HEAD "\"harmony\":[\"omt.vocabulary.cadential\"],\"contrast\":{\"against\":\"omt.function.basic-idea\","
                           "\"aspects\":[{\"aspect\":\"loudness\",\"amount\":\"1/2\"}]}" FUNCTION_TAIL,
             "mine.json", "user.function.odd", "content.contrast.aspects");
+    refused(ARRANGEMENT_HEAD "\"rests\":[\"bassline\"]" ARRANGEMENT_TAIL, "mine.json", "user.function.odd", "content.rests");
+    refused(ARRANGEMENT_HEAD "\"rests\":[\"bass\",\"bass\"]" ARRANGEMENT_TAIL, "mine.json", "user.function.odd", "content.rests");
+    refused(ARRANGEMENT_HEAD "\"rests\":[],\"enter\":[{\"role\":\"bass\",\"pass\":5}]" ARRANGEMENT_TAIL, "mine.json", "user.function.odd",
+            "content.enter.pass");
+    refused(ARRANGEMENT_HEAD "\"rests\":[],\"enter\":[{\"role\":\"bass\",\"pass\":1},{\"role\":\"bass\",\"pass\":2}]" ARRANGEMENT_TAIL,
+            "mine.json", "user.function.odd", "content.enter.role");
     refused("{\"id\":\"user.function.odd\",\"kind\":\"function\",\"subtype\":\"mood\",\"name\":\"odd\",\"content\":{},"
             "\"citations\":[],\"status\":\"reference\",\"version\":1}",
             "mine.json", "user.function.odd", "subtype");
@@ -218,6 +259,7 @@ int main(void) {
     test_theme_types();
     test_fragment();
     test_contrast();
+    test_arrangement_roles();
     test_expectations();
     test_refusals();
     return 0;
