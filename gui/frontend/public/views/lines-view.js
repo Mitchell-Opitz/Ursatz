@@ -103,8 +103,9 @@ export function mountLinesPanel(host, ctx) {
   const partsHost = element("div", "lines-parts-host");
   const applyButton = element("button", "", "Apply");
   applyButton.type = "button";
-  section.append(controls, element("div", "upload-controls"), status, partsHost);
-  section.children[1].appendChild(applyButton);
+  const actions = element("div", "upload-controls");
+  actions.appendChild(applyButton);
+  section.append(controls, actions, status, partsHost);
 
   function say(text, isError) {
     status.textContent = text || "";
