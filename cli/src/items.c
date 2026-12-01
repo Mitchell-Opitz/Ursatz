@@ -443,7 +443,7 @@ int run_render_item(const CliArgs *args) {
     if (status == 0) {
         char name[300];
         snprintf(name, sizeof name, "item:%s@v%ld", address.id, version);
-        status = cli_render_plan(plan, name, midi_absolute, musicxml_absolute, cli_value(args, "--tempo"), cli_switch(args, "--plain-midi"));
+        status = cli_render_plan(plan, name, midi_absolute, musicxml_absolute, cli_value(args, "--tempo"), cli_switch(args, "--plain-midi"), cli_switch(args, "--parts"));
     }
     free(midi_absolute);
     free(musicxml_absolute);

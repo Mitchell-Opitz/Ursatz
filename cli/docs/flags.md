@@ -101,7 +101,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--palette <file>` | progression: a JSON file holding the palette object (chords drawn from one or two modes, R-766) | `progression` |
 | `--params <file>` | a JSON file with the params object, or - for standard input | `query` |
 | `--part <n>` | extract: the stream of the file to read, from 0 (a MIDI track, a MusicXML part) | `extract` |
-| `--parts` | render: also write each part of an arranged plan to files of its own, <name>.<part id>.mid and .musicxml |  |
+| `--parts` | render: also write each part of an arranged plan to files of its own, <name>.<part id>.mid and .musicxml | `render` |
 | `--pickup <beats>` | the beats before the first barline, as 1 or 1/2 | `motive`, `variants`, `recognize`, `analyze` |
 | `--plain-midi` | MIDI: no track names and no section markers | `progression`, `develop`, `counterpoint`, `grow`, `theme`, `piece`, `fill`, `regenerate`, `variations`, `harmonize`, `render` |
 | `--plans` | listen: put each theme's plan in its JSON, for critique | `listen` |
