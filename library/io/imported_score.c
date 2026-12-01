@@ -42,6 +42,7 @@ void imported_score_destroy(ImportedScore *score) {
     free(score->pitch_values);
     free(score->streams);
     free(score->velocities);
+    free(score->sounding);
     tempo_map_destroy(score->tempo_map);
     score->tempo_map = NULL;
     if (score->meter_map_borrowed) {
@@ -74,6 +75,7 @@ void imported_score_destroy(ImportedScore *score) {
     score->pitch_values = NULL;
     score->streams = NULL;
     score->velocities = NULL;
+    score->sounding = NULL;
     score->count = 0;
     score->ticks_per_quarter = 0;
     score->events_borrowed = false;
@@ -509,6 +511,7 @@ static ImportedScoreResult import_midi(const unsigned char *bytes, size_t size, 
     out->count = import.count;
     out->streams = streams;
     out->velocities = import.note_velocities;
+    out->sounding = import.note_sounding;
     out->key_signature = first_key_signature(&import.key_signatures);
     out->key_signature_events = import.key_signatures;
     out->ticks_per_quarter = import.division;
@@ -521,6 +524,7 @@ static ImportedScoreResult import_midi(const unsigned char *bytes, size_t size, 
     import.events = NULL;
     import.pitch_values = NULL;
     import.note_velocities = NULL;
+    import.note_sounding = NULL;
     import.count = 0;
     import.meter = (MidiMeterImport){NULL, {{0, 1}}, NULL, 0};
     import.key_signatures = (MidiKeySignatureEvents){NULL, 0};
