@@ -30,3 +30,6 @@ if(URSATZ_JSONSCHEMA_PYTHON)
         LABELS schema
         PROPERTIES FIXTURES_REQUIRED plan_section_files RESOURCE_LOCK plan_section_files)
 endif()
+
+# The lines and the scoring of a plan (R-818, R-819): set, checks, plan files, clone.
+ursatz_test(plan_lines SOURCES test_plan_lines.c LIBS ursatz_plan VALGRIND)

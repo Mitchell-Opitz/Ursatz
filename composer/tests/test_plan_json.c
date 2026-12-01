@@ -1713,6 +1713,48 @@ static void test_format_five_reads(void) {
     free(five);
 }
 
+/* A plan with the lines and the scoring members (R-818, R-819): written and read back equal, and kept as plan_written_lines.json
+   so test_plan_schema validates it against plan.v6.schema.json. */
+static void test_lines_and_scoring(void) {
+    PlanJsonError error;
+    Plan *plan = build_sentence_plan();
+    PlanLines lines;
+    memset(&lines, 0, sizeof(lines));
+    lines.count = 2;
+    lines.lines[0] = (PlanLine){31, "harmony-line", "harmony line"};
+    lines.lines[1] = (PlanLine){32, "counter-melody", "counter-melody"};
+    PlanScoring scoring;
+    memset(&scoring, 0, sizeof(scoring));
+    scoring.part_count = 2;
+    snprintf(scoring.parts[0].id, sizeof(scoring.parts[0].id), "%s", "trumpets");
+    snprintf(scoring.parts[0].instrument, sizeof(scoring.parts[0].instrument), "%s", "general-midi.instrument.trumpet");
+    snprintf(scoring.parts[0].name, sizeof(scoring.parts[0].name), "%s", "Trumpets");
+    scoring.parts[0].line_count = 2;
+    snprintf(scoring.parts[0].lines[0], sizeof(scoring.parts[0].lines[0]), "%s", "melody");
+    snprintf(scoring.parts[0].lines[1], sizeof(scoring.parts[0].lines[1]), "%s", "harmony-line");
+    snprintf(scoring.parts[1].id, sizeof(scoring.parts[1].id), "%s", "piano");
+    snprintf(scoring.parts[1].instrument, sizeof(scoring.parts[1].instrument), "%s", "omt.instrument.piano");
+    scoring.parts[1].line_count = 1;
+    snprintf(scoring.parts[1].lines[0], sizeof(scoring.parts[1].lines[0]), "%s", "accompaniment");
+    scoring.assign_count = 1;
+    snprintf(scoring.assign[0].line, sizeof(scoring.assign[0].line), "%s", "counter-melody");
+    snprintf(scoring.assign[0].part, sizeof(scoring.assign[0].part), "%s", "trumpets");
+    assert(plan_set_lines(plan, &lines) == PLAN_OK && plan_set_scoring(plan, &scoring) == PLAN_OK);
+    char *text = plan_to_json(plan, test_plan_producer(), &error);
+    assert(text != NULL && strstr(text, "\"lines\": [") != NULL && strstr(text, "\"scoring\": {") != NULL);
+    Plan *parsed = NULL;
+    expect_ok(plan_from_json(test_knowledge(), text, composer_plan_read_hooks(), &parsed, &error), &error);
+    assert(plans_equal(plan, parsed));
+    assert(plan_lines(parsed) != NULL && plan_lines(parsed)->count == 2 && plan_scoring(parsed) != NULL && plan_scoring(parsed)->part_count == 2);
+    char *again = plan_to_json(parsed, test_plan_producer(), &error);
+    assert(again != NULL && strcmp(text, again) == 0);
+    test_write_text("plan_written_lines.json", text);
+    free(again);
+    plan_destroy(parsed);
+    plan_destroy(plan);
+    free(text);
+}
+
 int main(void) {
     test_round_trip();
     test_pattern_id();
@@ -1734,5 +1776,6 @@ int main(void) {
     test_section_description_stored();
     test_section_cadence_read();
     test_format_five_reads();
+    test_lines_and_scoring();
     return 0;
 }
