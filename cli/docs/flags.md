@@ -11,6 +11,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--accompaniment-pickup <beats>` | the pickup of the accompaniment motive, as 1 or 1/2 | `grow` |
 | `--actor <name>` | global: who a command is journaled as (default claude); stands before the subcommand | every command (stands before it) |
 | `--amount <n>` | interval: change the interval by n semitones, negative to narrow it | `develop` |
+| `--arrangement <file>` | arrange: a JSON file holding the arrangement (an ensemble or parts, and assign) the lines are given to parts by |  |
 | `--at <L>[:<bar>]` | where the --given-* before it goes: a section letter and the bar of it the material starts in | `plan` |
 | `--axis <pitch>` | invert: the pitch to mirror around, D4 or a MIDI number | `develop` |
 | `--backup <dir>` | migrate: where the copy of the whole folder goes before the migration (default: beside it, named <folder>-backup-<time>) | `migrate` |
@@ -47,6 +48,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--ending-midi <file>` | write the ending version as a MIDI file | `piece` |
 | `--ending-musicxml <file>` | write the ending version as MusicXML | `piece` |
 | `--ending-out <file>` | write the ending version's plan as JSON | `piece` |
+| `--ensemble <id>` | arrange: a K12 ensemble id whose slots are the parts, such as general-midi.instrument.horn-band |  |
 | `--explain <file>` | write why each candidate was chosen or rejected | `grow`, `theme`, `piece`, `fill` |
 | `--feature <l:a-b>` | a labelled run of notes by 0-based index, as a:0-2; repeatable | `motive`, `variants`, `recognize`, `grow` |
 | `--first-cadence <type>` | the weaker cadence an antecedent ends in: HC or IAC | `grow` |
@@ -99,6 +101,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--palette <file>` | progression: a JSON file holding the palette object (chords drawn from one or two modes, R-766) | `progression` |
 | `--params <file>` | a JSON file with the params object, or - for standard input | `query` |
 | `--part <n>` | extract: the stream of the file to read, from 0 (a MIDI track, a MusicXML part) | `extract` |
+| `--parts` | render: also write each part of an arranged plan to files of its own, <name>.<part id>.mid and .musicxml |  |
 | `--pickup <beats>` | the beats before the first barline, as 1 or 1/2 | `motive`, `variants`, `recognize`, `analyze` |
 | `--plain-midi` | MIDI: no track names and no section markers | `progression`, `develop`, `counterpoint`, `grow`, `theme`, `piece`, `fill`, `regenerate`, `variations`, `harmonize`, `render` |
 | `--plans` | listen: put each theme's plan in its JSON, for critique | `listen` |
