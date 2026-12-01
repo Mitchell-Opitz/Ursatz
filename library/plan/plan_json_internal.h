@@ -55,6 +55,7 @@ bool json_read_span(JsonReader *reader, const cJSON *object, const char *path, P
 /* The `lines` and `scoring` members (plan_json_lines.c): written after `texture` when the plan has them, read after the lane spans. */
 cJSON *plan_json_lines_json(const PlanLines *lines);
 cJSON *plan_json_scoring_json(const PlanScoring *scoring);
+cJSON *plan_json_keyboard_json(const PlanKeyboard *keyboard);
 bool plan_json_read_lines_and_scoring(JsonReader *reader, const cJSON *document, Plan *plan);
 
 #define JSON_ACCOMPANIMENT_COUNT 8

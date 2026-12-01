@@ -7,7 +7,7 @@
 #include "plan/plan_json_internal.h"
 #include "plan/plan_lines.h"
 
-/* The `lines` and `scoring` members of a plan file (R-818, R-819), written after `texture` and only when the plan has them. */
+/* The `lines`, `scoring` and `keyboard` members of a plan file (R-818, R-819, R-832), written after `texture` and only when the plan has them. */
 
 cJSON *plan_json_lines_json(const PlanLines *lines) {
     cJSON *array = cJSON_CreateArray();
@@ -235,9 +235,60 @@ static bool read_scoring(JsonReader *reader, const cJSON *document, Plan *plan) 
     return plan_set_scoring(plan, &scoring) == PLAN_OK || json_bad_format(reader, "scoring", "could not be set");
 }
 
+static const char *const KEYBOARD_HANDS[] = {"lines", "fit"};
+static const char *const KEYBOARD_PEDALS[] = {"none", "chords", "pattern"};
+
+cJSON *plan_json_keyboard_json(const PlanKeyboard *keyboard) {
+    cJSON *object = cJSON_CreateObject();
+    if (!object || !(plan_json_add(object, "hands", cJSON_CreateString(KEYBOARD_HANDS[keyboard->hands])) &&
+                     plan_json_add(object, "pedal", cJSON_CreateString(KEYBOARD_PEDALS[keyboard->pedal])))) {
+        cJSON_Delete(object);
+        return NULL;
+    }
+    return object;
+}
+
+/* The word of a member of the keyboard object: its index in `words`, or false after reporting the member missing or not one of them. */
+static bool read_keyboard_word(JsonReader *reader, const cJSON *object, const char *key, const char *const *words, size_t count, int *out) {
+    const cJSON *item = plan_json_member(reader, object, "keyboard", key, true);
+    if (!item) {
+        return false;
+    }
+    char at[PLAN_JSON_PATH_MAX];
+    json_child_path(at, "keyboard", key);
+    if (!cJSON_IsString(item)) {
+        return json_bad_format(reader, at, "expected a string");
+    }
+    for (size_t i = 0; i < count; i++) {
+        if (strcmp(item->valuestring, words[i]) == 0) {
+            *out = (int)i;
+            return true;
+        }
+    }
+    return json_bad_format(reader, at, "not a known word");
+}
+
+static bool read_keyboard(JsonReader *reader, const cJSON *document, Plan *plan) {
+    const cJSON *object = cJSON_GetObjectItemCaseSensitive(document, "keyboard");
+    if (!object) {
+        return true;
+    }
+    if (!cJSON_IsObject(object)) {
+        return json_bad_format(reader, "keyboard", "expected an object");
+    }
+    int hands = 0;
+    int pedal = 0;
+    if (!read_keyboard_word(reader, object, "hands", KEYBOARD_HANDS, 2, &hands) ||
+        !read_keyboard_word(reader, object, "pedal", KEYBOARD_PEDALS, 3, &pedal)) {
+        return false;
+    }
+    PlanKeyboard keyboard = {(PlanKeyboardHands)hands, (PlanKeyboardPedal)pedal};
+    return plan_set_keyboard(plan, &keyboard) == PLAN_OK || json_bad_format(reader, "keyboard", "could not be set");
+}
+
 bool plan_json_read_lines_and_scoring(JsonReader *reader, const cJSON *document, Plan *plan) {
     if (reader->version < 6) {
         return true;
     }
-    return read_lines(reader, document, plan) && read_scoring(reader, document, plan);
+    return read_lines(reader, document, plan) && read_scoring(reader, document, plan) && read_keyboard(reader, document, plan);
 }

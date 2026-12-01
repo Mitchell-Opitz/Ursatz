@@ -77,4 +77,3 @@ library/realization/keyboard_fit.c roles_of  # helper of keyboard_fit, which no 
 library/realization/keyboard_fit.c takes  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
 library/realization/keyboard_fit.c takes_after_cut  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
 library/realization/keyboard_fit.c write_back  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/plan/plan_lines.c plan_keyboard  # no application reads the plan's keyboard choices until the plan file writes them (P75 B4 commit 2); the line goes then
