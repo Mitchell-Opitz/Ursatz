@@ -31,6 +31,10 @@
  *     and the note of it on the first beat of a bar is that bar's bass note without `lines`;
  *   - the band: band.json composes at every seed; its MIDI file has 6 tracks (the conductor, Trumpets, Horns, Bass, Piano, Drums), the program changes 56, 60, 33 and 0 on
  *     four channels and 0 on channel 10, every drum note on channel 10 and nothing else there; its MusicXML 5 score parts, the Drums part unpitched.
+ * Measured (seeds 1 to 10, the least and the mean): harmony below knight 0.68 (0.82), hornet 0.75 (0.88), waltz 0.67 (0.76), compound 0.57 (0.80); above 0.98 (0.99), 0.89 (0.94),
+ * 0.96 (0.98), 0.67 (0.84); the counter-melody's rest share below 0.15 (0.23), 0.07 (0.20), 0.30 (0.32), 0.03 (0.08) and above 0.00 (0.01), 0.00 (0.05), 0.00 (0.02), 0.00 (0.01);
+ * the drums 91, 91, 64 and 64 notes; the chords layer sounds in as many bars as the theme's own accompaniment in every theme. Wall time, five tests at once on 4 cores: knight
+ * 47 s, hornet 1,099 s, waltz 163 s, compound 123 s, band 13 s, smoke 7 s.
  * Run with `smoke` for the knight at seed 1 (and the band at seed 1), with a case name (`knight`, `hornet`, `waltz`, `compound`) or `band` for that part alone, and with
  * `measure` for every part, printing the measures and counting the failed checks instead of stopping at the first. Measured on 4 cores (see the table at the end of the file).
  */
