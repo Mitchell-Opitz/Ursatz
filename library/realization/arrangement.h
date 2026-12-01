@@ -36,7 +36,7 @@ typedef struct {
  * else the first that lists its role name (`line_role_name`), else the first that lists `accompaniment`; a line with none is BAD_VALUE
  * with the message "line <id> (<role>) has no part", and an assign that names no part is UNKNOWN_REFERENCE. Only the parts a line goes
  * to are made, in the order given. With `only_part` (not NULL) only that part is made, with the lines bound to it; the lines bound to
- * other parts get no assignment (an `only_part` that names no part given is UNKNOWN_REFERENCE).
+ * other parts get no assignment (an `only_part` that names no part given, or a part no line goes to, is UNKNOWN_REFERENCE "no part '<id>'").
  *
  * A part is made as `performer_part_create(id, instrument id, name or the instrument's, 1, players, the instrument's staves, its
  * General MIDI program)`, marked percussion when the instrument is. Each line gets one whole-line assignment `a-<line id>`: its voice

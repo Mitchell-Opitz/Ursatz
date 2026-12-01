@@ -145,6 +145,10 @@ RealizationResult movement_arrange(Movement *movement, const ArrangementPart *pa
             used[target[i]] = true;
         }
     }
+    if (result == REALIZATION_OK && only != part_count && !used[only]) {
+        say(message, message_size, "no part '%s'", only_part); /* a part no line goes to is not made */
+        result = REALIZATION_ERR_UNKNOWN_REFERENCE;
+    }
     /* The parts a line goes to, in the order given. */
     for (size_t p = 0; p < part_count && result == REALIZATION_OK; p++) {
         if (!used[p]) {
