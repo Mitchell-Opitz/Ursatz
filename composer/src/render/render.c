@@ -978,6 +978,16 @@ static PlanRenderResult render_checked(const Plan *plan, const PlanSpan *range, 
     if (result == PLAN_RENDER_OK) {
         result = render_sections(plan, range, out);
     }
+    if (result == PLAN_RENDER_OK) {
+        /* the lines table and the scoring ride along: an export arranges by them (movement_build.c) */
+        if (plan_lines(plan) != NULL) {
+            out->lines = *plan_lines(plan);
+        }
+        if (plan_scoring(plan) != NULL) {
+            out->has_scoring = true;
+            out->scoring = *plan_scoring(plan);
+        }
+    }
     if (result != PLAN_RENDER_OK) {
         rendered_plan_destroy(out);
     }

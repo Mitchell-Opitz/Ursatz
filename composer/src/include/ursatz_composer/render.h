@@ -9,6 +9,7 @@
 #include <model/time/musical_time.h>
 
 #include <plan/plan_lanes.h>
+#include <plan/plan_lines.h>
 #include <plan/plan.h>
 
 /*
@@ -109,6 +110,9 @@ typedef struct {
     RenderedSection *sections;        /* owned; the sections that are not material, in time order */
     size_t section_count;
     char *form_name;                  /* owned; the form node's name, NULL when the plan has no form or it has no name */
+    PlanLines lines;                  /* the plan's lines table (R-818): count 0 when the plan has none */
+    bool has_scoring;                 /* the plan has a scoring (R-819) */
+    PlanScoring scoring;              /* the plan's scoring, when has_scoring */
 } RenderedPlan;
 
 /* Renders plan into *out, which the caller destroys. On failure *out is empty and safe to destroy. */
