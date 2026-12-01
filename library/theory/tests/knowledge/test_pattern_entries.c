@@ -127,11 +127,12 @@ static void test_reference_patterns(void) {
 
 static void test_rhythm_cells(void) {
     KnowledgeSnapshot *snapshot = build();
-    size_t rhythms = 0, accompaniments = 0, by_meter[3] = {0, 0, 0};
+    size_t rhythms = 0, accompaniments = 0, grooves = 0, by_meter[3] = {0, 0, 0};
     for (size_t i = 0; i < knowledge_snapshot_pattern_count(snapshot); i++) {
         const PatternEntry *entry = knowledge_snapshot_pattern_at(snapshot, i);
         assert(entry != NULL && entry->id != NULL && entry->name != NULL);
         if (entry->kind == PATTERN_KIND_GROOVE) {
+            grooves++;
             continue;
         }
         if (entry->kind == PATTERN_KIND_ACCOMPANIMENT) {
@@ -143,12 +144,12 @@ static void test_rhythm_cells(void) {
         by_meter[strcmp(entry->rhythm.meter, "4/4") == 0 ? 0 : strcmp(entry->rhythm.meter, "3/4") == 0 ? 1 : 2]++;
         assert(strcmp(entry->rhythm.meter, "4/4") == 0 || strcmp(entry->rhythm.meter, "3/4") == 0 || strcmp(entry->rhythm.meter, "6/8") == 0);
     }
-    assert(knowledge_snapshot_pattern_count(snapshot) == 33 && accompaniments == 10 && rhythms == 23);
+    assert(knowledge_snapshot_pattern_count(snapshot) == 40 && accompaniments == 10 && rhythms == 23 && grooves == 7);
     assert(by_meter[0] == 12 && by_meter[1] == 6 && by_meter[2] == 5);
     /* in id order, the accessors list every one of them */
     assert(strcmp(knowledge_snapshot_pattern_at(snapshot, 0)->id, "michelle.pattern.arpeggio-eight") == 0);
-    assert(strcmp(knowledge_snapshot_pattern_at(snapshot, 32)->id, "schoenberg.pattern.oom-pah") == 0);
-    assert(knowledge_snapshot_pattern_at(snapshot, 33) == NULL);
+    assert(strcmp(knowledge_snapshot_pattern_at(snapshot, 39)->id, "schoenberg.pattern.oom-pah") == 0);
+    assert(knowledge_snapshot_pattern_at(snapshot, 40) == NULL);
     assert(knowledge_snapshot_pattern(snapshot, "omt.chord-type.sus2") == NULL && knowledge_snapshot_pattern(snapshot, "no.pattern.here") == NULL);
 
     const PatternEntry *groups = knowledge_snapshot_pattern(snapshot, "michelle.pattern.run-groups");
@@ -202,7 +203,7 @@ static void test_user_files(void) {
     assert(knowledge_snapshot_build(&good, 1, &snapshot, message, sizeof(message)) == KNOWLEDGE_OK);
     const PatternEntry *fine = knowledge_snapshot_pattern(snapshot, "user.pattern.fine");
     assert(fine != NULL && fine->kind == PATTERN_KIND_RHYTHM && fine->rhythm.jobs == (PATTERN_JOB_LONG | PATTERN_JOB_CADENCE));
-    assert(knowledge_snapshot_pattern_count(snapshot) == 34);
+    assert(knowledge_snapshot_pattern_count(snapshot) == 41);
     knowledge_snapshot_destroy(snapshot);
 }
 
@@ -248,7 +249,46 @@ static void test_roles_and_layers(void) {
             "user.pattern.bad-layer", "content.layer");
 }
 
+/* The seven grooves of Open Music Theory (R-823): meters, grids, rows in key order, the fills; one with a row of the wrong length is refused. */
+static void test_grooves(void) {
+    KnowledgeSnapshot *snapshot = build();
+    const PatternEntry *rock = knowledge_snapshot_groove(snapshot, "omt.pattern.rock-beat");
+    assert(rock != NULL && rock->kind == PATTERN_KIND_GROOVE && strcmp(rock->name, "rock beat") == 0);
+    assert(rock->groove.beats_per_bar == 4 && rock->groove.beat_unit == 4 && !rock->groove.sixteenth && rock->groove.units == 8);
+    assert(rock->groove.row_count == 3 && rock->groove.rows[0].key == 36 && strcmp(rock->groove.rows[0].hits, "x...x...") == 0);
+    assert(rock->groove.rows[1].key == 38 && strcmp(rock->groove.rows[1].hits, "..x...x.") == 0);
+    assert(rock->groove.rows[2].key == 42 && strcmp(rock->groove.rows[2].hits, "xxxxxxxx") == 0);
+    assert(rock->groove.fill_count == 4 && rock->groove.fill[0].key == 36 && rock->groove.fill[1].key == 38 && strcmp(rock->groove.fill[1].hits, "..x.xx..") == 0);
+    assert(rock->groove.fill[2].key == 41 && strcmp(rock->groove.fill[2].hits, ".......x") == 0 && rock->groove.fill[3].key == 50 &&
+           strcmp(rock->groove.fill[3].hits, "......x.") == 0);
+    const PatternEntry *floor = knowledge_snapshot_groove(snapshot, "omt.pattern.four-on-the-floor");
+    assert(floor != NULL && strcmp(floor->groove.rows[0].hits, "x.x.x.x.") == 0 && strcmp(floor->groove.fill[0].hits, "x.x.x...") == 0);
+    const PatternEntry *dembow = knowledge_snapshot_groove(snapshot, "omt.pattern.dembow");
+    assert(dembow != NULL && dembow->groove.sixteenth && dembow->groove.units == 16 && dembow->groove.row_count == 2 && dembow->groove.fill_count == 0);
+    const PatternEntry *waltz = knowledge_snapshot_groove(snapshot, "omt.pattern.triple-backbeat");
+    assert(waltz != NULL && waltz->groove.beats_per_bar == 3 && waltz->groove.beat_unit == 4 && waltz->groove.units == 6);
+    const PatternEntry *compound = knowledge_snapshot_groove(snapshot, "omt.pattern.compound-rock-beat");
+    assert(compound != NULL && compound->groove.beats_per_bar == 6 && compound->groove.beat_unit == 8 && compound->groove.units == 6);
+    assert(knowledge_snapshot_groove(snapshot, "omt.pattern.half-time") != NULL && knowledge_snapshot_groove(snapshot, "omt.pattern.double-time") != NULL);
+    assert(knowledge_snapshot_groove(snapshot, "michelle.pattern.arpeggio-eight") == NULL && knowledge_snapshot_groove(snapshot, "omt.pattern.none") == NULL);
+    assert(knowledge_snapshot_pattern(snapshot, "omt.pattern.rock-beat") == rock);
+    knowledge_snapshot_destroy(snapshot);
+    refused("{\"entries\":[{\"id\":\"user.pattern.short\",\"kind\":\"pattern\",\"subtype\":\"groove\",\"name\":\"x\","
+            "\"content\":{\"meter\":\"4/4\",\"grid\":\"eighth\",\"rows\":{\"kick\":\"x...x..\"}},\"status\":\"reference\",\"version\":1}]}",
+            "user.pattern.short", "content.rows");
+    refused("{\"entries\":[{\"id\":\"user.pattern.tuba\",\"kind\":\"pattern\",\"subtype\":\"groove\",\"name\":\"x\","
+            "\"content\":{\"meter\":\"4/4\",\"grid\":\"eighth\",\"rows\":{\"tuba\":\"x...x...\"}},\"status\":\"reference\",\"version\":1}]}",
+            "user.pattern.tuba", "content.rows");
+    refused("{\"entries\":[{\"id\":\"user.pattern.fill\",\"kind\":\"pattern\",\"subtype\":\"groove\",\"name\":\"x\","
+            "\"content\":{\"meter\":\"3/4\",\"grid\":\"eighth\",\"rows\":{\"kick\":\"x.....\"},\"fill\":{\"snare\":\"x....\"}},\"status\":\"reference\",\"version\":1}]}",
+            "user.pattern.fill", "content.fill");
+    refused("{\"entries\":[{\"id\":\"user.pattern.grid\",\"kind\":\"pattern\",\"subtype\":\"groove\",\"name\":\"x\","
+            "\"content\":{\"meter\":\"4/4\",\"grid\":\"quarter\",\"rows\":{\"kick\":\"x...\"}},\"status\":\"reference\",\"version\":1}]}",
+            "user.pattern.grid", "content.grid");
+}
+
 int main(void) {
+    test_grooves();
     test_schoenberg();
     test_reference_patterns();
     test_rhythm_cells();

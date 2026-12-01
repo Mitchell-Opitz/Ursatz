@@ -861,6 +861,12 @@ ursatz_test(test_lines_layers LIBS ursatz_composer_engine composer_test_support 
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_layers_files)
 
+# The drums (R-823): the knight theme with `lines.drums`, the other meters, the horn band, the refusals. It writes a theme request and response (kind theme) for
+# test_api_schema.
+ursatz_test(test_drums LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_drums_files)
+
 ursatz_test(test_job_cancel LIBS ursatz_composer_engine composer_test_support)
 
 if(URSATZ_VALGRIND)
@@ -882,6 +888,8 @@ if(URSATZ_VALGRIND)
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} LABELS slow valgrind PROPERTIES RESOURCE_LOCK api_counter_files)
     ursatz_test(test_lines_layers_valgrind COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_lines_layers>
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} LABELS slow valgrind PROPERTIES RESOURCE_LOCK api_layers_files)
+    ursatz_test(test_drums_valgrind COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_drums>
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} LABELS slow valgrind PROPERTIES RESOURCE_LOCK api_drums_files)
     ursatz_test(test_connect_move_valgrind COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_connect_move>
         LABELS slow valgrind)
     ursatz_test(test_job_cancel_valgrind
@@ -895,7 +903,7 @@ endif()
 # schema/api/<kind>.schema.json (needs python3 with jsonschema).
 if(URSATZ_JSONSCHEMA_PYTHON)
     set(API_FILE_LOCKS api_core_files api_motive_files api_variants_files api_combine_files api_theme_files api_piece_files api_parts_files
-        api_plan_workflow_files api_material_files api_vocabulary_files api_critique_files api_palette_files api_lab_files api_arrangement_files api_lines_files api_counter_files api_layers_files)
+        api_plan_workflow_files api_material_files api_vocabulary_files api_critique_files api_palette_files api_lab_files api_arrangement_files api_lines_files api_counter_files api_layers_files api_drums_files)
     ursatz_test(test_api_schema COMMAND ${CMAKE_COMMAND} -DPYTHON=${URSATZ_JSONSCHEMA_PYTHON}
                      -DVALIDATOR=${CMAKE_SOURCE_DIR}/tests/support/validate_schema.py
                      -DKINDS=versions,export,motive,variant_operations,variants,recognize,combine,random_motive,theme,piece,piece_variations,plan,fill,lock,regenerate,variations,progression,counterpoint,develop,grow,vocabulary,forms,validate,critique,palette
