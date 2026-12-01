@@ -26,6 +26,7 @@ static void test_piano(void) {
     assert(piano->staff_count == 2 && piano->clefs[0] == INSTRUMENT_CLEF_TREBLE && piano->clefs[1] == INSTRUMENT_CLEF_BASS);
     assert(piano->lowest == 21 && piano->highest == 108 && !piano->has_comfortable_range);
     assert(piano->general_midi_program == 0 && piano->sustain_pedal);
+    assert(piano->has_keyboard && piano->hand_span == 12 && piano->notes_per_hand == 5 && piano->hand_crossing);
     assert(!instrument_in_range(piano, 20) && instrument_in_range(piano, 21));
     assert(instrument_in_range(piano, 108) && !instrument_in_range(piano, 109));
     assert(!instrument_in_range(NULL, 60));
@@ -39,7 +40,7 @@ static void test_general_midi(void) {
     assert(trumpet != NULL && strcmp(trumpet->name, "Trumpet") == 0 && strcmp(trumpet->family, "brass") == 0);
     assert(trumpet->general_midi_program == 56 && trumpet->transposition == -2);
     assert(trumpet->staff_count == 1 && trumpet->clefs[0] == INSTRUMENT_CLEF_TREBLE);
-    assert(!trumpet->has_range && !trumpet->percussion && !trumpet->sustain_pedal);
+    assert(!trumpet->has_range && !trumpet->percussion && !trumpet->sustain_pedal && !trumpet->has_keyboard);
     assert(instrument_in_range(trumpet, 0) && instrument_in_range(trumpet, 127) && !instrument_in_range(trumpet, 128) && !instrument_in_range(trumpet, -1));
     const struct {
         const char *id;
@@ -126,6 +127,19 @@ static void test_refusals(void) {
             "\"content\":{\"slots\":[{\"instrument\":\"user.instrument.none\",\"name\":\"One\",\"players\":1}]},"
             "\"citations\":[],\"status\":\"reference\",\"version\":1}",
             "duo.json", "user.instrument.duo", "content.slots");
+    /* the keyboard fields (R-828): only a keyboard instrument has them, and the numbers are bounded */
+    refused("{\"id\":\"user.instrument.horn\",\"kind\":\"instrument\",\"subtype\":\"instrument\",\"name\":\"horn\","
+            "\"content\":{\"family\":\"brass\",\"transposition\":0,\"clefs\":[\"treble\"],"
+            "\"range\":{\"lowest\":40,\"highest\":80},\"general_midi_program\":60,"
+            "\"keyboard\":{\"hand_span\":12,\"notes_per_hand\":5,\"hand_crossing\":true}},"
+            "\"citations\":[],\"status\":\"reference\",\"version\":1}",
+            "horn.json", "user.instrument.horn", "content.keyboard");
+    refused("{\"id\":\"user.instrument.organ\",\"kind\":\"instrument\",\"subtype\":\"instrument\",\"name\":\"organ\","
+            "\"content\":{\"family\":\"keyboard\",\"transposition\":0,\"clefs\":[\"treble\",\"bass\"],"
+            "\"range\":{\"lowest\":36,\"highest\":96},\"general_midi_program\":19,"
+            "\"keyboard\":{\"hand_span\":30,\"notes_per_hand\":5,\"hand_crossing\":true}},"
+            "\"citations\":[],\"status\":\"reference\",\"version\":1}",
+            "organ.json", "user.instrument.organ", "content.keyboard");
     /* only a General MIDI entry may leave the range out */
     refused("{\"id\":\"user.instrument.flute\",\"kind\":\"instrument\",\"subtype\":\"instrument\",\"name\":\"flute\","
             "\"content\":{\"family\":\"woodwinds\",\"transposition\":0,\"clefs\":[\"treble\"],\"general_midi_program\":73},"
@@ -157,7 +171,7 @@ static void test_user_ensemble(void) {
     KnowledgeSnapshot *snapshot = build(&file, 1);
     const Instrument *flute = knowledge_snapshot_instrument(snapshot, "user.instrument.flute");
     assert(flute != NULL && flute->staff_count == 1 && flute->has_comfortable_range && flute->comfortable_lowest == 62);
-    assert(!flute->sustain_pedal);
+    assert(!flute->sustain_pedal && !flute->has_keyboard);
     const EnsembleTemplate *duo = knowledge_snapshot_ensemble(snapshot, "user.instrument.duo");
     assert(duo != NULL && duo->slot_count == 2);
     assert(knowledge_snapshot_instrument(snapshot, duo->slots[1].instrument) ==

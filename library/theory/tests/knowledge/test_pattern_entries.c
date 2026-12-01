@@ -210,6 +210,23 @@ static void test_user_files(void) {
 /* R-792: the octave pulse is a bass layer, and a user pattern may write role steps with octaves and fallbacks, a layer and a character. */
 static void test_roles_and_layers(void) {
     KnowledgeSnapshot *snapshot = build();
+    /* R-829: the pedal of each built-in accompaniment */
+    const struct {
+        const char *id;
+        PatternPedal pedal;
+    } pedals[] = {{"schoenberg.pattern.block", PATTERN_PEDAL_CHORD},
+                  {"schoenberg.pattern.arpeggiated", PATTERN_PEDAL_CHORD},
+                  {"schoenberg.pattern.alberti", PATTERN_PEDAL_NONE},
+                  {"schoenberg.pattern.oom-pah", PATTERN_PEDAL_NONE},
+                  {"michelle.pattern.arpeggio-eight", PATTERN_PEDAL_CHORD},
+                  {"michelle.pattern.arpeggio-wave", PATTERN_PEDAL_CHORD},
+                  {"michelle.pattern.planed-chords", PATTERN_PEDAL_CHORD},
+                  {"michelle.pattern.compound-oom-pah", PATTERN_PEDAL_NONE},
+                  {"michelle.pattern.octave-pulse", PATTERN_PEDAL_NONE},
+                  {"michelle.pattern.ostinato", PATTERN_PEDAL_NONE}};
+    for (size_t i = 0; i < sizeof pedals / sizeof pedals[0]; i++) {
+        assert(accompaniment(snapshot, pedals[i].id)->pedal == pedals[i].pedal);
+    }
     assert(accompaniment(snapshot, "michelle.pattern.octave-pulse")->layer == PATTERN_LAYER_BASS);
     assert(accompaniment(snapshot, "michelle.pattern.ostinato")->layer == PATTERN_LAYER_CHORDS);
     assert(accompaniment(snapshot, "michelle.pattern.ostinato")->character_count == 0);
@@ -225,6 +242,7 @@ static void test_roles_and_layers(void) {
     assert(knowledge_snapshot_build(&good, 1, &user, message, sizeof(message)) == KNOWLEDGE_OK);
     const PatternAccompaniment *roles = accompaniment(user, "user.pattern.roles");
     assert(roles->layer == PATTERN_LAYER_ARPEGGIO && roles->character_count == 2);
+    assert(roles->pedal == PATTERN_PEDAL_NONE); /* a user entry without `pedal` */
     assert(strcmp(roles->character[0], "lyrical") == 0 && strcmp(roles->character[1], "calm") == 0);
     assert(roles->step_count == 4);
     assert(roles->steps[0].kind == PATTERN_STEP_ROLE && roles->steps[0].role == PATTERN_ROLE_ROOT && roles->steps[0].octave == 0 &&
@@ -247,6 +265,9 @@ static void test_roles_and_layers(void) {
     refused("{\"entries\":[{\"id\":\"user.pattern.bad-layer\",\"kind\":\"pattern\",\"subtype\":\"accompaniment\",\"name\":\"x\","
             "\"content\":{\"grid\":\"eighth\",\"steps\":[\"chord\"],\"layer\":\"drums\"},\"status\":\"reference\",\"version\":1}]}",
             "user.pattern.bad-layer", "content.layer");
+    refused("{\"entries\":[{\"id\":\"user.pattern.bad-pedal\",\"kind\":\"pattern\",\"subtype\":\"accompaniment\",\"name\":\"x\","
+            "\"content\":{\"grid\":\"eighth\",\"steps\":[\"chord\"],\"pedal\":\"half\"},\"status\":\"reference\",\"version\":1}]}",
+            "user.pattern.bad-pedal", "content.pedal");
 }
 
 /* The seven grooves of Open Music Theory (R-823): meters, grids, rows in key order, the fills; one with a row of the wrong length is refused. */
