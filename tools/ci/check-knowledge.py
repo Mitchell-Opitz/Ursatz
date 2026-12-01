@@ -234,7 +234,7 @@ LINE_ROLES = ["melody", "counter-melody", "harmony-line", "bass", "chords", "pad
 
 def check_instrument(path, entry):
     """A range runs low to high (required except for a General MIDI entry, which keeps none), a comfortable range sits inside it,
-    each example's in_range follows the range, and `percussion` goes with the percussion clef."""
+    each example's in_range follows the range, `percussion` goes with the percussion clef, and `keyboard` is a hand model of a keyboard instrument."""
     content = entry.get("content")
     if not isinstance(content, dict):
         return
@@ -245,6 +245,15 @@ def check_instrument(path, entry):
     if isinstance(clefs, list):
         if ("percussion" in clefs) != (percussion is True) or ("percussion" in clefs and clefs != ["percussion"]):
             problem(path, entry["id"], "a percussion instrument has the one clef percussion, and only a percussion instrument has it")
+    keyboard = content.get("keyboard")
+    if keyboard is not None:
+        ok = (isinstance(keyboard, dict) and isinstance(keyboard.get("hand_span"), int) and 5 <= keyboard["hand_span"] <= 24
+              and isinstance(keyboard.get("notes_per_hand"), int) and 1 <= keyboard["notes_per_hand"] <= 10
+              and isinstance(keyboard.get("hand_crossing"), bool))
+        if not ok:
+            problem(path, entry["id"], "keyboard is not hand_span 5 to 24, notes_per_hand 1 to 10 and hand_crossing true or false")
+        elif content.get("family") != "keyboard":
+            problem(path, entry["id"], "only a keyboard instrument has a keyboard")
     full = content.get("range")
     if full is None and entry["id"].startswith("general-midi."):
         if "comfortable_range" in content:

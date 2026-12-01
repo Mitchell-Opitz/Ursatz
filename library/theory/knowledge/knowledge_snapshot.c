@@ -800,7 +800,7 @@ static bool instrument_family(const char *text) {
     return false;
 }
 
-/* K12 instrument: family, transposition, clefs, range, comfortable_range, general_midi_program, percussion and pedals of content. The
+/* K12 instrument: family, transposition, clefs, range, comfortable_range, general_midi_program, percussion, pedals and keyboard of content. The
    range is required except for a General MIDI entry (id `general-midi.…`, R-817), which keeps none. */
 static KnowledgeStatus read_instrument(Slot *slot, const cJSON *entry, const char *path, char *message, size_t message_size) {
     const char *id = slot->entry.id;
@@ -899,6 +899,24 @@ static KnowledgeStatus read_instrument(Slot *slot, const cJSON *entry, const cha
             }
             instrument->sustain_pedal = true;
         }
+    }
+    const cJSON *keyboard = knowledge_member(content, "keyboard");
+    if (keyboard != NULL) {
+        const cJSON *crossing = cJSON_IsObject(keyboard) ? knowledge_member(keyboard, "hand_crossing") : NULL;
+        if (!cJSON_IsObject(keyboard) || !knowledge_in_range(knowledge_member(keyboard, "hand_span"), 5, 24) ||
+            !knowledge_in_range(knowledge_member(keyboard, "notes_per_hand"), 1, 10) || !cJSON_IsBool(crossing)) {
+            knowledge_fail(message, message_size, path, id, "content.keyboard",
+                 "not hand_span 5 to 24, notes_per_hand 1 to 10 and hand_crossing true or false");
+            return KNOWLEDGE_ERR_FIELD;
+        }
+        if (strcmp(instrument->family, "keyboard") != 0) {
+            knowledge_fail(message, message_size, path, id, "content.keyboard", "only a keyboard instrument has one");
+            return KNOWLEDGE_ERR_FIELD;
+        }
+        instrument->has_keyboard = true;
+        instrument->hand_span = knowledge_member(keyboard, "hand_span")->valueint;
+        instrument->notes_per_hand = knowledge_member(keyboard, "notes_per_hand")->valueint;
+        instrument->hand_crossing = cJSON_IsTrue(crossing);
     }
     return KNOWLEDGE_OK;
 }
