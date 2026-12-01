@@ -841,6 +841,8 @@ function requestBodyOf(uses, piece) {
     request.without = piece.without;
   }
   request.tempo = present(piece.tempo) ? piece.tempo : null;
+  /* The members the commands write and the form does not show (lines.arrange, lines.keyboard) stay in the request when the form is saved. */
+  copyMembers(piece, request, ["arrangement", "keyboard"]);
   const body = { uses: Array.isArray(uses) ? uses : [], request };
   if (present(piece.brief)) {
     body.brief = piece.brief;
@@ -884,6 +886,8 @@ function pieceOfBody(body) {
     motive: request.motive && request.motive.$item ? { item_id: request.motive.$item.item_id, version: request.motive.$item.version } : null,
     pool,
     accompaniment: request.accompaniment,
+    arrangement: request.arrangement,
+    keyboard: request.keyboard,
     brief: body && body.brief !== undefined ? body.brief : null,
     style_weight: request.style_weight,
     without: request.without,
@@ -924,6 +928,12 @@ function bodyFromState(state) {
     check: Boolean(s.check),
     seed: wholeNumber(s.seed, 0, Infinity),
   };
+  if (present(s.arrangement)) {
+    piece.arrangement = s.arrangement;
+  }
+  if (present(s.keyboard)) {
+    piece.keyboard = s.keyboard;
+  }
   return requestBodyOf(s.uses, piece);
 }
 
@@ -990,6 +1000,12 @@ function stateFromBody(body, id) {
   state.tempo = Number.isInteger(piece.tempo) ? String(piece.tempo) : "";
   state.check = piece.check === true;
   state.seed = Number.isInteger(piece.seed) ? String(piece.seed) : "";
+  if (present(piece.arrangement)) {
+    state.arrangement = piece.arrangement;
+  }
+  if (present(piece.keyboard)) {
+    state.keyboard = piece.keyboard;
+  }
   return state;
 }
 
