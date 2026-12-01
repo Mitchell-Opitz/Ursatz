@@ -16,7 +16,7 @@ projects/<prj>/items/<id>/item.json                header: id, kind, name, proje
 projects/<prj>/items/<id>/op-checks.json           a motif's operation marks
 projects/<prj>/items/<id>/v<n>/envelope.json       what the version is (written last: a version exists once it has one)
 projects/<prj>/items/<id>/v<n>/body.json           the body; a composed version also holds request.json, plan.json, MIDI, MusicXML,
-                                                   layers (realization.json, readings/composer.json) and variations-<k>/
+                                                   layers (realization.json, which item.file serves, readings/composer.json) and variations-<k>/
 subjects/<sub>.json
 library/pieces/<id>/                               source.<ext>, piece.json, analysis.json, realization.json, readings/analyzer.json
 library/collections/<id>.json
