@@ -5,6 +5,7 @@ ursatz_test(realization_scoring SOURCES test_realization_scoring.c LIBS ursatz_r
 ursatz_test(realization_movement SOURCES test_realization_movement.c LIBS ursatz_realization VALGRIND)
 ursatz_test(realization_arrangement SOURCES test_arrangement.c LIBS ursatz_realization VALGRIND)
 ursatz_test(realization_playability SOURCES test_playability.c LIBS ursatz_realization VALGRIND)
+ursatz_test(realization_keyboard_fit SOURCES test_keyboard_fit.c LIBS ursatz_realization VALGRIND)
 
 # The realization codec (R-627). The test writes realization_written_<name>.json in its build directory; realization_schema validates
 # them against the schema. The valgrind run writes the same files, so the two share a lock.
