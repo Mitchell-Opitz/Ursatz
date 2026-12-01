@@ -91,6 +91,8 @@ typedef struct {
     size_t pool_count;
     const Plan *theme_plan; /* theme: the composed theme to take the realized lanes from; must outlive the build */
     struct GrowBlueprint *blueprint; /* blueprint: the section's blueprint, bar by bar (R-799); owned by the caller, who frees it; must outlive the build */
+    bool has_accompaniment;      /* the section's own accompaniment, in place of the piece's (R-834); never with accents or the piece's voicing */
+    PlanAccompaniment accompaniment; /* read only with has_accompaniment */
 } PieceSection;
 
 /* The pairing a motif or blueprint section is a theme of: its `into` (a sentence when it names none). False for a hybrid that is not one. */

@@ -28,6 +28,7 @@ add_library(ursatz_composer_engine STATIC
     api/api_regenerate.c
     api/api_variations.c
     api/api_piece_request.c
+    api/api_piece_sections.c
     api/api_piece.c
     api/api_piece_compose.c
     api/api_piece_json.c

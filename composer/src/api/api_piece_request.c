@@ -358,10 +358,10 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
             return api_fail(error, URSATZ_ERR_ALLOC, base, "out of memory");
         }
     }
-    static const char *const SKIPPED[] = {"fill", "preferences"};
+    static const char *const SKIPPED[] = {"fill", "preferences", "accompaniment"};
     SectionDescription description;
     SectionError refused;
-    bool read = section_from_json(named, SECTION_USE_REQUEST, SKIPPED, 2, &description, &refused);
+    bool read = section_from_json(named, SECTION_USE_REQUEST, SKIPPED, 3, &description, &refused);
     cJSON_Delete(named);
     if (!read) {
         const char *member = part && strcmp(refused.path, "/role") == 0 ? "/part" : refused.path;
@@ -412,6 +412,10 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
         if (rational_mul_int(accent, 8 / meter->beat_unit, &on_grid) != RATIONAL_OK || on_grid.den != 1) {
             return api_fail(error, URSATZ_ERR_REQUEST, path, "accents: %s is not on an eighth", text);
         }
+    }
+    UrsatzStatus accompanied = api_read_section_accompaniment(item, base, request, section, error);
+    if (accompanied != URSATZ_OK) {
+        return accompanied;
     }
     UrsatzStatus preferred = read_section_preferences(request, index, item, base, error);
     if (preferred != URSATZ_OK) {
@@ -889,11 +893,11 @@ static UrsatzStatus read_overlays(PieceSpec *request, const cJSON *root, const c
             }
             member = next;
         }
-        static const char *const SKIPPED[] = {"fill"};
+        static const char *const SKIPPED[] = {"fill", "accompaniment"};
         PieceSection *section = &request->sections[index];
         piece_section_init(section);
         SectionError refused;
-        bool read = section_from_json(named, SECTION_USE_OVERLAY, SKIPPED, 1, &section->description, &refused);
+        bool read = section_from_json(named, SECTION_USE_OVERLAY, SKIPPED, 2, &section->description, &refused);
         cJSON_Delete(named);
         if (!read) {
             snprintf(path, sizeof path, "%.600s%s", at, refused.path);
@@ -931,11 +935,13 @@ static UrsatzStatus read_overlays(PieceSpec *request, const cJSON *root, const c
                             form->name);
         }
         bool harmony = section->description.harmony.kind != SECTION_HARMONY_NONE;
+        const cJSON *own_accompaniment = cJSON_GetObjectItemCaseSensitive(item, "accompaniment");
+        bool accompanies = own_accompaniment != NULL && !cJSON_IsNull(own_accompaniment);
         if (harmony && section->fill == PIECE_FILL_THEME) {
             snprintf(path, sizeof path, "%s/harmony", at);
             return api_fail(error, URSATZ_ERR_REQUEST, path, "section '%s': a theme brings its harmony", name);
         }
-        if ((fills || harmony) && spec->returns[0] != '\0') {
+        if ((fills || harmony || accompanies) && spec->returns[0] != '\0') {
             return api_fail(error, URSATZ_ERR_REQUEST, path, "'%s' returns '%s': give it to '%s'", name, spec->returns, spec->returns);
         }
         if ((fills || harmony) && (spec->role == SECTION_ROLE_LIQUIDATION || spec->role == SECTION_ROLE_RETRANSITION || spec->role == SECTION_ROLE_CODA)) {
@@ -946,6 +952,29 @@ static UrsatzStatus read_overlays(PieceSpec *request, const cJSON *root, const c
     piece->section_count = 0;
     piece->overlays = request->sections;
     piece->overlay_count = index;
+    return URSATZ_OK;
+}
+
+/*
+ * The overlays' own accompaniments (R-834), read once the meter and the voicing are: an overlay is read before the brief, so its accompaniment waits
+ * for this pass. Refused at "<base>/sections/<n>/accompaniment".
+ */
+static UrsatzStatus read_overlay_accompaniments(PieceSpec *request, const cJSON *root, const char *base, UrsatzError *error) {
+    const cJSON *list = cJSON_GetObjectItemCaseSensitive(root, "sections");
+    size_t index = 0;
+    const cJSON *item;
+    cJSON_ArrayForEach(item, list) {
+        char at[1060];
+        snprintf(at, sizeof at, "%.1000s/sections/%zu", base, index);
+        if (index >= request->request.overlay_count) {
+            break;
+        }
+        UrsatzStatus status = api_read_section_accompaniment(item, at, request, &request->sections[index], error);
+        if (status != URSATZ_OK) {
+            return status;
+        }
+        index++;
+    }
     return URSATZ_OK;
 }
 
@@ -1185,6 +1214,9 @@ UrsatzStatus api_piece_read_request(PieceSpec *request, const KnowledgeSnapshot 
     }
     if (status == URSATZ_OK) {
         status = read_piece_preferences(request, root, base, error);
+    }
+    if (status == URSATZ_OK && !given_sections) {
+        status = read_overlay_accompaniments(request, root, base, error);
     }
     if (status != URSATZ_OK) {
         return status;
