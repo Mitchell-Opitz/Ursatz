@@ -156,6 +156,7 @@ static Work *build_work(long long first_duration) {
     assert(line_add_note(soprano, &note) == REALIZATION_OK);
     note = line_note("n2", 1, 3, 1, 3, 69);
     note.accent = true; /* the one accented line note */
+    note.dynamic = 4;   /* mf: the one marked line note (R-842) */
     assert(note_derivation_add_source(&note.derivation, "n1") == REALIZATION_OK);
     assert(note_derivation_set_operation(&note.derivation, "copy") == REALIZATION_OK);
     assert(note_derivation_set_run(&note.derivation, "run 1") == REALIZATION_OK);
@@ -189,6 +190,7 @@ static Work *build_work(long long first_duration) {
     played.letter = PITCH_LETTER_G;
     played.accidental = -1;
     played.accent = true; /* the one accented performer note */
+    played.dynamic = 4;   /* mf: the one marked performer note */
     assert(note_derivation_add_source(&played.derivation, "n1") == REALIZATION_OK);
     assert(note_derivation_set_operation(&played.derivation, "score") == REALIZATION_OK);
     assert(performer_part_add_note(piano, &played) == REALIZATION_OK);
@@ -292,6 +294,12 @@ static void test_round_trip(void) {
         accents++;
     }
     assert(accents == 2 && strstr(text, "\"accent\": false") == NULL);
+    /* The level (R-842) is written as its word for the two marked notes only. */
+    size_t levels = 0;
+    for (const char *at_level = strstr(text, "\"dynamic\": \"mf\""); at_level != NULL; at_level = strstr(at_level + 1, "\"dynamic\": \"mf\"")) {
+        levels++;
+    }
+    assert(levels == 2 && strstr(text, "\"dynamic\": 0") == NULL && strstr(text, "\"dynamic\": null") == NULL);
 
     Work *read = NULL;
     assert(realization_work_from_json(test_knowledge(), text, &read, &error) == REALIZATION_OK);
@@ -308,6 +316,8 @@ static void test_round_trip(void) {
     const Line *soprano_read = movement_line_named(first, "soprano");
     assert(soprano_read != NULL && !line_note_at(soprano_read, 0)->accent && line_note_at(soprano_read, 1)->accent);
     assert(performer_part_note_at(movement_part_named(first, "piano"), 0)->accent && !performer_part_note_at(movement_part_named(first, "piano"), 1)->accent);
+    assert(line_note_at(soprano_read, 0)->dynamic == 0 && line_note_at(soprano_read, 1)->dynamic == 4);
+    assert(performer_part_note_at(movement_part_named(first, "piano"), 0)->dynamic == 4 && performer_part_note_at(movement_part_named(first, "piano"), 1)->dynamic == 0);
     assert(movement_tempo_map(work_movement_at(read, 1)) == NULL);
     free(again);
     work_destroy(read);
@@ -441,6 +451,9 @@ static void test_refusals(void) {
     free(edited);
     edited = replace_once(text, "\"midi\": 66,\n                \"spelling\": \"F#\"", "\"midi\": 200,\n                \"spelling\": \"F#\"");
     expect_refused(edited, REALIZATION_ERR_BAD_VALUE, "work.movements[0].lines[0].notes[0].midi", "from 0 to 127");
+    free(edited);
+    edited = replace_once(text, "\"dynamic\": \"mf\"", "\"dynamic\": \"loud\"");
+    expect_refused(edited, REALIZATION_ERR_BAD_VALUE, "work.movements[0].lines[0].notes[1].dynamic", "pp, p, mp, mf, f or ff");
     free(edited);
     edited = replace_once(text, "\"time_signature\": \"3/4\"", "\"time_signature\": \"3/5\"");
     expect_refused(edited, REALIZATION_ERR_BAD_VALUE, "work.movements[0].meter[0].time_signature", "time signature");

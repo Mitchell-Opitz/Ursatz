@@ -54,9 +54,9 @@ static void add_note(Line *line, const char *id, long long onset_num, long long 
     assert(line_add_note(line, &note) == REALIZATION_OK);
 }
 
-/* add_note with the accent set. */
-static void add_note_accent(Line *line, const char *id, long long onset_num, long long onset_den, long long dur_num, long long dur_den, int midi,
-                            PitchLetter letter, bool accent) {
+/* add_note with the accent and the dynamic level (0 none to 6 ff) set. */
+static void add_note_level(Line *line, const char *id, long long onset_num, long long onset_den, long long dur_num, long long dur_den, int midi,
+                           PitchLetter letter, bool accent, int dynamic) {
     LineNote note;
     memset(&note, 0, sizeof(note));
     strcpy(note.id, id);
@@ -66,7 +66,14 @@ static void add_note_accent(Line *line, const char *id, long long onset_num, lon
     note.spelled = true;
     note.letter = letter;
     note.accent = accent;
+    note.dynamic = dynamic;
     assert(line_add_note(line, &note) == REALIZATION_OK);
+}
+
+/* add_note with the accent set. */
+static void add_note_accent(Line *line, const char *id, long long onset_num, long long onset_den, long long dur_num, long long dur_den, int midi,
+                            PitchLetter letter, bool accent) {
+    add_note_level(line, id, onset_num, onset_den, dur_num, dur_den, midi, letter, accent, 0);
 }
 
 static const Instrument PIANO = {"omt.instrument.piano", "Piano", "keyboard", 0, 2, {INSTRUMENT_CLEF_TREBLE, INSTRUMENT_CLEF_BASS}, 21, 108,
@@ -334,6 +341,85 @@ static void test_accent_musicxml(void) {
     movement_destroy(plain);
 }
 
+/* The melody and bass of make_movement with levels: n1 mp, n2 f, n3 unmarked, n4 f and accented (R-842). */
+static Movement *make_dynamic_movement(void) {
+    Movement *m = NULL;
+    assert(movement_create("m4", "Allegro", &m) == REALIZATION_OK);
+    Line *line = NULL, *bass = NULL;
+    assert(line_create("melody", LINE_ROLE_MELODY, "Melody", &line) == REALIZATION_OK);
+    assert(line_create("bass", LINE_ROLE_BASS, "Bass", &bass) == REALIZATION_OK);
+    add_note_level(line, "n1", 0, 1, 1, 4, 72, PITCH_LETTER_C, false, 3);
+    add_note_level(line, "n2", 1, 4, 1, 4, 74, PITCH_LETTER_D, false, 5);
+    add_note_level(line, "n3", 1, 2, 1, 4, 76, PITCH_LETTER_E, false, 0);
+    add_note_level(line, "n4", 3, 4, 1, 4, 77, PITCH_LETTER_F, true, 5);
+    add_note(bass, "b1", 0, 1, 1, 2, 48, true, PITCH_LETTER_C, 0);
+    add_note(bass, "b2", 1, 2, 1, 2, 55, true, PITCH_LETTER_G, 0);
+    assert(movement_add_line(m, line) == REALIZATION_OK && movement_add_line(m, bass) == REALIZATION_OK);
+    assert(movement_reduce_to_piano(m, &PIANO, "r") == REALIZATION_OK);
+    return m;
+}
+
+/* A marked level sounds at its velocity (pp 33, p 49, mp 64, mf 80, f 96, ff 112), an accent adds 36 up to 127 (R-842). */
+static void test_dynamic_velocity(void) {
+    Movement *m = make_dynamic_movement();
+    unsigned char *data = NULL;
+    size_t size = 0;
+    assert(movement_export_midi(m, NULL, &data, &size, NULL, 0) == MOVEMENT_EXPORT_OK);
+    SmfHeader header;
+    SmfTrack *tracks = NULL;
+    size_t track_count = 0;
+    assert(smf_reader_parse(data, size, &header, &tracks, &track_count) == SMF_READER_OK);
+    int seen[4] = {0, 0, 0, 0};
+    size_t others = 0;
+    for (size_t t = 1; t < track_count; t++) {
+        Ev events[128];
+        size_t n = events_of(&tracks[t], events);
+        for (size_t i = 0; i < n; i++) {
+            if ((events[i].status & 0xF0) != 0x90 || events[i].second == 0) {
+                continue;
+            }
+            int pitch = events[i].first;
+            if (pitch == 72) {
+                assert(events[i].second == 64);
+                seen[0]++;
+            } else if (pitch == 74) {
+                assert(events[i].second == 96);
+                seen[1]++;
+            } else if (pitch == 76) {
+                assert(events[i].second == 64);
+                seen[2]++;
+            } else if (pitch == 77) {
+                assert(events[i].second == 127);
+                seen[3]++;
+            } else {
+                assert(events[i].second == 64);
+                others++;
+            }
+        }
+    }
+    assert(seen[0] == 1 && seen[1] == 1 && seen[2] == 1 && seen[3] == 1 && others == 2);
+    free(tracks);
+    free(data);
+    movement_destroy(m);
+}
+
+/* The directions: one for the first marked note, one at each change of level; none for a movement without levels. */
+static void test_dynamic_musicxml(void) {
+    Movement *m = make_dynamic_movement();
+    char *xml = NULL;
+    assert(movement_export_musicxml(NULL, m, &xml, NULL, 0) == MOVEMENT_EXPORT_OK);
+    /* the melody's marked notes mp, f and (after the unmarked one) f again, which does not change: two directions */
+    assert(count_of(xml, "<dynamics><mp/></dynamics>") == 1 && count_of(xml, "<dynamics><f/></dynamics>") == 1);
+    assert(count_of(xml, "<dynamics>") == 2);
+    free(xml);
+    movement_destroy(m);
+    Movement *plain = make_movement("Allegro");
+    assert(movement_export_musicxml(NULL, plain, &xml, NULL, 0) == MOVEMENT_EXPORT_OK);
+    assert(strstr(xml, "<dynamics>") == NULL);
+    free(xml);
+    movement_destroy(plain);
+}
+
 static void test_midi(void) {
     Movement *m = make_movement("Allegro");
     unsigned char *data = NULL;
@@ -590,6 +676,8 @@ int main(void) {
     test_midi();
     test_accent_velocity();
     test_accent_musicxml();
+    test_dynamic_velocity();
+    test_dynamic_musicxml();
     test_musicxml();
     test_pedal_in_both_formats();
     test_unspelled_notes_use_sharps();
