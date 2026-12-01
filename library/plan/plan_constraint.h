@@ -139,6 +139,10 @@ typedef enum {
     PLAN_ACCOMPANIMENT_HITS    /* a chord on each accent of the section (its `accents`, R-798); ANY never picks it */
 } PlanAccompanimentPattern;
 
+/* The id of the K11 accompaniment entry of one of the four named patterns (`schoenberg.pattern.block`, `.arpeggiated`, `.alberti`,
+   `.oom-pah`; R-745), NULL for any other pattern. */
+const char *plan_accompaniment_entry_id(PlanAccompanimentPattern pattern);
+
 #define PLAN_ACCOMPANIMENT_DEFAULT_LOW 48
 #define PLAN_ACCOMPANIMENT_DEFAULT_HIGH 67
 #define PLAN_ACCOMPANIMENT_NODE_MAX 32

@@ -16,24 +16,16 @@
 #define FIRST_SLACK 4
 #define VOICING_MAX 4096
 
-/* The K11 entries of today's four patterns (R-745, Schoenberg ch. IX), by pattern: the figure each writes is theirs. */
-static const char *const FIGURE_IDS[] = {NULL,
-                                         "schoenberg.pattern.block",
-                                         "schoenberg.pattern.arpeggiated",
-                                         "schoenberg.pattern.alberti",
-                                         "schoenberg.pattern.oom-pah"};
-
 /*
- * The figure a pattern writes, from the accompaniment entry: the pattern ENTRY's own, or the entry of one of the four named above in
- * the snapshot the stage holds. NULL for another pattern, for a snapshot without the entry and for an entry that is a rhythm cell.
+ * The figure a pattern writes, from the accompaniment entry: the pattern ENTRY's own, or the entry of one of the four words (`plan_accompaniment_entry_id`,
+ * R-745) in the snapshot the stage holds. NULL for another pattern, for a snapshot without the entry and for an entry that is a rhythm cell.
  */
 static const PatternAccompaniment *pattern_figure(const AccompContext *context, PlanAccompanimentPattern pattern) {
     const PatternEntry *entry = NULL;
     if (pattern == PLAN_ACCOMPANIMENT_ENTRY) {
         entry = context->entry;
-    } else if (pattern >= PLAN_ACCOMPANIMENT_BLOCK && pattern <= PLAN_ACCOMPANIMENT_OOM_PAH && context->composer_chords &&
-               context->composer_chords->knowledge) {
-        entry = knowledge_snapshot_pattern(context->composer_chords->knowledge, FIGURE_IDS[pattern]);
+    } else if (plan_accompaniment_entry_id(pattern) != NULL && context->composer_chords && context->composer_chords->knowledge) {
+        entry = knowledge_snapshot_pattern(context->composer_chords->knowledge, plan_accompaniment_entry_id(pattern));
     }
     return entry && entry->kind == PATTERN_KIND_ACCOMPANIMENT ? &entry->accompaniment : NULL;
 }

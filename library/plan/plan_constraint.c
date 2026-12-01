@@ -53,6 +53,21 @@ const SectionDescription *plan_node_section(const Plan *plan, NodeId id) {
     return node && node->kind == PLAN_NODE_SECTION ? &node->section : NULL;
 }
 
+const char *plan_accompaniment_entry_id(PlanAccompanimentPattern pattern) {
+    switch (pattern) {
+    case PLAN_ACCOMPANIMENT_BLOCK:
+        return "schoenberg.pattern.block";
+    case PLAN_ACCOMPANIMENT_ARPEGGIATED:
+        return "schoenberg.pattern.arpeggiated";
+    case PLAN_ACCOMPANIMENT_ALBERTI:
+        return "schoenberg.pattern.alberti";
+    case PLAN_ACCOMPANIMENT_OOM_PAH:
+        return "schoenberg.pattern.oom-pah";
+    default:
+        return NULL;
+    }
+}
+
 PlanResult plan_node_set_section(Plan *plan, NodeId id, const SectionDescription *description) {
     if (!plan || !description) {
         return PLAN_ERR_NULL;
