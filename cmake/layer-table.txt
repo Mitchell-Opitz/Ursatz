@@ -139,6 +139,7 @@ module composer-harmony composer/src/harmony composer/src/include/ursatz_compose
 module composer-motive composer/src/motive composer/src/include/ursatz_composer/motive.h composer/src/include/ursatz_composer/motive_analysis.h composer/src/include/ursatz_composer/motive_connect.h composer/src/include/ursatz_composer/motive_develop.h composer/src/include/ursatz_composer/motive_random.h composer/src/include/ursatz_composer/motive_render.h composer/src/include/ursatz_composer/motive_tones.h composer/src/include/ursatz_composer/motive_blueprint.h composer/src/include/ursatz_composer/variant_registry.h root composer/src composer/src/include composer/include
 module composer-melody composer/src/melody composer/src/include/ursatz_composer/melody_fill.h root composer/src composer/src/include composer/include
 module composer-texture composer/src/texture composer/src/include/ursatz_composer/accompaniment.h composer/src/include/ursatz_composer/voicing.h root composer/src composer/src/include composer/include
+module composer-lines composer/src/lines composer/src/include/ursatz_composer/lines.h root composer/src composer/src/include composer/include
 module composer-counterpoint composer/src/counterpoint composer/src/include/ursatz_composer/counterpoint.h root composer/src composer/src/include composer/include
 module composer-material composer/src/material composer/src/include/ursatz_composer/form_figure.h composer/src/include/ursatz_composer/form_return.h composer/src/include/ursatz_composer/given.h root composer/src composer/src/include composer/include
 module composer-grow composer/src/grow composer/src/include/ursatz_composer/grow_form.h composer/src/include/ursatz_composer/grow_types.h root composer/src composer/src/include composer/include
@@ -149,7 +150,7 @@ module composer-candidates composer/src/candidates composer/src/include/ursatz_c
 module composer-explain composer/src/explain composer/src/include/ursatz_composer/explain.h root composer/src composer/src/include composer/include
 module composer-request composer/src/api composer/src/preferences composer/src/include/ursatz_composer/corpus_seed.h composer/src/include/ursatz_composer/preferences.h root composer/src composer/src/include composer/include
 group composer-core composer-util composer-structure composer-fill composer-render composer-style
-group composer-operators composer-harmony composer-motive composer-melody composer-texture composer-counterpoint composer-material
+group composer-operators composer-harmony composer-motive composer-melody composer-texture composer-counterpoint composer-material composer-lines
 module cli           cli/src
 module gui           gui/backend/src   root gui/backend/src
 # The workshop (R-641): the API header, the coordinator and the service folders, lowest first (P63 B4, B5). Files of workshop/src include
@@ -200,6 +201,7 @@ uses composer-harmony model theory plan analysis composer-core common
 uses composer-motive model theory plan analysis io cjson composer-harmony composer-core common
 uses composer-melody model theory plan analysis composer-harmony composer-motive composer-core
 uses composer-texture model theory plan analysis chain io composer-harmony composer-core
+uses composer-lines model theory plan composer-harmony composer-texture composer-core
 uses composer-counterpoint model theory plan composer-harmony composer-core
 uses composer-material model theory plan composer-harmony composer-melody composer-core
 uses composer-grow model theory analysis plan cjson composer-api composer-harmony composer-motive composer-melody composer-material composer-core common
