@@ -124,6 +124,42 @@ static void check_velocity(void) {
     imported_score_destroy(&notes);
 }
 
+/* A note under the sustain pedal (R-836) plays until the pedal lifts: C4 written from tick 0 to 480 with the pedal down at 240 and up at 960 has the length of
+   960 ticks (1/2 whole note at 480 ticks per quarter), `end` stays the written end (1/4), and a file without the pedal plays its written length. */
+static void check_sustain(void) {
+    static const unsigned char SMF[] = {
+        0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xE0, /* format 0, one track, 480 */
+        0x4D, 0x54, 0x72, 0x6B, 0x00, 0x00, 0x00, 0x17,                                   /* the track, 23 bytes */
+        0x00, 0x90, 0x3C, 0x64,                                                           /* C4 on at tick 0 */
+        0x81, 0x70, 0xB0, 0x40, 0x7F,                                                     /* tick 240: pedal down */
+        0x81, 0x70, 0x80, 0x3C, 0x00,                                                     /* tick 480: C4 off */
+        0x83, 0x60, 0xB0, 0x40, 0x00,                                                     /* tick 960: pedal up */
+        0x00, 0xFF, 0x2F, 0x00};
+    ImportedScore notes;
+    CHECKF(imported_score_import_buffer(SMF, sizeof(SMF), IMPORTED_FORMAT_MIDI, &notes, NULL) == IMPORTED_SCORE_OK, "sustain: cannot import");
+    CHECKF(notes.sounding != NULL, "sustain: the import has no sounding ends");
+    AnalyzerPlayback playback;
+    CHECKF(analyzer_playback_build(&notes, &playback) == URSATZ_OK && playback.note_count == 1, "sustain: build");
+    CHECKF(rational_equals(playback.notes[0].length, rational_ratio(1, 2)), "sustain: length %lld/%lld", playback.notes[0].length.num,
+           playback.notes[0].length.den);
+    CHECKF(rational_equals(playback.end, rational_ratio(1, 4)), "sustain: end %lld/%lld", playback.end.num, playback.end.den);
+    analyzer_playback_destroy(&playback);
+    imported_score_destroy(&notes);
+
+    /* the same file without its controller events plays the written length */
+    static const unsigned char PLAIN[] = {
+        0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xE0,
+        0x4D, 0x54, 0x72, 0x6B, 0x00, 0x00, 0x00, 0x0D,
+        0x00, 0x90, 0x3C, 0x64, 0x83, 0x60, 0x80, 0x3C, 0x00, 0x00, 0xFF, 0x2F, 0x00};
+    CHECKF(imported_score_import_buffer(PLAIN, sizeof(PLAIN), IMPORTED_FORMAT_MIDI, &notes, NULL) == IMPORTED_SCORE_OK, "sustain: cannot import the plain file");
+    CHECKF(notes.sounding == NULL, "sustain: the plain file has sounding ends");
+    CHECKF(analyzer_playback_build(&notes, &playback) == URSATZ_OK && playback.note_count == 1, "sustain: build the plain file");
+    CHECKF(rational_equals(playback.notes[0].length, rational_ratio(1, 4)), "sustain: the plain length %lld/%lld", playback.notes[0].length.num,
+           playback.notes[0].length.den);
+    analyzer_playback_destroy(&playback);
+    imported_score_destroy(&notes);
+}
+
 /* The program and the percussion of each part (R-825): a file with the programs 56 and 73 on two channels and a note on channel 10 writes the programs
    56 and 73 and 0 for the drums, and "percussion": true on the drum part alone. */
 static void check_programs(void) {
@@ -261,6 +297,7 @@ int main(int argc, char **argv) {
     }
     check_scale();
     check_velocity();
+    check_sustain();
     check_programs();
     check_arguments();
     const char *name = smoke ? "test_playback_smoke" : "test_playback";

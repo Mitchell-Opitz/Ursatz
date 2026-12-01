@@ -698,7 +698,67 @@ static void test_import_with_tempo_rejects_bad_input_without_writing_outputs(voi
     midi_tempo_import_destroy(NULL);
 }
 
+/* --- the sustain pedal (R-836) --- */
+
+/* The tick a note of the import stops sounding at division 480 (time is ticks / 1920 of a whole note); -1 when it is not a whole number of ticks. */
+static long sounding_ticks(const MidiImport *import, size_t index) {
+    MusicalTime time = import->note_sounding[index];
+    long long ticks = time.value.num * 1920 / time.value.den;
+    return ticks * time.value.den == time.value.num * 1920 ? (long)ticks : -1;
+}
+
+/*
+ * C4 on channel 0 from tick 0 to 480 with the pedal down at tick 240 and up at tick 960 sounds to 960; D4 on channel 1 (no pedal events there)
+ * from 100 to 400 sounds to its end; E4 on channel 0 from 1000 to 1200, after the release, keeps its end. A file with no controller 64 has no
+ * note_sounding. A pedal never lifted holds every note to the end of the last note.
+ */
+static void test_import_gives_the_sounding_end_under_the_pedal(void) {
+    unsigned char track[] = {
+        0x00, 0x90, 0x3C, 0x64,       /* tick 0: C4 on, channel 0 */
+        0x64, 0x91, 0x3E, 0x64,       /* tick 100: D4 on, channel 1 */
+        0x81, 0x0C, 0xB0, 0x40, 0x7F, /* tick 240: pedal down, channel 0 */
+        0x81, 0x20, 0x81, 0x3E, 0x40, /* tick 400: D4 off */
+        0x50, 0x80, 0x3C, 0x40,       /* tick 480: C4 off */
+        0x83, 0x60, 0xB0, 0x40, 0x00, /* tick 960: pedal up */
+        0x28, 0x90, 0x40, 0x64,       /* tick 1000: E4 on, channel 0 */
+        0x81, 0x48, 0x80, 0x40, 0x40  /* tick 1200: E4 off */
+    };
+    unsigned char buf[128];
+    size_t size = test_smf_type0(buf, 480, track, sizeof(track));
+    MidiImport import;
+    assert(midi_importer_import_complete(buf, size, &import) == MIDI_IMPORT_OK);
+    assert(import.count == 3 && import.note_sounding != NULL);
+    assert(import.note_channels[0] == 0 && import.note_channels[1] == 1 && import.note_channels[2] == 0);
+    assert(sounding_ticks(&import, 0) == 960);  /* held by the pedal to its release */
+    assert(sounding_ticks(&import, 1) == 400);  /* another channel: its own end */
+    assert(sounding_ticks(&import, 2) == 1200); /* after the release: its own end */
+    midi_import_destroy(&import);
+    assert(import.note_sounding == NULL);
+
+    /* no controller 64: no note_sounding */
+    unsigned char plain[] = {0x00, 0x90, 0x3C, 0x64, 0x83, 0x60, 0x80, 0x3C, 0x40};
+    size = test_smf_type0(buf, 480, plain, sizeof(plain));
+    assert(midi_importer_import_complete(buf, size, &import) == MIDI_IMPORT_OK);
+    assert(import.count == 1 && import.note_sounding == NULL);
+    midi_import_destroy(&import);
+
+    /* a pedal that is never lifted holds a note to the end of the last note, here tick 700 */
+    unsigned char held[] = {
+        0x00, 0x90, 0x3C, 0x64,       /* tick 0: C4 on */
+        0x64, 0xB0, 0x40, 0x7F,       /* tick 100: pedal down */
+        0x82, 0x7C, 0x80, 0x3C, 0x40, /* tick 480: C4 off */
+        0x78, 0x90, 0x40, 0x64,       /* tick 600: E4 on */
+        0x64, 0x80, 0x40, 0x40        /* tick 700: E4 off */
+    };
+    size = test_smf_type0(buf, 480, held, sizeof(held));
+    assert(midi_importer_import_complete(buf, size, &import) == MIDI_IMPORT_OK);
+    assert(import.count == 2 && import.note_sounding != NULL);
+    assert(sounding_ticks(&import, 0) == 700 && sounding_ticks(&import, 1) == 700);
+    midi_import_destroy(&import);
+}
+
 int main(void) {
+    test_import_gives_the_sounding_end_under_the_pedal();
     test_sequence_of_notes();
     test_simultaneous_chord();
     test_spells_chromatic_scale_sharps_only();
