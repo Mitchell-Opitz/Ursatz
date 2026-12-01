@@ -287,7 +287,7 @@
         },
         {
           "type": "object",
-          "description": "The lines written beside the melody, bass and accompaniment of the composed theme (R-818, lines.md). B6 to B8 add counter_melody, layers and drums.",
+          "description": "The lines written beside the melody, bass and accompaniment of the composed theme (R-818, lines.md). B7 and B8 add layers and drums.",
           "properties": {
             "harmony": {
               "anyOf": [
@@ -325,6 +325,26 @@
                           }
                         ]
                       }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "counter_melody": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "description": "A counter-melody of its own rhythm against the melody (R-821).",
+                  "properties": {
+                    "side": {
+                      "enum": [
+                        "below",
+                        "above"
+                      ]
                     }
                   },
                   "additionalProperties": false

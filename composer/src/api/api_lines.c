@@ -71,6 +71,32 @@ static bool read_harmony(const cJSON *item, LinesHarmony *out, UrsatzError *erro
     return true;
 }
 
+static bool read_counter(const cJSON *item, LinesRequest *out, UrsatzError *error) {
+    out->counter_side = LINES_BELOW;
+    if (!cJSON_IsObject(item)) {
+        return refuse(error, "/lines/counter_melody", "counter_melody is null or {\"side\": \"below\" or \"above\"}");
+    }
+    for (const cJSON *member = item->child; member != NULL; member = member->next) {
+        if (strcmp(member->string, "side") != 0) {
+            char path[96];
+            snprintf(path, sizeof(path), "/lines/counter_melody/%.60s", member->string);
+            return refuse(error, path, "counter_melody takes side");
+        }
+    }
+    const cJSON *side = cJSON_GetObjectItemCaseSensitive(item, "side");
+    if (side != NULL && !cJSON_IsNull(side)) {
+        if (cJSON_IsString(side) && strcmp(side->valuestring, "below") == 0) {
+            out->counter_side = LINES_BELOW;
+        } else if (cJSON_IsString(side) && strcmp(side->valuestring, "above") == 0) {
+            out->counter_side = LINES_ABOVE;
+        } else {
+            return refuse(error, "/lines/counter_melody/side", "side is \"below\" or \"above\"");
+        }
+    }
+    out->has_counter = true;
+    return true;
+}
+
 UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowledge, const char *meter, LinesRequest *out, bool *given,
                             UrsatzError *error) {
     (void)knowledge;
@@ -95,7 +121,11 @@ UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowl
                 return URSATZ_ERR_REQUEST;
             }
             out->has_harmony = true;
-        } else if (strcmp(member->string, "counter_melody") == 0 || strcmp(member->string, "layers") == 0 || strcmp(member->string, "drums") == 0) {
+        } else if (strcmp(member->string, "counter_melody") == 0) {
+            if (!cJSON_IsNull(member) && !read_counter(member, out, error)) {
+                return URSATZ_ERR_REQUEST;
+            }
+        } else if (strcmp(member->string, "layers") == 0 || strcmp(member->string, "drums") == 0) {
             if (!cJSON_IsNull(member)) {
                 refuse(error, path, "this line is not built yet");
                 return URSATZ_ERR_REQUEST;

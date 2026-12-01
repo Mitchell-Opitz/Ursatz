@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include <plan/plan_state.h>
+#include <ursatz_composer/counterpoint.h>
+#include <ursatz_composer/fill_rng.h>
 
 #include "lines/lines_internal.h"
 #include "util/position.h"
@@ -68,11 +70,10 @@ static PlanResult add_table_row(Plan *plan, int voice, const char *role, const c
 }
 
 PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerChords *chords, unsigned long seed, LinesReport *report) {
-    (void)seed; /* the writers that draw (the counter-melody, the layers) take their rng from it */
     if (report != NULL) {
         memset(report, 0, sizeof(*report));
     }
-    if (plan == NULL || request == NULL || chords == NULL || !request->has_harmony) {
+    if (plan == NULL || request == NULL || chords == NULL || (!request->has_harmony && !request->has_counter)) {
         return plan == NULL ? PLAN_ERR_NULL : PLAN_OK;
     }
     LinesContext context;
@@ -87,6 +88,17 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
         result = harmony_line_write(plan, &context, &request->harmony, &local.harmony);
         if (result == PLAN_OK) {
             result = add_table_row(plan, LINES_VOICE_HARMONY, "harmony-line", "harmony line");
+        }
+    }
+    if (result == PLAN_OK && request->has_counter) {
+        FillRng rng;
+        fill_rng_seed(&rng, seed ^ 0x6c696e6573UL);
+        local.has_counter = true;
+        if (!counter_melody_write(plan, &context, request->counter_side, &rng, &local.counter)) {
+            result = PLAN_ERR_BAD_PAYLOAD;
+        }
+        if (result == PLAN_OK) {
+            result = add_table_row(plan, LINES_VOICE_COUNTER, "counter-melody", "counter-melody");
         }
     }
     lines_context_free(&context);

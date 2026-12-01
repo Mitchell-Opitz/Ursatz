@@ -300,6 +300,29 @@
                 "minimum": 0
               }
             }
+          },
+          "counter_melody": {
+            "type": "object",
+            "required": [
+              "onsets",
+              "notes",
+              "rests"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "onsets": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "notes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rests": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         }
       }

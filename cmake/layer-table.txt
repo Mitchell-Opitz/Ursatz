@@ -201,7 +201,7 @@ uses composer-harmony model theory plan analysis composer-core common
 uses composer-motive model theory plan analysis io cjson composer-harmony composer-core common
 uses composer-melody model theory plan analysis composer-harmony composer-motive composer-core
 uses composer-texture model theory plan analysis chain io composer-harmony composer-core
-uses composer-lines model theory plan composer-harmony composer-texture composer-core
+uses composer-lines model theory plan composer-harmony composer-texture composer-counterpoint composer-core
 uses composer-counterpoint model theory plan composer-harmony composer-lines composer-core
 uses composer-material model theory plan composer-harmony composer-melody composer-core
 uses composer-grow model theory analysis plan cjson composer-api composer-harmony composer-motive composer-melody composer-material composer-core common

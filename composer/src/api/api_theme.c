@@ -996,6 +996,15 @@ static cJSON *lines_reports_json(const LinesReport *reports, size_t count) {
                 cJSON_Delete(harmony);
             }
         }
+        if (ok && reports[t].has_counter) {
+            const LinesCounterReport *c = &reports[t].counter;
+            cJSON *counter = cJSON_CreateObject();
+            ok = counter && cJSON_AddNumberToObject(counter, "onsets", (double)c->onsets) && cJSON_AddNumberToObject(counter, "notes", (double)c->notes) &&
+                 cJSON_AddNumberToObject(counter, "rests", (double)c->rests) && cJSON_AddItemToObject(item, "counter_melody", counter);
+            if (!ok) {
+                cJSON_Delete(counter);
+            }
+        }
         if (!ok || !cJSON_AddItemToArray(array, item)) {
             cJSON_Delete(item);
             cJSON_Delete(array);

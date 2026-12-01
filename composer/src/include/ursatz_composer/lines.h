@@ -43,6 +43,8 @@ typedef struct {
 typedef struct {
     bool has_harmony;
     LinesHarmony harmony;
+    bool has_counter; /* a counter-melody (R-821) on the side counter_side of the melody */
+    LinesSide counter_side;
 } LinesRequest;
 
 /* What the harmony line did: the melody notes, and how many were answered by a third, a sixth, a held note, a chord tone, or rested. */
@@ -58,6 +60,8 @@ typedef struct {
 typedef struct {
     bool has_harmony;
     LinesHarmonyReport harmony;
+    bool has_counter;
+    LinesCounterReport counter;
 } LinesReport;
 
 /*
