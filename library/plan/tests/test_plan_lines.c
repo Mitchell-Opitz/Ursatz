@@ -10,6 +10,9 @@
 #include "ursatz_test_knowledge.h"
 
 /*
+ * The keyboard choices of a plan (R-832) are set and read back, refused outside the enums, round-tripped through the plan file,
+ * kept by a clone, and a plan without them writes no member.
+ *
  * The lines and the scoring of a plan (R-818, R-819): set and read back, every refusal of the checks, a JSON round trip of both, a
  * clone keeps both, and a plan with neither writes the same bytes as before (the document before and after plan_set_lines(NULL)).
  */
@@ -311,7 +314,79 @@ static void test_clone_and_plain(void) {
     plan_destroy(copy);
 }
 
+static void test_keyboard(void) {
+    Plan *plan = plan_create();
+    char *plain = to_text(plan);
+    assert(plan_keyboard(plan) == NULL && strstr(plain, "\"keyboard\"") == NULL);
+    PlanKeyboard keyboard = {PLAN_KEYBOARD_HANDS_LINES, PLAN_KEYBOARD_PEDAL_CHORDS};
+    assert(plan_set_keyboard(NULL, &keyboard) == PLAN_ERR_NULL);
+    assert(plan_set_keyboard(plan, &keyboard) == PLAN_OK);
+    assert(plan_keyboard(plan) != NULL && plan_keyboard(plan) != &keyboard);
+    assert(plan_keyboard(plan)->hands == PLAN_KEYBOARD_HANDS_LINES && plan_keyboard(plan)->pedal == PLAN_KEYBOARD_PEDAL_CHORDS);
+    assert(plan_keyboard(NULL) == NULL);
+
+    /* a value outside the enums is refused and nothing changes */
+    PlanKeyboard bad = {(PlanKeyboardHands)2, PLAN_KEYBOARD_PEDAL_NONE};
+    assert(plan_set_keyboard(plan, &bad) == PLAN_ERR_BAD_PAYLOAD);
+    bad = (PlanKeyboard){PLAN_KEYBOARD_HANDS_FIT, (PlanKeyboardPedal)3};
+    assert(plan_set_keyboard(plan, &bad) == PLAN_ERR_BAD_PAYLOAD);
+    bad = (PlanKeyboard){(PlanKeyboardHands)-1, PLAN_KEYBOARD_PEDAL_NONE};
+    assert(plan_set_keyboard(plan, &bad) == PLAN_ERR_BAD_PAYLOAD);
+    assert(plan_keyboard(plan)->hands == PLAN_KEYBOARD_HANDS_LINES && plan_keyboard(plan)->pedal == PLAN_KEYBOARD_PEDAL_CHORDS);
+
+    /* the plan file writes both words and reads them back byte for byte */
+    char *text = to_text(plan);
+    assert(strstr(text, "\"keyboard\": {") != NULL && strstr(text, "\"hands\": \"lines\"") != NULL &&
+           strstr(text, "\"pedal\": \"chords\"") != NULL);
+    Plan *read = NULL;
+    PlanJsonError error;
+    assert(plan_from_json(test_knowledge(), text, NULL, &read, &error) == PLAN_OK);
+    assert(plan_keyboard(read) != NULL && plan_keyboard(read)->hands == PLAN_KEYBOARD_HANDS_LINES &&
+           plan_keyboard(read)->pedal == PLAN_KEYBOARD_PEDAL_CHORDS);
+    char *again = to_text(read);
+    assert(strcmp(text, again) == 0);
+    free(again);
+    plan_destroy(read);
+
+    /* a file with a word the plan does not know, or a member missing, is refused at the member */
+    expect_refused(text, "\"hands\": \"lines\"", "\"hands\": \"both\"", "keyboard.hands");
+    expect_refused(text, "\"pedal\": \"chords\"", "\"pedal\": 3", "keyboard.pedal");
+    expect_refused(text, "\"pedal\": \"chords\"", "\"damper\": \"chords\"", "keyboard.pedal");
+    expect_refused(text, "\"keyboard\": {", "\"keyboard\": [], \"x\": {", "keyboard");
+
+    /* every pair of words survives the file */
+    for (int hands = 0; hands < 2; hands++) {
+        for (int pedal = 0; pedal < 3; pedal++) {
+            PlanKeyboard each = {(PlanKeyboardHands)hands, (PlanKeyboardPedal)pedal};
+            assert(plan_set_keyboard(plan, &each) == PLAN_OK);
+            char *one = to_text(plan);
+            assert(plan_from_json(test_knowledge(), one, NULL, &read, &error) == PLAN_OK);
+            assert(plan_keyboard(read)->hands == each.hands && plan_keyboard(read)->pedal == each.pedal);
+            plan_destroy(read);
+            free(one);
+        }
+    }
+
+    /* a clone keeps it and outlives the original */
+    Plan *copy = NULL;
+    assert(plan_clone(plan, &copy) == PLAN_OK);
+    assert(plan_keyboard(copy) != NULL && plan_keyboard(copy) != plan_keyboard(plan));
+    assert(plan_keyboard(copy)->hands == PLAN_KEYBOARD_HANDS_FIT && plan_keyboard(copy)->pedal == PLAN_KEYBOARD_PEDAL_PATTERN);
+    plan_destroy(plan);
+    assert(plan_keyboard(copy)->pedal == PLAN_KEYBOARD_PEDAL_PATTERN);
+
+    /* cleared, the plan writes the bytes it wrote before */
+    assert(plan_set_keyboard(copy, NULL) == PLAN_OK && plan_keyboard(copy) == NULL);
+    char *cleared = to_text(copy);
+    assert(strcmp(plain, cleared) == 0);
+    free(cleared);
+    free(plain);
+    free(text);
+    plan_destroy(copy);
+}
+
 int main(void) {
+    test_keyboard();
     test_set_and_read();
     test_refusals();
     test_round_trip();
