@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "K7 arrangement role: which lines of a game loop rest in a section role, and the pass each line enters in",
+  "type": "object",
+  "required": [
+    "content"
+  ],
+  "properties": {
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "section",
+        "rests"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "intro",
+            "body",
+            "turnaround",
+            "ending"
+          ]
+        },
+        "section": {
+          "enum": [
+            "core",
+            "auxiliary"
+          ]
+        },
+        "rests": {
+          "type": "array",
+          "maxItems": 12,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "melody",
+              "counter-melody",
+              "harmony-line",
+              "bass",
+              "chords",
+              "pad",
+              "accompaniment",
+              "drums",
+              "pedal",
+              "subject",
+              "answer",
+              "countersubject"
+            ]
+          }
+        },
+        "enter": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "pass"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "melody",
+                  "counter-melody",
+                  "harmony-line",
+                  "bass",
+                  "chords",
+                  "pad",
+                  "accompaniment",
+                  "drums",
+                  "pedal",
+                  "subject",
+                  "answer",
+                  "countersubject"
+                ]
+              },
+              "pass": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              }
+            }
+          }
+        }
+      }
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "summary"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

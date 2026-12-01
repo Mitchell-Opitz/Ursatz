@@ -1,0 +1,188 @@
+{
+  "schema": "ursatz-knowledge",
+  "schema_version": 1,
+  "source": "ursatz",
+  "entries": [
+    {
+      "id": "ursatz.function.intro",
+      "kind": "function",
+      "subtype": "arrangement-role",
+      "name": "intro",
+      "content": {
+        "code": "intro",
+        "section": "auxiliary",
+        "rests": [
+          "harmony-line",
+          "counter-melody",
+          "drums"
+        ]
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "VII",
+          "chapter": 3,
+          "section": "Sections within Pop Forms",
+          "note": "a change in instrumentation or volume marks a section boundary and gives the new section a higher energy level"
+        },
+        {
+          "source": "omt",
+          "part": "VII",
+          "chapter": 3,
+          "section": "Terminology and Basic Concepts",
+          "note": "introduction, outro and coda are auxiliary sections that frame the core ones (Summach 2012)"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "summary": "the intro plays without its harmony line, counter melody and drums"
+        }
+      ],
+      "version": 1
+    },
+    {
+      "id": "ursatz.function.loop-body",
+      "kind": "function",
+      "subtype": "arrangement-role",
+      "name": "loop body",
+      "content": {
+        "code": "body",
+        "section": "core",
+        "rests": [],
+        "enter": [
+          {
+            "role": "melody",
+            "pass": 1
+          },
+          {
+            "role": "bass",
+            "pass": 1
+          },
+          {
+            "role": "chords",
+            "pass": 1
+          },
+          {
+            "role": "accompaniment",
+            "pass": 1
+          },
+          {
+            "role": "pad",
+            "pass": 2
+          },
+          {
+            "role": "drums",
+            "pass": 2
+          },
+          {
+            "role": "harmony-line",
+            "pass": 2
+          },
+          {
+            "role": "counter-melody",
+            "pass": 3
+          }
+        ]
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "VII",
+          "chapter": 3,
+          "section": "Sections within Pop Forms",
+          "note": "a change in instrumentation or volume marks a section boundary and gives the new section a higher energy level"
+        },
+        {
+          "source": "omt",
+          "part": "VII",
+          "chapter": 3,
+          "section": "Terminology and Basic Concepts",
+          "note": "introduction, outro and coda are auxiliary sections that frame the core ones (Summach 2012)"
+        },
+        {
+          "source": "omt",
+          "part": "VII",
+          "chapter": 5,
+          "section": "Chorus",
+          "note": "a chorus has a denser or more active texture and a higher register; the passes a line enters in are Ursatz's default"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "summary": "the body adds lines pass by pass: melody, bass, chords and accompaniment from the first, pad, drums and harmony line from the second, counter melody from the third"
+        }
+      ],
+      "version": 1
+    },
+    {
+      "id": "ursatz.function.turnaround",
+      "kind": "function",
+      "subtype": "arrangement-role",
+      "name": "turnaround",
+      "content": {
+        "code": "turnaround",
+        "section": "auxiliary",
+        "rests": []
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "VII",
+          "chapter": 3,
+          "section": "Sections within Pop Forms",
+          "note": "a change in instrumentation or volume marks a section boundary and gives the new section a higher energy level"
+        },
+        {
+          "source": "omt",
+          "part": "VII",
+          "chapter": 3,
+          "section": "Terminology and Basic Concepts",
+          "note": "introduction, outro and coda are auxiliary sections that frame the core ones (Summach 2012)"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "summary": "the turnaround plays every line"
+        }
+      ],
+      "version": 1
+    },
+    {
+      "id": "ursatz.function.ending",
+      "kind": "function",
+      "subtype": "arrangement-role",
+      "name": "ending",
+      "content": {
+        "code": "ending",
+        "section": "auxiliary",
+        "rests": []
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "VII",
+          "chapter": 3,
+          "section": "Sections within Pop Forms",
+          "note": "a change in instrumentation or volume marks a section boundary and gives the new section a higher energy level"
+        },
+        {
+          "source": "omt",
+          "part": "VII",
+          "chapter": 3,
+          "section": "Terminology and Basic Concepts",
+          "note": "introduction, outro and coda are auxiliary sections that frame the core ones (Summach 2012)"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "summary": "the ending plays every line"
+        }
+      ],
+      "version": 1
+    }
+  ]
+}

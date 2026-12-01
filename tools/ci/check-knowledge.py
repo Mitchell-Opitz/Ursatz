@@ -232,6 +232,21 @@ LINE_ROLES = ["melody", "counter-melody", "harmony-line", "bass", "chords", "pad
               "answer", "countersubject"]
 
 
+def check_arrangement_role(path, entry):
+    """An arrangement role's rests and enter roles are line role names, each once (R-841)."""
+    content = entry.get("content")
+    if not isinstance(content, dict):
+        return
+    rests = content.get("rests")
+    if isinstance(rests, list) and (len(set(map(str, rests))) != len(rests) or any(role not in LINE_ROLES for role in rests)):
+        problem(path, entry["id"], "content.rests: not distinct line role names")
+    enter = content.get("enter")
+    if isinstance(enter, list):
+        names = [row.get("role") for row in enter if isinstance(row, dict)]
+        if len(set(map(str, names))) != len(names) or any(name not in LINE_ROLES for name in names):
+            problem(path, entry["id"], "content.enter: not distinct line role names")
+
+
 def check_instrument(path, entry):
     """A range runs low to high (required except for a General MIDI entry, which keeps none), a comfortable range sits inside it,
     each example's in_range follows the range, `percussion` goes with the percussion clef, and `keyboard` is a hand model of a keyboard instrument."""
@@ -859,6 +874,8 @@ def main(argv):
                     rule_entries.append((rel, entry))
                 if kind == "function" and subtype == "formal-function":
                     function_entries[entry_id] = (rel, entry)
+                if kind == "function" and subtype == "arrangement-role":
+                    check_arrangement_role(rel, entry)
                 if kind == "theme-type":
                     theme_type_entries[entry_id] = (rel, entry)
     for rel, entry_id, target in relations:
