@@ -16,7 +16,8 @@ typedef enum {
     INSTRUMENT_CLEF_TREBLE,
     INSTRUMENT_CLEF_BASS,
     INSTRUMENT_CLEF_ALTO,
-    INSTRUMENT_CLEF_TENOR
+    INSTRUMENT_CLEF_TENOR,
+    INSTRUMENT_CLEF_PERCUSSION
 } InstrumentClef;
 
 #define INSTRUMENT_STAVES_MAX 4
@@ -35,12 +36,18 @@ typedef struct {
     int comfortable_highest;
     int general_midi_program;
     bool sustain_pedal;
+    bool has_range;  /* false for a General MIDI instrument entry (R-817): no sounding range is kept, `lowest` and `highest` are 0 and 127 */
+    bool percussion; /* a drum kit: its notes are General MIDI percussion keys on channel 10 (R-816) */
 } Instrument;
+
+#define ENSEMBLE_SLOT_ROLES_MAX 12
 
 typedef struct {
     const char *instrument; /* the id of an instrument entry */
     const char *name;
     int players;
+    const char *roles[ENSEMBLE_SLOT_ROLES_MAX]; /* the line roles the slot plays (R-819), by name; role_count 0 when the slot lists none */
+    size_t role_count;
 } EnsembleSlot;
 
 typedef struct {
@@ -50,7 +57,8 @@ typedef struct {
     size_t slot_count;
 } EnsembleTemplate;
 
-/* True when `midi` lies from the instrument's lowest to its highest sounding note, both included. False for a NULL instrument. */
+/* True when `midi` lies from the instrument's lowest to its highest sounding note, both included; true for any MIDI number 0 to 127 when
+   the entry keeps no range (has_range false). False for a NULL instrument. */
 bool instrument_in_range(const Instrument *instrument, int midi);
 
 #endif

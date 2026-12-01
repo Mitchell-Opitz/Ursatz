@@ -228,12 +228,36 @@ def check_materials(materials, locations):
                 problem(path, material_id, "is not a rotation of %s" % relation["target"])
 
 
+LINE_ROLES = ["melody", "counter-melody", "harmony-line", "bass", "chords", "pad", "accompaniment", "drums", "pedal", "subject",
+              "answer", "countersubject"]
+
+
 def check_instrument(path, entry):
-    """A range runs low to high, a comfortable range sits inside it, and each example's in_range follows the range."""
+    """A range runs low to high (required except for a General MIDI entry, which keeps none), a comfortable range sits inside it,
+    each example's in_range follows the range, and `percussion` goes with the percussion clef."""
     content = entry.get("content")
     if not isinstance(content, dict):
         return
+    percussion = content.get("percussion")
+    if percussion is not None and not isinstance(percussion, bool):
+        problem(path, entry["id"], "percussion is not true or false")
+    clefs = content.get("clefs")
+    if isinstance(clefs, list):
+        if ("percussion" in clefs) != (percussion is True) or ("percussion" in clefs and clefs != ["percussion"]):
+            problem(path, entry["id"], "a percussion instrument has the one clef percussion, and only a percussion instrument has it")
     full = content.get("range")
+    if full is None and entry["id"].startswith("general-midi."):
+        if "comfortable_range" in content:
+            problem(path, entry["id"], "a comfortable range needs a range")
+        for number, example in enumerate(entry.get("examples", []), 1):
+            if isinstance(example, dict) and isinstance(example.get("midi"), int) and isinstance(example.get("in_range"), bool):
+                if example["in_range"] != (0 <= example["midi"] <= 127):
+                    problem(path, entry["id"], "example %d: a General MIDI entry has no range, so midi %d is %s" % (
+                        number, example["midi"], "in range" if 0 <= example["midi"] <= 127 else "not in range"))
+        return
+    if full is None:
+        problem(path, entry["id"], "range is missing (only a general-midi entry may leave it out)")
+        return
     if not isinstance(full, dict) or not all(isinstance(full.get(k), int) for k in ("lowest", "highest")):
         return
     if full["lowest"] > full["highest"]:
@@ -269,6 +293,11 @@ def check_ensemble(path, entry, instruments):
         if name in names:
             problem(path, entry["id"], "slot name '%s' is used twice" % name)
         names.append(name)
+        roles = slot.get("roles")
+        if roles is not None:
+            if (not isinstance(roles, list) or not 1 <= len(roles) <= 12 or len(set(map(str, roles))) != len(roles)
+                    or any(role not in LINE_ROLES for role in roles)):
+                problem(path, entry["id"], "slot '%s': roles are not 1 to 12 distinct line role names" % name)
     for number, example in enumerate(entry.get("examples", []), 1):
         if isinstance(example, dict) and isinstance(example.get("performers"), list) and example["performers"] != names:
             problem(path, entry["id"], "example %d: performers do not equal the slot names in order" % number)

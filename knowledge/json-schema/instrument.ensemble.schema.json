@@ -36,6 +36,28 @@
               "players": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "roles": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "melody",
+                    "counter-melody",
+                    "harmony-line",
+                    "bass",
+                    "chords",
+                    "pad",
+                    "accompaniment",
+                    "drums",
+                    "pedal",
+                    "subject",
+                    "answer",
+                    "countersubject"
+                  ]
+                }
               }
             }
           }

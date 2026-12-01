@@ -70,7 +70,7 @@ static void add_note_accent(Line *line, const char *id, long long onset_num, lon
 }
 
 static const Instrument PIANO = {"omt.instrument.piano", "Piano", "keyboard", 0, 2, {INSTRUMENT_CLEF_TREBLE, INSTRUMENT_CLEF_BASS}, 21, 108,
-                                 false, 0, 0, 0, true};
+                                 false, 0, 0, 0, true, true, false};
 
 /* melody: C5 D5 E5 F5 on the quarters of bar 1; bass: C3 and G3 on the halves. */
 static Movement *make_movement(const char *title) {
