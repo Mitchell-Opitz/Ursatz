@@ -16,6 +16,9 @@
 #include "model/pitch/pitch_numeric_value.h"
 #include "model/pitch/pitch_spelling.h"
 #include "model/pitch/tuning_system.h"
+#include "model/events/dynamics.h"
+#include "model/time/time_span.h"
+#include "theory/markings/dynamics_rules.h"
 
 #define PREFERRED_DIVISION 480u
 #define VOICE_ID_MAX (REALIZATION_ID_MAX + 16)
@@ -27,6 +30,11 @@ static MovementExportResult fail(char *message, size_t message_size, MovementExp
     return result;
 }
 
+/* The velocity of a level 0 (unmarked, today's MIDI_RENDER_NOTE_VELOCITY) and 1 pp to 6 ff; an accent adds ACCENT_BOOST (unmarked accented
+   is MIDI_RENDER_ACCENT_VELOCITY, 100). */
+static const unsigned char LEVEL_VELOCITY[7] = {64, 33, 49, 64, 80, 96, 112};
+#define ACCENT_BOOST 36
+
 /* --- the NoteEvents of a movement's performer notes --- */
 
 typedef struct {
@@ -37,6 +45,8 @@ typedef struct {
     int *staff;         /* of each event */
     bool *accent;       /* of each event: its note is accented */
     bool any_accent;
+    int *dynamic;       /* of each event: its note's level, 0 none to 6 ff (R-842) */
+    bool any_dynamic;
 } Built;
 
 static void built_release(Built *built) {
@@ -49,6 +59,7 @@ static void built_release(Built *built) {
     free(built->part_index);
     free(built->staff);
     free(built->accent);
+    free(built->dynamic);
     memset(built, 0, sizeof(*built));
 }
 
@@ -117,9 +128,10 @@ static MovementExportResult build_events(const Movement *movement, size_t count,
     built->part_index = calloc(count, sizeof(size_t));
     built->staff = calloc(count, sizeof(int));
     built->accent = calloc(count, sizeof(bool));
+    built->dynamic = calloc(count, sizeof(int));
     EntityID *tuning_id = NULL;
     TuningSystem *tuning = NULL;
-    bool ok = built->events != NULL && built->values != NULL && built->part_index != NULL && built->staff != NULL && built->accent != NULL &&
+    bool ok = built->events != NULL && built->values != NULL && built->part_index != NULL && built->staff != NULL && built->accent != NULL && built->dynamic != NULL &&
               entity_id_create("midi-note-number", &tuning_id) == ENTITY_ID_OK;
     if (ok && tuning_system_create(tuning_id, "MIDI note number", &tuning) != TUNING_SYSTEM_OK) {
         entity_id_destroy(tuning_id);
@@ -134,6 +146,8 @@ static MovementExportResult build_events(const Movement *movement, size_t count,
                 built->staff[built->count] = note->staff;
                 built->accent[built->count] = note->accent;
                 built->any_accent = built->any_accent || note->accent;
+                built->dynamic[built->count] = note->dynamic;
+                built->any_dynamic = built->any_dynamic || note->dynamic != 0;
                 built->count++;
             } else {
                 ok = false;
@@ -354,15 +368,18 @@ MovementExportResult movement_export_midi(const Movement *movement, const Moveme
     render.parts = build.parts;
     render.part_count = movement_part_count(movement);
     render.channel_per_part = movement_part_count(movement) > 1; /* one channel a part, as a score plays (R-816); one part is as ever */
-    /* An accented note sounds louder (R-798); with none accented no velocities are passed, so the file is as it always was. */
-    unsigned char *velocities = built.any_accent ? malloc(built.count) : NULL;
-    if (built.any_accent && velocities == NULL) {
+    /* A marked level and an accent sound louder (R-798, R-842: the level's velocity, plus 36 when accented, at most 127); with none of
+       either no velocities are passed, so the file is as it always was. */
+    bool any_velocity = built.any_accent || built.any_dynamic;
+    unsigned char *velocities = any_velocity ? malloc(built.count) : NULL;
+    if (any_velocity && velocities == NULL) {
         midi_build_release(&build);
         built_release(&built);
         return fail(message, message_size, MOVEMENT_EXPORT_ERR_ALLOC, "out of memory");
     }
     for (size_t i = 0; velocities != NULL && i < built.count; i++) {
-        velocities[i] = built.accent[i] ? MIDI_RENDER_ACCENT_VELOCITY : MIDI_RENDER_NOTE_VELOCITY;
+        int velocity = LEVEL_VELOCITY[built.dynamic[i]] + (built.accent[i] ? ACCENT_BOOST : 0);
+        velocities[i] = (unsigned char)(velocity > 127 ? 127 : velocity);
     }
     render.velocities = velocities;
 
@@ -387,6 +404,59 @@ MovementExportResult movement_export_midi(const Movement *movement, const Moveme
 }
 
 /* --- MusicXML --- */
+
+/*
+ * The directions of the marked notes (R-842): for each part, a Dynamics at its first note with a level and at each later note whose level
+ * differs from the part's previous marked note, over the note's own span, in the part's first staff. With no marked note nothing is made.
+ */
+static bool make_dynamics(const Movement *movement, const Built *built, Dynamics ***out, size_t **out_part, int **out_staff, size_t *out_count) {
+    *out = NULL;
+    *out_part = NULL;
+    *out_staff = NULL;
+    *out_count = 0;
+    if (!built->any_dynamic) {
+        return true;
+    }
+    Dynamics **dynamics = calloc(built->count, sizeof(*dynamics));
+    size_t *parts = calloc(built->count, sizeof(*parts));
+    int *staves = calloc(built->count, sizeof(*staves));
+    size_t count = 0;
+    size_t at = 0;
+    bool ok = dynamics != NULL && parts != NULL && staves != NULL;
+    for (size_t p = 0; ok && p < movement_part_count(movement); p++) {
+        const PerformerPart *part = movement_part_at(movement, p);
+        int previous = 0;
+        for (size_t k = 0; ok && k < performer_part_note_count(part); k++, at++) {
+            const PerformerNote *note = performer_part_note_at(part, k);
+            if (built->dynamic[at] == 0 || built->dynamic[at] == previous) {
+                continue;
+            }
+            previous = built->dynamic[at];
+            MusicalTime end;
+            TimeSpan span;
+            ok = musical_time_plus(note->onset, note->duration, &end) == MUSICAL_TIME_OK && time_span_make(note->onset, end, &span) == TIME_SPAN_OK &&
+                 dynamics_create_for_time_span(standard_markings_dynamic_word(previous), span, &dynamics[count]) == DYNAMICS_OK;
+            if (ok) {
+                parts[count] = p;
+                staves[count++] = 1;
+            }
+        }
+    }
+    if (!ok) {
+        for (size_t i = 0; i < count; i++) {
+            dynamics_destroy(dynamics[i]);
+        }
+        free(dynamics);
+        free(parts);
+        free(staves);
+        return false;
+    }
+    *out = dynamics;
+    *out_part = parts;
+    *out_staff = staves;
+    *out_count = count;
+    return true;
+}
 
 MovementExportResult movement_export_musicxml(const Work *work, const Movement *movement, char **out_xml, char *message,
                                               size_t message_size) {
@@ -442,8 +512,23 @@ MovementExportResult movement_export_musicxml(const Work *work, const Movement *
         keys[i].position = key->position;
         keys[i].part_index = 0;
     }
+    Dynamics **dynamics = NULL;
+    size_t *dynamics_part = NULL;
+    int *dynamics_staff = NULL;
+    size_t dynamics_count = 0;
+    if (!make_dynamics(movement, &built, &dynamics, &dynamics_part, &dynamics_staff, &dynamics_count)) {
+        free(parts);
+        free(keys);
+        free(pedals);
+        built_release(&built);
+        return fail(message, message_size, MOVEMENT_EXPORT_ERR_ALLOC, "out of memory");
+    }
     MusicXmlExportScore score;
     memset(&score, 0, sizeof(score));
+    score.dynamics = dynamics;
+    score.dynamics_part = dynamics_part;
+    score.dynamics_staff = dynamics_staff;
+    score.dynamics_count = dynamics_count;
     score.events = built.events;
     score.pitch_values = built.values;
     score.count = built.count;
@@ -462,6 +547,12 @@ MovementExportResult movement_export_musicxml(const Work *work, const Movement *
     score.composer = work != NULL ? work_composer(work) : NULL;
 
     MusicXmlExportResult written = musicxml_export_write_score(&score, out_xml);
+    for (size_t i = 0; i < dynamics_count; i++) {
+        dynamics_destroy(dynamics[i]);
+    }
+    free(dynamics);
+    free(dynamics_part);
+    free(dynamics_staff);
     free(parts);
     free(keys);
     free(pedals);
