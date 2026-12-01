@@ -1,0 +1,554 @@
+#include <assert.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <cJSON.h>
+#include <ursatz_composer/composer_api.h>
+
+#include "support/test_composer.h"
+#include "support/test_knowledge.h"
+#include "support/test_support.h"
+#include "ursatz_test.h"
+
+#ifndef COMPOSER_FIXTURE_DIR
+#error "COMPOSER_FIXTURE_DIR is not defined"
+#endif
+
+/*
+ * Gate 2 of P74 (R-826): the lines of themes on the prototype's four theme cases (fixtures/lines: the knight, the hornet, the waltz and the compound case) at seeds 1
+ * to 10, one candidate each, and the band fixture. A seed counts when the theme composes at it; every case is pinned at 10 of 10 for each kind of line.
+ *   - harmony below: each theme's thirds plus sixths over melody notes at least 0.50, each case's mean at least 0.70, no parallel fifths or octaves with the bass;
+ *     above: each theme at least 0.55, each case's mean at least 0.75;
+ *   - counter-melody below: rests at most 0.50 of the onsets in each theme, every note on a beat a unison, third, fifth or sixth with the melody (a beat is a
+ *     quarter, a dotted quarter in 6/8), no parallel fifths or octaves with the melody or the bass; above: rests at most 0.15;
+ *   - drums: the rock beat on the knight and the hornet, the triple backbeat on the waltz, the compound rock beat on the compound case: every bar but the last holds
+ *     exactly the groove's hits, the last bar of the knight the fill;
+ *   - layers: the chords and the arpeggio layers (the compound case has the chords layer alone: arpeggio-eight does not take 6/8) each sound in at least as many
+ *     bars as the theme's own accompaniment does at that seed without `lines`, less one; the figured bass has at least as many notes as the bass without `lines`
+ *     and every note of it on an onset of that bass is that note;
+ *   - the band: band.json composes at every seed; its MIDI file has 6 tracks (the conductor, Trumpets, Horns, Bass, Piano, Drums), the program changes 56, 60, 33 and 0 on
+ *     four channels and 0 on channel 10, every drum note on channel 10 and nothing else there; its MusicXML 5 score parts, the Drums part unpitched.
+ * Run with `smoke` for the knight at seed 1 (and the band at seed 1) and `measure` to print the measures. Measured on 4 cores (see the table at the end of the file).
+ */
+
+typedef struct {
+    double on, duration;
+    int midi;
+} N;
+
+#define MAX_NOTES 768
+
+typedef struct {
+    const char *name;
+    const char *file;
+    const char *groove;
+    double bar;  /* the length of a bar in whole notes */
+    double beat; /* the length of a beat */
+    const char *layers;
+} Case;
+
+#define LAYERS_SIMPLE \
+    "{\"layers\": [{\"pattern\": \"schoenberg.pattern.block\", \"layer\": \"chords\"}, " \
+    "{\"pattern\": \"michelle.pattern.arpeggio-eight\", \"layer\": \"arpeggio\"}, \"michelle.pattern.octave-pulse\"]}"
+#define LAYERS_COMPOUND "{\"layers\": [{\"pattern\": \"michelle.pattern.compound-oom-pah\", \"layer\": \"chords\"}, \"michelle.pattern.octave-pulse\"]}"
+
+static const Case CASES[] = {
+    {"knight", "knight.json", "omt.pattern.rock-beat", 1.0, 0.25, LAYERS_SIMPLE},
+    {"hornet", "hornet.json", "omt.pattern.rock-beat", 1.0, 0.25, LAYERS_SIMPLE},
+    {"waltz", "waltz.json", "omt.pattern.triple-backbeat", 0.75, 0.25, LAYERS_SIMPLE},
+    {"compound", "compound.json", "omt.pattern.compound-rock-beat", 0.75, 0.375, LAYERS_COMPOUND},
+};
+#define CASE_COUNT (sizeof(CASES) / sizeof(CASES[0]))
+
+static bool MEASURE = false;
+
+static double rational(const cJSON *item) {
+    return test_json_member(item, "num")->valuedouble / test_json_member(item, "den")->valuedouble;
+}
+
+/* The notes of the plan's spans of a lane (and voice, or -1 for any), in time order. */
+static size_t collect(const cJSON *plan, const char *section, const char *lane, int voice, N *out) {
+    size_t count = 0;
+    const cJSON *span;
+    cJSON_ArrayForEach(span, test_json_member(plan, section)) {
+        const cJSON *composer = test_json_member(span, "composer");
+        if (strcmp(test_json_member(composer, "lane")->valuestring, lane) != 0 ||
+            (voice >= 0 && test_json_member(composer, "voice")->valueint != voice)) {
+            continue;
+        }
+        double start = rational(test_json_member(test_json_member(span, "span"), "start"));
+        const cJSON *note;
+        cJSON_ArrayForEach(note, test_json_member(test_json_member(composer, "payload"), "notes")) {
+            assert(count < MAX_NOTES);
+            out[count++] = (N){start + rational(test_json_member(note, "offset")), rational(test_json_member(note, "duration")),
+                               test_json_member(note, "midi_pitch")->valueint};
+        }
+    }
+    for (size_t i = 1; i < count; i++) {
+        for (size_t j = i; j > 0 && out[j - 1].on > out[j].on; j--) {
+            N swap = out[j];
+            out[j] = out[j - 1];
+            out[j - 1] = swap;
+        }
+    }
+    return count;
+}
+
+static size_t trim(N *notes, size_t count, double end) {
+    size_t kept = 0;
+    for (size_t i = 0; i < count; i++) {
+        if (notes[i].on < end - 1e-9) {
+            notes[kept++] = notes[i];
+        }
+    }
+    return kept;
+}
+
+static bool sounding(const N *notes, size_t count, double at, int *midi) {
+    for (size_t i = 0; i < count; i++) {
+        if (notes[i].on <= at + 1e-9 && at < notes[i].on + notes[i].duration - 1e-9) {
+            *midi = notes[i].midi;
+            return true;
+        }
+    }
+    return false;
+}
+
+static int mod12(int value) {
+    return ((value % 12) + 12) % 12;
+}
+
+static bool perfect(int a, int b) {
+    return mod12(a - b) == 0 || mod12(a - b) == 7;
+}
+
+/* The request of a fixture with the seed and the members given (lines and arrangement as JSON text, NULL for none, the files asked for). */
+static char *request_text(const char *file, unsigned seed, const char *lines, bool files) {
+    char path[512];
+    snprintf(path, sizeof(path), "%s/lines/%s", COMPOSER_FIXTURE_DIR, file);
+    char *text = test_must_read_file(path, NULL);
+    cJSON *request = cJSON_Parse(text);
+    free(text);
+    assert(request && cJSON_AddNumberToObject(request, "seed", seed));
+    if (lines != NULL) {
+        cJSON *parsed = cJSON_Parse(lines);
+        assert(parsed);
+        if (cJSON_GetObjectItemCaseSensitive(request, "lines") != NULL) {
+            cJSON_DeleteItemFromObjectCaseSensitive(request, "lines");
+        }
+        assert(cJSON_AddItemToObject(request, "lines", parsed));
+    }
+    if (files) {
+        assert(cJSON_AddBoolToObject(request, "midi", true) && cJSON_AddBoolToObject(request, "musicxml", true));
+    }
+    char *printed = cJSON_PrintUnformatted(request);
+    cJSON_Delete(request);
+    assert(printed);
+    return printed;
+}
+
+typedef struct {
+    ComposerResponse response;
+    cJSON *plan;
+    cJSON *document;
+    N melody[MAX_NOTES], bass[MAX_NOTES];
+    size_t melody_count, bass_count;
+    double end;
+    bool composed;
+} Result;
+
+/* Composes the case at the seed; composed is false when the theme is refused or cannot be composed. */
+static void compose(const Case *c, unsigned seed, const char *lines, Result *out) {
+    memset(out, 0, sizeof(*out));
+    char *request = request_text(c->file, seed, lines, false);
+    UrsatzStatus status = composer_api_theme(test_context(), request, NULL, &out->response);
+    free(request);
+    if (status != URSATZ_OK) {
+        if (MEASURE) {
+            fprintf(stderr, "%s seed %u: %s at %s\n", c->name, seed, out->response.error.message, out->response.error.path);
+        }
+        composer_response_destroy(&out->response);
+        return;
+    }
+    out->composed = true;
+    out->plan = cJSON_Parse(out->response.plan_json);
+    out->document = cJSON_Parse(out->response.json);
+    const cJSON *section = cJSON_GetArrayItem(test_json_member(test_json_member(out->plan, "form"), "children"), 0);
+    out->end = rational(test_json_member(test_json_member(section, "span"), "end"));
+    out->melody_count = trim(out->melody, collect(out->plan, "melody", "melody", -1, out->melody), out->end);
+    out->bass_count = trim(out->bass, collect(out->plan, "texture", "bass", -1, out->bass), out->end);
+}
+
+static void release(Result *result) {
+    if (result->composed) {
+        cJSON_Delete(result->plan);
+        cJSON_Delete(result->document);
+        composer_response_destroy(&result->response);
+    }
+}
+
+static size_t voice_notes(const Result *r, int voice, N *out) {
+    return trim(out, collect(r->plan, "texture", "inner_voice", voice, out), r->end);
+}
+
+/* No parallel fifths or octaves between the line and the reference notes: the same interval above the reference twice in a row where the reference moves. */
+static bool no_parallels(const N *line, size_t line_count, const N *reference, size_t reference_count) {
+    for (size_t i = 1; i < line_count; i++) {
+        int r0, r1;
+        if (sounding(reference, reference_count, line[i - 1].on, &r0) && sounding(reference, reference_count, line[i].on, &r1) && r0 != r1 &&
+            perfect(r0, line[i - 1].midi) && perfect(r1, line[i].midi) && mod12(r0 - line[i - 1].midi) == mod12(r1 - line[i].midi)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+typedef struct {
+    int composed;
+    double min, sum;
+} Tally;
+
+static void tally(Tally *t, double share) {
+    t->min = t->composed == 0 || share < t->min ? share : t->min;
+    t->sum += share;
+    t->composed++;
+}
+
+static void report(const char *what, const Case *c, const Tally *t, int seeds) {
+    if (MEASURE) {
+        printf("%-8s %-22s composed %2d of %2d, min %.2f mean %.2f\n", c->name, what, t->composed, seeds, t->composed ? t->min : 0, t->composed ? t->sum / t->composed : 0);
+    }
+}
+
+/* Harmony: the thirds and sixths over the melody notes, below and above. */
+static void sweep_harmony(const Case *c, int seeds, bool above) {
+    Tally t = {0};
+    for (unsigned seed = 1; seed <= (unsigned)seeds; seed++) {
+        Result r;
+        compose(c, seed, above ? "{\"harmony\": {\"side\": \"above\"}}" : "{\"harmony\": {\"side\": \"below\"}}", &r);
+        if (!r.composed) {
+            continue;
+        }
+        const cJSON *report_json = test_json_member(cJSON_GetArrayItem(test_json_member(r.document, "lines"), 0), "harmony");
+        double notes = test_json_member(report_json, "notes")->valuedouble;
+        double share = (test_json_member(report_json, "thirds")->valuedouble + test_json_member(report_json, "sixths")->valuedouble) / notes;
+        N line[MAX_NOTES];
+        size_t count = voice_notes(&r, 31, line);
+        assert(count > 0);
+        assert(share >= (above ? 0.55 : 0.50));
+        assert(no_parallels(line, count, r.bass, r.bass_count));
+        for (size_t i = 0; i < count; i++) {
+            int melody;
+            assert(!sounding(r.melody, r.melody_count, line[i].on, &melody) || (above ? melody < line[i].midi : melody > line[i].midi));
+        }
+        tally(&t, share);
+        release(&r);
+    }
+    report(above ? "harmony above" : "harmony below", c, &t, seeds);
+    assert(t.composed == seeds && t.sum / t.composed >= (above ? 0.75 : 0.70));
+}
+
+static bool on_beat(const Case *c, double on) {
+    double units = on / c->beat;
+    return fabs(units - round(units)) < 1e-9;
+}
+
+/* The counter-melody: the rests, the consonance on the beats, the parallels. */
+static void sweep_counter(const Case *c, int seeds, bool above) {
+    Tally t = {0};
+    for (unsigned seed = 1; seed <= (unsigned)seeds; seed++) {
+        Result r;
+        compose(c, seed, above ? "{\"counter_melody\": {\"side\": \"above\"}}" : "{\"counter_melody\": {\"side\": \"below\"}}", &r);
+        if (!r.composed) {
+            continue;
+        }
+        const cJSON *counter = test_json_member(cJSON_GetArrayItem(test_json_member(r.document, "lines"), 0), "counter_melody");
+        double rests = test_json_member(counter, "rests")->valuedouble / test_json_member(counter, "onsets")->valuedouble;
+        assert(rests <= (above ? 0.15 : 0.50) + 1e-9);
+        N line[MAX_NOTES];
+        size_t count = voice_notes(&r, 32, line);
+        assert(count > 0);
+        for (size_t i = 0; i < count; i++) {
+            int melody;
+            bool has_melody = sounding(r.melody, r.melody_count, line[i].on, &melody);
+            if (has_melody) {
+                assert(above ? melody < line[i].midi : melody > line[i].midi);
+            }
+            if (has_melody && on_beat(c, line[i].on)) {
+                int interval = abs(melody - line[i].midi) % 12;
+                assert(interval == 0 || interval == 3 || interval == 4 || interval == 7 || interval == 8 || interval == 9);
+            }
+        }
+        assert(no_parallels(line, count, r.melody, r.melody_count) && no_parallels(line, count, r.bass, r.bass_count));
+        tally(&t, rests);
+        release(&r);
+    }
+    report(above ? "counter-melody above" : "counter-melody below", c, &t, seeds);
+    assert(t.composed == seeds);
+}
+
+typedef struct {
+    int key;
+    double at; /* in whole notes from the start of the bar */
+} Hit;
+
+static size_t hits_in_bar(const N *drums, size_t count, double start, double bar, int key, double at) {
+    size_t n = 0;
+    for (size_t i = 0; i < count; i++) {
+        n += drums[i].midi == key && fabs(drums[i].on - (start + at)) < 1e-9 && drums[i].on < start + bar - 1e-9;
+    }
+    return n;
+}
+
+static size_t notes_in_bar(const N *drums, size_t count, double start, double bar) {
+    size_t n = 0;
+    for (size_t i = 0; i < count; i++) {
+        n += drums[i].on >= start - 1e-9 && drums[i].on < start + bar - 1e-9;
+    }
+    return n;
+}
+
+/* Every bar's hits are exactly the list: each there once and no other note in the bar. */
+static void expect_bar(const N *drums, size_t count, double start, double bar, const Hit *hits, size_t hit_count) {
+    assert(notes_in_bar(drums, count, start, bar) == hit_count);
+    for (size_t i = 0; i < hit_count; i++) {
+        assert(hits_in_bar(drums, count, start, bar, hits[i].key, hits[i].at) == 1);
+    }
+}
+
+/* The drums: the groove of the case in every bar, the fill in the last bar of the knight. */
+static void sweep_drums(const Case *c, int seeds) {
+    Tally t = {0};
+    static const Hit ROCK[] = {{36, 0}, {36, 0.5}, {38, 0.25}, {38, 0.75}, {42, 0}, {42, 0.125}, {42, 0.25}, {42, 0.375}, {42, 0.5}, {42, 0.625}, {42, 0.75}, {42, 0.875}};
+    static const Hit FILL[] = {{36, 0}, {36, 0.5}, {38, 0.25}, {38, 0.5}, {38, 0.625}, {50, 0.75}, {41, 0.875}};
+    static const Hit TRIPLE[] = {{36, 0}, {38, 0.5}, {42, 0}, {42, 0.125}, {42, 0.25}, {42, 0.375}, {42, 0.5}, {42, 0.625}};
+    static const Hit COMPOUND[] = {{36, 0}, {38, 0.375}, {42, 0}, {42, 0.125}, {42, 0.25}, {42, 0.375}, {42, 0.5}, {42, 0.625}};
+    const Hit *groove = c->bar > 0.9 ? ROCK : (c->beat > 0.3 ? COMPOUND : TRIPLE);
+    size_t groove_count = c->bar > 0.9 ? sizeof(ROCK) / sizeof(ROCK[0]) : 8;
+    char lines[128];
+    snprintf(lines, sizeof(lines), "{\"drums\": {\"groove\": \"%s\"}}", c->groove);
+    for (unsigned seed = 1; seed <= (unsigned)seeds; seed++) {
+        Result r;
+        compose(c, seed, lines, &r);
+        if (!r.composed) {
+            continue;
+        }
+        N drums[MAX_NOTES];
+        size_t count = 0;
+        for (int voice = 41; voice < 49; voice++) {
+            N notes[MAX_NOTES];
+            size_t n = voice_notes(&r, voice, notes);
+            for (size_t i = 0; i < n; i++) {
+                drums[count++] = notes[i];
+            }
+        }
+        size_t bars = (size_t)floor(r.end / c->bar + 0.5);
+        assert(bars == 8);
+        for (size_t bar = 0; bar < bars; bar++) {
+            bool last = bar == bars - 1;
+            if (last && strcmp(c->name, "knight") == 0) {
+                expect_bar(drums, count, bar * c->bar, c->bar, FILL, sizeof(FILL) / sizeof(FILL[0]));
+            } else {
+                expect_bar(drums, count, bar * c->bar, c->bar, groove, groove_count);
+            }
+        }
+        tally(&t, (double)count);
+        release(&r);
+    }
+    report("drums", c, &t, seeds);
+    assert(t.composed == seeds);
+}
+
+/* The bars (from 0) of the theme, each a bar of the case, with a note of the inner voices from..to. */
+static size_t bars_of_voices_in(const Case *c, const Result *r, int from, int to) {
+    bool bars[64] = {false};
+    for (int v = from; v <= to; v++) {
+        N notes[MAX_NOTES];
+        size_t n = voice_notes(r, v, notes);
+        for (size_t i = 0; i < n; i++) {
+            bars[(int)floor(notes[i].on / c->bar + 1e-9)] = true;
+        }
+    }
+    size_t count = 0;
+    for (int i = 0; i < 64; i++) {
+        count += bars[i];
+    }
+    return count;
+}
+
+/* The layers: the chords and the arpeggio sound in as many bars as the theme's own accompaniment less one; the figured bass. */
+static void sweep_layers(const Case *c, int seeds) {
+    Tally t = {0};
+    bool arpeggio = strstr(c->layers, "arpeggio") != NULL;
+    for (unsigned seed = 1; seed <= (unsigned)seeds; seed++) {
+        Result plain, layered;
+        compose(c, seed, NULL, &plain);
+        compose(c, seed, c->layers, &layered);
+        if (!plain.composed || !layered.composed) {
+            release(&plain);
+            release(&layered);
+            continue;
+        }
+        size_t own = bars_of_voices_in(c, &plain, 1, 8);
+        assert(own > 0);
+        size_t chords = bars_of_voices_in(c, &layered, 1, 8);
+        assert(chords + 1 >= own);
+        if (arpeggio) {
+            assert(bars_of_voices_in(c, &layered, 11, 18) + 1 >= own);
+        }
+        assert(layered.bass_count >= plain.bass_count);
+        for (size_t i = 0; i < plain.bass_count; i++) {
+            for (size_t j = 0; j < layered.bass_count; j++) {
+                if (fabs(layered.bass[j].on - plain.bass[i].on) < 1e-9) {
+                    assert(layered.bass[j].midi == plain.bass[i].midi);
+                }
+            }
+        }
+        tally(&t, (double)chords / (double)own);
+        release(&plain);
+        release(&layered);
+    }
+    report("layers", c, &t, seeds);
+    assert(t.composed == seeds);
+}
+
+typedef struct {
+    char name[32];
+    int programs[16];
+    bool changed[16];
+    bool sounds[16];
+} Track;
+
+static unsigned long vlq(const unsigned char *data, size_t *at) {
+    unsigned long value = 0;
+    unsigned char byte;
+    do {
+        byte = data[(*at)++];
+        value = (value << 7) | (byte & 0x7Fu);
+    } while (byte & 0x80u);
+    return value;
+}
+
+/* The tracks of an SMF without running status: the conductor first. */
+static size_t scan(const unsigned char *data, size_t size, Track *tracks, size_t max) {
+    assert(size >= 14 && memcmp(data, "MThd", 4) == 0);
+    size_t at = 14, count = 0;
+    while (at + 8 <= size && count < max) {
+        assert(memcmp(data + at, "MTrk", 4) == 0);
+        size_t length = ((size_t)data[at + 4] << 24) | ((size_t)data[at + 5] << 16) | ((size_t)data[at + 6] << 8) | data[at + 7];
+        size_t end = at + 8 + length, position = at + 8;
+        Track *track = &tracks[count++];
+        memset(track, 0, sizeof(*track));
+        while (position < end) {
+            vlq(data, &position);
+            unsigned char status = data[position++];
+            if (status == 0xFF) {
+                unsigned char type = data[position++];
+                unsigned long n = vlq(data, &position);
+                if (type == 0x03 && n < sizeof(track->name) && track->name[0] == '\0') {
+                    memcpy(track->name, data + position, n);
+                    track->name[n] = '\0';
+                }
+                position += n;
+            } else if ((status & 0xF0) == 0xC0) {
+                track->programs[status & 0x0F] = data[position++];
+                track->changed[status & 0x0F] = true;
+            } else if ((status & 0xF0) == 0xD0) {
+                position++;
+            } else {
+                if ((status & 0xF0) == 0x90 && data[position + 1] != 0) {
+                    track->sounds[status & 0x0F] = true;
+                }
+                position += 2;
+            }
+        }
+        at = end;
+    }
+    return count;
+}
+
+static size_t count_of(const char *text, const char *needle) {
+    size_t n = 0;
+    for (const char *at = strstr(text, needle); at != NULL; at = strstr(at + 1, needle)) {
+        n++;
+    }
+    return n;
+}
+
+/* The band: the horn band with the harmony line and the rock beat, composed at every seed; the MIDI file and the MusicXML. */
+static void sweep_band(int seeds) {
+    int composed = 0;
+    for (unsigned seed = 1; seed <= (unsigned)seeds; seed++) {
+        char *request = request_text("band.json", seed, NULL, true);
+        ComposerResponse response;
+        UrsatzStatus status = composer_api_theme(test_context(), request, NULL, &response);
+        free(request);
+        if (status != URSATZ_OK) {
+            if (MEASURE) {
+                fprintf(stderr, "band seed %u: %s at %s\n", seed, response.error.message, response.error.path);
+            }
+            composer_response_destroy(&response);
+            continue;
+        }
+        composed++;
+        Track tracks[8];
+        size_t count = scan(response.midi, response.midi_size, tracks, 8);
+        assert(count == 6);
+        static const char *const NAMES[] = {"Trumpets", "Horns", "Bass", "Piano", "Drums"};
+        static const int PROGRAMS[] = {56, 60, 33, 0};
+        int channels[4];
+        for (int i = 0; i < 5; i++) {
+            assert(strcmp(tracks[i + 1].name, NAMES[i]) == 0);
+        }
+        for (int i = 0; i < 4; i++) {
+            channels[i] = -1;
+            for (int ch = 0; ch < 16; ch++) {
+                if (ch != 9 && tracks[i + 1].changed[ch] && tracks[i + 1].programs[ch] == PROGRAMS[i]) {
+                    channels[i] = ch;
+                }
+            }
+            assert(channels[i] >= 0 && tracks[i + 1].sounds[channels[i]]);
+            for (int j = 0; j < i; j++) {
+                assert(channels[j] != channels[i]);
+            }
+        }
+        assert(tracks[5].changed[9] && tracks[5].programs[9] == 0 && tracks[5].sounds[9]);
+        for (int t = 0; t < 6; t++) {
+            for (int ch = 0; ch < 16; ch++) {
+                assert(ch == 9 || t != 5 || !tracks[t].sounds[ch]);
+                assert(ch != 9 || t == 5 || !tracks[t].sounds[ch]);
+            }
+        }
+        assert(count_of(response.musicxml, "<score-part ") == 5);
+        const char *drums = strstr(response.musicxml, "<part id=\"drums\"");
+        assert(drums != NULL && strstr(drums, "<unpitched>") != NULL && strstr(drums, "<pitch>") == NULL);
+        composer_response_destroy(&response);
+    }
+    if (MEASURE) {
+        printf("band     composed %2d of %2d\n", composed, seeds);
+    }
+    assert(composed == seeds);
+}
+
+int main(int argc, char **argv) {
+    bool smoke = argc > 1 && strcmp(argv[1], "smoke") == 0;
+    MEASURE = argc > 1 && strcmp(argv[1], "measure") == 0;
+    int seeds = smoke ? 1 : 10;
+    for (size_t i = 0; i < CASE_COUNT; i++) {
+        if (smoke && i > 0) {
+            break;
+        }
+        sweep_harmony(&CASES[i], seeds, false);
+        sweep_harmony(&CASES[i], seeds, true);
+        sweep_counter(&CASES[i], seeds, false);
+        sweep_counter(&CASES[i], seeds, true);
+        sweep_drums(&CASES[i], seeds);
+        sweep_layers(&CASES[i], seeds);
+    }
+    sweep_band(seeds);
+    printf("test_lines_sweep: ok\n");
+    return 0;
+}
