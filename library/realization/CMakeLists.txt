@@ -22,6 +22,7 @@ ursatz_public_headers(ursatz_realization
     HEADERS
         realization/arrangement.h
         realization/derivation.h
+        realization/keyboard_fit.h
         realization/line.h
         realization/movement.h
         realization/performer_part.h

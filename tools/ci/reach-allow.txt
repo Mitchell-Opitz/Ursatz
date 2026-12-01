@@ -57,23 +57,3 @@ library/realization/playability.c musical_time_of  # helper of playability_check
 library/realization/playability.c pedal_down  # helper of playability_check, which no application calls until P75 B5; the line goes when B5 calls it
 library/realization/playability.c pedal_holds  # helper of playability_check, which no application calls until P75 B5; the line goes when B5 calls it
 library/realization/playability.c span_of  # helper of playability_check, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c above_lowest_bass  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c below_highest_melody  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c bounds  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c compare_role_of  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c compare_slots  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c contains  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c distinct_with  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c fingers  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c keyboard_fit  # no application calls it until P75 B5 (the render calls it); its tests call it
-library/realization/keyboard_fit.c one_key_one_note  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c pedal_down  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c pitch_class_sounds  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c place_melody_or_bass  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c place_other  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c position  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c role_class  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c roles_of  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c takes  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c takes_after_cut  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it
-library/realization/keyboard_fit.c write_back  # helper of keyboard_fit, which no application calls until P75 B5; the line goes when B5 calls it

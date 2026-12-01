@@ -61,6 +61,7 @@ add_library(ursatz_composer_engine STATIC
     explain/explain.c
     render/render.c
     render/movement_build.c
+    render/movement_keyboard.c
     render/export.c
     structure/fill_target.c
     fill/fill_operator.c

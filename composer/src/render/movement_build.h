@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include <realization/movement.h>
 #include <realization/realization.h>
 #include <realization/work.h>
 #include <theory/knowledge/knowledge_snapshot.h>
@@ -44,6 +45,18 @@ PlanExportResult rendered_plan_work(const RenderedPlan *rendered, const PlanExpo
  * An id that two notes would share (the reduction adds -2, -3) does not occur: a plan note is written once.
  */
 bool rendered_plan_note_id(const RenderedPlan *rendered, size_t event, char out[REALIZATION_ID_MAX]);
+
+/*
+ * The sustain pedal and the hands of a movement's keyboard parts (R-832), called by rendered_plan_work after the lines are scored when
+ * the render has the plan's keyboard choices (`has_keyboard`). For each part whose K12 instrument has a sustain pedal, unless the
+ * pedal is `none`: `chords` writes a sustain marking per chord of the render, clipped to the piece's end (a chord that starts before
+ * the last marking ends, and an empty one, are skipped); `pattern` writes one only for a chord that starts inside an accompaniment whose
+ * K11 pattern has `pedal` chord (the entry of `pattern_id`, else of the four words), clipped to that accompaniment's end. Then with
+ * hands `fit` each part whose instrument has keyboard fields is fitted to two hands (keyboard_fit.h) under that pedal.
+ * PLAN_EXPORT_ERR_NOT_REPRESENTABLE ("the pedal of part <id> cannot be written", "the hands of part <id> cannot be fitted").
+ */
+PlanExportResult movement_keyboard(Movement *movement, const RenderedPlan *rendered, const KnowledgeSnapshot *knowledge,
+                                   PlanExportError *error);
 
 /* Writes a printf-style message into the export error (nothing for a NULL error). */
 void render_set_message(PlanExportError *error, const char *format, ...);

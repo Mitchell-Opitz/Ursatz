@@ -458,6 +458,9 @@ PlanExportResult rendered_plan_work(const RenderedPlan *rendered, const PlanExpo
     if (status == PLAN_EXPORT_OK) {
         status = score_movement(work, movement, rendered, &options, knowledge, error);
     }
+    if (status == PLAN_EXPORT_OK && rendered->has_keyboard) {
+        status = movement_keyboard(movement, rendered, knowledge, error);
+    }
     if (status == PLAN_EXPORT_OK && (result = work_add_movement(work, movement)) != REALIZATION_OK) {
         status = realization_failed(result, "movement", error);
     }
