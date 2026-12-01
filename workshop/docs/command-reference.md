@@ -84,6 +84,16 @@ Library pieces: import, change, delete and analyze again the pieces a person upl
 | `library.delete` | `piece:<id>` | none | Delete a library piece and its files |
 | `library.reanalyze` | `piece:<id>` | none | Analyze a library piece again from its stored source |
 
+## Lines
+
+The lines of a theme and the parts that play them
+
+| Command | Target | Params | Does |
+|---|---|---|---|
+| `lines.set` | `item:<id>@v<n>` | `[lines object]` | Set the lines (harmony, counter-melody, layers, drums) of a theme's request |
+| `lines.arrange` | `item:<id>@v<n>` | `[arrangement object]` | Give the lines of a theme or piece to parts by an ensemble or a part list |
+| `lines.assign` | `item:<id>@v<n>` | `line string part string` | Move one line to one part of the arrangement |
+
 ## Links
 
 Motive links: runs that find the motives pieces share.

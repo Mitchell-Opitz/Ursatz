@@ -1,0 +1,74 @@
+{
+  "schema": "ursatz-commands",
+  "schema_version": 1,
+  "family": "lines",
+  "summary": "The lines of a theme and the parts that play them",
+  "commands": [
+    {
+      "name": "lines.set",
+      "summary": "Set the lines (harmony, counter-melody, layers, drums) of a theme's request",
+      "target": "item",
+      "base": true,
+      "journaled": true,
+      "bytes": false,
+      "params": [
+        {
+          "name": "lines",
+          "type": "object",
+          "required": false,
+          "help": "The theme request's lines member: harmony, counter_melody, layers and drums. Left out, the lines are cleared."
+        }
+      ],
+      "one_of": [],
+      "reply": "The new version number.",
+      "job": null,
+      "example": "lines.set item:thm-0123456789abcdef@v2\n  lines\n    harmony\n      side below"
+    },
+    {
+      "name": "lines.arrange",
+      "summary": "Give the lines of a theme or piece to parts by an ensemble or a part list",
+      "target": "item",
+      "base": true,
+      "journaled": true,
+      "bytes": false,
+      "params": [
+        {
+          "name": "arrangement",
+          "type": "object",
+          "required": false,
+          "help": "The request's arrangement member: an ensemble or parts, and assign. Left out, the arrangement is cleared."
+        }
+      ],
+      "one_of": [],
+      "reply": "The new version number.",
+      "job": null,
+      "example": "lines.arrange item:thm-0123456789abcdef@v2\n  arrangement\n    ensemble general-midi.instrument.horn-band"
+    },
+    {
+      "name": "lines.assign",
+      "summary": "Move one line to one part of the arrangement",
+      "target": "item",
+      "base": true,
+      "journaled": true,
+      "bytes": false,
+      "params": [
+        {
+          "name": "line",
+          "type": "string",
+          "required": true,
+          "help": "The id or the role name of the line."
+        },
+        {
+          "name": "part",
+          "type": "string",
+          "required": true,
+          "help": "The id of the part that plays it."
+        }
+      ],
+      "one_of": [],
+      "reply": "The new version number.",
+      "job": null,
+      "example": "lines.assign item:thm-0123456789abcdef@v2 line harmony-line part trumpets"
+    }
+  ]
+}

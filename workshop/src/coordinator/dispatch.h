@@ -225,6 +225,9 @@ WORKSHOP_HANDLER(workshop_c_section_delete);
 WORKSHOP_HANDLER(workshop_c_section_move);
 WORKSHOP_HANDLER(workshop_c_section_resize);
 WORKSHOP_HANDLER(workshop_c_section_set);
+WORKSHOP_HANDLER(workshop_c_lines_set);
+WORKSHOP_HANDLER(workshop_c_lines_arrange);
+WORKSHOP_HANDLER(workshop_c_lines_assign);
 WORKSHOP_HANDLER(workshop_c_job_cancel);
 
 /* projects, items, subjects commands (api_commands_items.c) */
