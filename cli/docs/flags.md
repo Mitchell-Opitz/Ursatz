@@ -11,7 +11,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--accompaniment-pickup <beats>` | the pickup of the accompaniment motive, as 1 or 1/2 | `grow` |
 | `--actor <name>` | global: who a command is journaled as (default claude); stands before the subcommand | every command (stands before it) |
 | `--amount <n>` | interval: change the interval by n semitones, negative to narrow it | `develop` |
-| `--arrangement <file>` | arrange: a JSON file holding the arrangement (an ensemble or parts, and assign) the lines are given to parts by |  |
+| `--arrangement <file>` | arrange: a JSON file holding the arrangement (an ensemble or parts, and assign) the lines are given to parts by | `arrange` |
 | `--at <L>[:<bar>]` | where the --given-* before it goes: a section letter and the bar of it the material starts in | `plan` |
 | `--axis <pitch>` | invert: the pitch to mirror around, D4 or a MIDI number | `develop` |
 | `--backup <dir>` | migrate: where the copy of the whole folder goes before the migration (default: beside it, named <folder>-backup-<time>) | `migrate` |
@@ -48,7 +48,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--ending-midi <file>` | write the ending version as a MIDI file | `piece` |
 | `--ending-musicxml <file>` | write the ending version as MusicXML | `piece` |
 | `--ending-out <file>` | write the ending version's plan as JSON | `piece` |
-| `--ensemble <id>` | arrange: a K12 ensemble id whose slots are the parts, such as general-midi.instrument.horn-band |  |
+| `--ensemble <id>` | arrange: a K12 ensemble id whose slots are the parts, such as general-midi.instrument.horn-band | `arrange` |
 | `--explain <file>` | write why each candidate was chosen or rejected | `grow`, `theme`, `piece`, `fill` |
 | `--feature <l:a-b>` | a labelled run of notes by 0-based index, as a:0-2; repeatable | `motive`, `variants`, `recognize`, `grow` |
 | `--first-cadence <type>` | the weaker cadence an antecedent ends in: HC or IAC | `grow` |
@@ -83,20 +83,20 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--material <word>` | major, minor or a church mode (style, where the style names one) | `random-motive`, `counterpoint`, `grow`, `plan`, `listen` |
 | `--measures <first>-<last>` | the measures to show, <first>-<last>, inclusive: as written in the score for analyze --view reading, bars from 1 for show | `analyze`, `show` |
 | `--meter <n/m>` | the meter, for example 4/4 | `progression`, `motive`, `develop`, `variants`, `recognize`, `random-motive`, `counterpoint`, `grow`, `plan`, `listen`, `analyze` |
-| `--midi <file>` | write the result as a MIDI file | `progression`, `motive`, `develop`, `counterpoint`, `grow`, `theme`, `piece`, `fill`, `regenerate`, `render` |
+| `--midi <file>` | write the result as a MIDI file | `progression`, `motive`, `develop`, `counterpoint`, `grow`, `theme`, `piece`, `fill`, `regenerate`, `render`, `arrange` |
 | `--min <n>` | fragment or liquidate: the fewest notes that stay | `develop` |
 | `--model-plan <file>` | write the minimal plan of the Analyzer's reading (its sections, keys and chords) to this file | `analyze` |
 | `--modulate` | plan the keys and cadences across the sections from the seed | `plan` |
 | `--motif <file>` | the motif of every theme: anything the motive command reads | `listen` |
 | `--motive <file>` | the motive: a MIDI file, a MusicXML file, a note list or a motive JSON file | `plan` |
-| `--musicxml <file>` | write the result as a MusicXML file | `progression`, `motive`, `develop`, `counterpoint`, `grow`, `theme`, `piece`, `fill`, `regenerate`, `render` |
+| `--musicxml <file>` | write the result as a MusicXML file | `progression`, `motive`, `develop`, `counterpoint`, `grow`, `theme`, `piece`, `fill`, `regenerate`, `render`, `arrange` |
 | `--name <name>` | the name of the style model or of the extracted pattern | `extract`, `style-profile` |
 | `--no-bass` | write only the chords | `progression` |
-| `--no-wait` | do not wait for the job a command starts: print its id | `regenerate`, `compose`, `explore` |
+| `--no-wait` | do not wait for the job a command starts: print its id | `regenerate`, `arrange`, `compose`, `explore` |
 | `--node <id>` | the node's id in the plan file | `lock`, `regenerate`, `variations` |
 | `--note <text>` | restore: the note of the new version (default: restore v<n>); rate: why the rating or the pick; critique: why | `critique`, `rate`, `restore` |
 | `--op <name>` | the operation: restate, invert, retrograde, interval, fragment, liquidate, augment or diminish | `develop` |
-| `--out <file>` | where the output is written: a plan, a corpus output folder or a style model | `progression`, `counterpoint`, `grow`, `theme`, `piece`, `plan`, `fill`, `lock`, `regenerate`, `corpus`, `style-profile`, `query` |
+| `--out <file>` | where the output is written: a plan, a corpus output folder or a style model | `progression`, `counterpoint`, `grow`, `theme`, `piece`, `plan`, `fill`, `lock`, `regenerate`, `arrange`, `corpus`, `style-profile`, `query` |
 | `--out-dir <dir>` | where the files are written; created if missing | `piece`, `variations`, `harmonize`, `listen` |
 | `--palette <file>` | progression: a JSON file holding the palette object (chords drawn from one or two modes, R-766) | `progression` |
 | `--params <file>` | a JSON file with the params object, or - for standard input | `query` |
@@ -137,7 +137,7 @@ The flag table of `ursatz` (`cli/src/flags.c`): every flag has one meaning in ev
 | `--target-harmony <text>` | the target's own chords, as --harmony | `recognize` |
 | `--target-pickup <beats>` | the target's pickup, as --pickup | `recognize` |
 | `--taste <name>` | listen --session and explore: the taste profile (default: the session's, else the item's, none) | `listen`, `explore` |
-| `--tempo <bpm>` | the tempo of the files in quarter notes per minute, 20 to 400, a whole number or a fraction like 195/2 | `progression`, `motive`, `develop`, `counterpoint`, `grow`, `fill`, `regenerate`, `variations`, `harmonize`, `render`, `listen` |
+| `--tempo <bpm>` | the tempo of the files in quarter notes per minute, 20 to 400, a whole number or a fraction like 195/2 | `progression`, `motive`, `develop`, `counterpoint`, `grow`, `fill`, `regenerate`, `variations`, `harmonize`, `render`, `arrange`, `listen` |
 | `--texture <name>` | the texture the accompaniment is to be heard as | `grow`, `plan` |
 | `--theme-request <file>` | the theme request every theme of the batch is made from | `listen` |
 | `--title <text>` | the title of the text export (with --view reading) | `analyze` |

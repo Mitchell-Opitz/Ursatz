@@ -152,6 +152,90 @@ static int run_job(const CliArgs *args, const char *name, const CliAddress *addr
     return status;
 }
 
+/* The seed the current version of the item was composed at (its result.json), or -1 when it has none. */
+static long long composed_seed(CliSession *session, const char *id, long version) {
+    cJSON *params = cJSON_CreateObject();
+    if (!params || !cJSON_AddStringToObject(params, "id", id) || !cJSON_AddNumberToObject(params, "version", (double)version) ||
+        !cJSON_AddStringToObject(params, "name", "result.json")) {
+        cJSON_Delete(params);
+        return -1;
+    }
+    WorkshopReply reply;
+    UrsatzError error;
+    memset(&error, 0, sizeof error);
+    UrsatzStatus result = cli_session_query(session, "item.file", params, &reply, &error);
+    cJSON_Delete(params);
+    if (result != URSATZ_OK) {
+        return -1;
+    }
+    long long seed = -1;
+    char *text = malloc(reply.size + 1);
+    if (text) {
+        memcpy(text, reply.bytes, reply.size);
+        text[reply.size] = '\0';
+        cJSON *document = cJSON_Parse(text);
+        const cJSON *member = cJSON_GetObjectItemCaseSensitive(document, "seed");
+        if (cJSON_IsNumber(member) && member->valuedouble >= 0 && member->valuedouble <= 4294967295.0) {
+            seed = (long long)member->valuedouble;
+        }
+        cJSON_Delete(document);
+        free(text);
+    }
+    workshop_reply_destroy(&reply);
+    return seed;
+}
+
+int run_arrange_item(const CliArgs *args, cJSON *arrangement) {
+    CliAddress address;
+    int status = read_item_address(args, "arrange", &address, false);
+    if (status == 0 && (cli_value(args, "--out") || cli_value(args, "--midi") || cli_value(args, "--musicxml"))) {
+        status = cli_fail(CLI_EXIT_USAGE, "arrange of an item writes the next version: --out, --midi and --musicxml are for a plan file");
+    }
+    CliSession *session = NULL;
+    long base = 0;
+    long long seed = -1;
+    if (status == 0) {
+        status = cli_session_open(cli_global(), &session);
+    }
+    if (status == 0) {
+        status = current_version(session, address.id, &base);
+    }
+    if (status == 0) {
+        seed = composed_seed(session, address.id, base);
+        cJSON *command = cJSON_CreateObject();
+        cJSON *params = command ? cJSON_AddObjectToObject(command, "params") : NULL;
+        if (!params || !cJSON_AddStringToObject(command, "command", "lines.arrange") || !cJSON_AddStringToObject(command, "target", address.id) ||
+            !cJSON_AddNumberToObject(command, "base_version", (double)base) || !cJSON_AddItemToObject(params, "arrangement", arrangement)) {
+            cJSON_Delete(command);
+            status = cli_fail(CLI_EXIT_UNSATISFIABLE, "out of memory");
+        } else {
+            arrangement = NULL;
+            WorkshopReply reply;
+            UrsatzError error;
+            memset(&error, 0, sizeof error);
+            UrsatzStatus result = cli_session_command(session, command, NULL, &reply, &error);
+            if (result != URSATZ_OK) {
+                status = fail_call(result, &error);
+            }
+            workshop_reply_destroy(&reply);
+            cJSON_Delete(command);
+        }
+    }
+    cJSON_Delete(arrangement);
+    if (session) {
+        cli_session_close(session);
+    }
+    if (status != 0) {
+        return status;
+    }
+    cJSON *params = cJSON_CreateObject();
+    if (!params || (seed >= 0 && !cJSON_AddNumberToObject(params, "seed", (double)seed))) {
+        cJSON_Delete(params);
+        return cli_fail(CLI_EXIT_UNSATISFIABLE, "out of memory");
+    }
+    return run_job(args, "item.compose", &address, params);
+}
+
 int run_compose(const CliArgs *args) {
     CliAddress address;
     int status = read_item_address(args, "compose", &address, false);

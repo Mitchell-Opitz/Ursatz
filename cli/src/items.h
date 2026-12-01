@@ -3,6 +3,8 @@
 
 #include <stdbool.h>
 
+#include <cJSON.h>
+
 #include "commands.h"
 
 /*
@@ -12,6 +14,10 @@
 
 /* `compose item:<id>`: composes the theme or piece into its next version and waits for the job (--no-wait prints the job's id). */
 int run_compose(const CliArgs *args);
+
+/* `arrange item:<id>`: gives the lines of a theme or piece to parts (the command lines.arrange, with the arrangement taken), then composes the new
+ * version at the seed of the old one and waits for the job. Called by run_arrange when its input is an address. */
+int run_arrange_item(const CliArgs *args, cJSON *arrangement);
 
 /* `explore item:<id>`: composes a theme with some settings moved away from your taste (the command item.explore) and waits for the job (--no-wait prints
  * the job's id). --distance is how many settings move (1 to 8), --seed the seed of the composition and of the moves, --taste the profile. */
