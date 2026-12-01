@@ -50,6 +50,11 @@ typedef struct {
     size_t notes, thirds, sixths, held, chord, rests;
 } LinesHarmonyReport;
 
+/* What the counter-melody did: the onsets of its rhythm, the notes written and the rests among them. */
+typedef struct {
+    size_t onsets, notes, rests;
+} LinesCounterReport;
+
 typedef struct {
     bool has_harmony;
     LinesHarmonyReport harmony;

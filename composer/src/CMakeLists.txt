@@ -197,6 +197,7 @@ add_library(ursatz_composer_engine STATIC
     counterpoint/counterpoint_write.c
     counterpoint/counterpoint_species.c
     counterpoint/counterpoint_check.c
+    counterpoint/counter_melody.c
 )
 # The forms built in (R-416): forms/<name>.json, embedded as C byte arrays at build time. Adding a form is a file in
 # forms/ and a line here, in registry order.

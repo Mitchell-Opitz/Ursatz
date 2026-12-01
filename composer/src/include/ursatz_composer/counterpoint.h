@@ -7,6 +7,7 @@
 #include <plan/plan_constraint.h>
 #include <ursatz_composer/fill_loop.h>
 #include <ursatz_composer/fill_operator.h>
+#include <ursatz_composer/lines.h>
 
 /*
  * The counterpoint operator: a Fill operator that writes a counter-melody against a given line, in the first, second,
@@ -81,5 +82,13 @@ bool counterpoint_report(const Plan *plan, LaneSpanId target, CounterpointReport
  * it (NULL means the defaults).
  */
 FillResult counterpoint_register(FillOperatorRegistry *registry, const CounterpointParams *params);
+
+/*
+ * The free counter-melody of the lines pass (R-821, lines.h): a line of its own rhythm against the melody of each section that is not material,
+ * written into voice LINES_VOICE_COUNTER over each melody span, rests dropped, each note cut at its span's end; the species writer above is
+ * unchanged. `context` is what lines_read gave. False on an allocation failure or a plan error; report counts the onsets, the notes and the rests.
+ */
+struct LinesContext;
+bool counter_melody_write(Plan *plan, const struct LinesContext *context, LinesSide side, FillRng *rng, LinesCounterReport *report);
 
 #endif
