@@ -120,7 +120,7 @@ A `preset` entry of subtype `transformation` holds what a motif's variant is mad
 
 ## The pattern kind and the sus types (K11, P69b B1, R-744, R-745)
 
-A `pattern` entry has one of two subtypes. `pattern_entry.h` holds the `PatternEntry` the loader (`knowledge_pattern.c`) fills: `is_rhythm` says which member is set.
+A `pattern` entry has one of three subtypes: `rhythm`, `accompaniment` and `groove` (R-823). `pattern_entry.h` holds the `PatternEntry` the loader (`knowledge_pattern.c`) fills: `kind` (`PATTERN_KIND_RHYTHM`, `_ACCOMPANIMENT` or `_GROOVE`, which replaced the `is_rhythm` flag) says which member is set. A `groove` is one bar of drum rows: `meter` (2/4, 3/4, 4/4 or 6/8), `grid` (`eighth` or `sixteenth`), `rows` (a drum name of the [percussion map](io-percussion.md), `kick`, `snare`, `closed-hat` and the rest, to a text of `x` and `.` with one character for each grid unit of a bar: 8 in 4/4 on the eighth grid, 6 in 3/4 and 6/8, 4 in 2/4, twice as many on the sixteenth grid), an optional `fill` (the rows of a section's last bar) and `character`; at most 8 distinct drums across the rows and the fill. `PatternEntry.groove` holds the meter, the grid, the length of a row and the rows sorted by General MIDI key (`knowledge_snapshot_groove` finds a groove by id). Every pattern lookup that takes accompaniment entries skips grooves.
 
 | Subtype | Content | Becomes |
 |---|---|---|
@@ -134,7 +134,7 @@ const PatternEntry *cell = knowledge_snapshot_pattern(snapshot, "michelle.patter
 /* cell->is_rhythm, cell->rhythm.jobs == PATTERN_JOB_RUNNING, cell->rhythm.rhythm == "x:e x:e x:q x:e x:e x:q" */
 ```
 
-`knowledge_snapshot_pattern`, `_pattern_count` and `_pattern_at` (id order) are defined in `knowledge_pattern.c`; the lookup returns NULL for an id that is absent or of another kind. `knowledge/pattern/` holds the four Schoenberg accompaniment patterns, the five reference ones, `michelle.pattern.planed-chords` (the one figure with `planing`: each later chord keeps the first chord's voicing shape, R-763) and 23 rhythm cells.
+`knowledge_snapshot_pattern`, `_pattern_count` and `_pattern_at` (id order) are defined in `knowledge_pattern.c`; the lookup returns NULL for an id that is absent or of another kind. `knowledge/pattern/` holds the four Schoenberg accompaniment patterns, the five reference ones, seven drum grooves from Open Music Theory (`omt.json`: `rock-beat` and `four-on-the-floor` with a fill, `half-time`, `double-time`, `dembow`, `triple-backbeat`, `compound-rock-beat`), `michelle.pattern.planed-chords` (the one figure with `planing`: each later chord keeps the first chord's voicing shape, R-763) and 23 rhythm cells.
 
 `ChordMemberRole` gains `CHORD_MEMBER_SUSPENDED_SECOND` (`"suspended-second"` in an entry), and `omt.json` the chord types `omt.chord-type.sus2` (root, second, fifth) and `sus4` (root, fourth, fifth). `knowledge_snapshot_chord_type_of` finds them by their masks, so the chord reading names a bare second-and-fifth or fourth-and-fifth sonority `sus2` or `sus4`. The chord reading's `members_by_role` keeps its ten roles: a suspended-second member is not in it.
 

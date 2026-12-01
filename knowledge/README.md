@@ -27,7 +27,7 @@ The folder name, the `kind` field and the middle part of an id are the same keyw
 | `material` | K1 pitch material | `unordered` (a collection above a center), `ordered` (a row); the five church modes of `omt.json` also hold `primary_chords` and `chords_to_avoid` (numerals such as `ii` or `vio`), `characteristic_degrees` (2 to 7) and `cadence` (the id of their cadence kind); `persichetti.json` holds twelve synthetic scales (family `synthetic`, status `reference`) |
 | `chord-type` | K2 chord type | yes; `omt.json` holds the triads and seventh chords, `persichetti.json` ten color chords, each with its `construction` (tertian, quartal, secundal, added-note, polychord, compound, cluster, power) |
 | `voicing` | K3 voicing | yes, no subtype (`members`, roles and semitones rising from the root at 0 up to 35, and `fits`, the chord types it can sound); `omt.json` holds four shells (dominant, major, minor, dominant ninth) |
-| `pattern` | K11 pattern | `rhythm`, `accompaniment` |
+| `pattern` | K11 pattern | `rhythm`, `accompaniment`, `groove` |
 | `schema` | K5 schema | `galant` (26 prototypes, pinned to the C table), `progression` (15 pop and modal schemas of OMT part VII) |
 | `form`, `operation`, `preset`, `term` | K9 to K15 | none yet |
 | `vocabulary` | K4 vocabulary | `cadence-kind`, `embellishment`, `texture`, `progression-type`, `function`, `interval-class` and `chord-group` (`hindemith.json`); `omt.json` holds 32 entries, each with the `code` the C table uses for the same thing; a cadence kind may also name a `material`, an `approach` (1 to 3 numerals) and an `arrival`, as the five modal kinds of `persichetti.json` do |
