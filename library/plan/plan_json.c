@@ -148,6 +148,8 @@ static cJSON *document_json(const Plan *plan, const PlanProducer *producer) {
         return NULL;
     }
     const PlanDerivation *derivation = plan_derived_from(plan);
+    const PlanLines *lines = plan_lines(plan);
+    const PlanScoring *scoring = plan_scoring(plan);
     bool ok = plan_json_add(document, "format", cJSON_CreateString(PLAN_FORMAT_NAME)) &&
               plan_json_add(document, "format_version", json_number(URSATZ_PLAN_FORMAT_VERSION)) &&
               plan_json_add(document, "next_note_id", json_number((double)plan_next_note_id(plan))) &&
@@ -158,7 +160,9 @@ static cJSON *document_json(const Plan *plan, const PlanProducer *producer) {
               plan_json_add(document, "chords", plan_json_lane_array_json(plan, 1u << PLAN_LANE_HARMONY)) &&
               plan_json_add(document, "form", plan_node_count(plan) > 0 ? plan_json_node_json(plan, plan_root(plan)) : cJSON_CreateNull()) &&
               plan_json_add(document, "melody", plan_json_lane_array_json(plan, 1u << PLAN_LANE_MELODY)) &&
-              plan_json_add(document, "texture", plan_json_lane_array_json(plan, (1u << PLAN_LANE_BASS) | (1u << PLAN_LANE_INNER_VOICE)));
+              plan_json_add(document, "texture", plan_json_lane_array_json(plan, (1u << PLAN_LANE_BASS) | (1u << PLAN_LANE_INNER_VOICE))) &&
+              (!lines || plan_json_add(document, "lines", plan_json_lines_json(lines))) &&
+              (!scoring || plan_json_add(document, "scoring", plan_json_scoring_json(scoring)));
     if (!ok) {
         cJSON_Delete(document);
         return NULL;
@@ -506,7 +510,7 @@ static PlanResult read_document_body(JsonReader *reader, const cJSON *document, 
         }
         plan_note_next_id_set(plan, (PlanNoteId)next);
     }
-    if (!apply_states(reader, plan, document)) {
+    if (!apply_states(reader, plan, document) || !plan_json_read_lines_and_scoring(reader, document, plan)) {
         return json_result(reader);
     }
     return PLAN_OK;

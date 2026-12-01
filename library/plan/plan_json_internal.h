@@ -9,6 +9,7 @@
 #include <theory/tonality/spelled_key.h>
 #include <theory/tonality/common_practice_materials.h>
 #include "plan/plan_json.h"
+#include "plan/plan_lines.h"
 
 /* Writing helpers shared by plan_json.c and fill_record.c. */
 
@@ -50,6 +51,11 @@ bool json_read_int_member(JsonReader *reader, const cJSON *object, const char *p
                           long max, long *out);
 /* Reads the "span" member, {"start", "end"}, into a start and a positive length. */
 bool json_read_span(JsonReader *reader, const cJSON *object, const char *path, PlanSpan *out);
+
+/* The `lines` and `scoring` members (plan_json_lines.c): written after `texture` when the plan has them, read after the lane spans. */
+cJSON *plan_json_lines_json(const PlanLines *lines);
+cJSON *plan_json_scoring_json(const PlanScoring *scoring);
+bool plan_json_read_lines_and_scoring(JsonReader *reader, const cJSON *document, Plan *plan);
 
 #define JSON_ACCOMPANIMENT_COUNT 8
 extern const char *const JSON_ACCOMPANIMENT_NAMES[JSON_ACCOMPANIMENT_COUNT];
