@@ -194,3 +194,30 @@ PlanResult plan_set_scoring(Plan *plan, const PlanScoring *scoring) {
 const PlanScoring *plan_scoring(const Plan *plan) {
     return plan ? plan->scoring : NULL;
 }
+
+PlanResult plan_set_keyboard(Plan *plan, const PlanKeyboard *keyboard) {
+    if (!plan) {
+        return PLAN_ERR_NULL;
+    }
+    if (!keyboard) {
+        free(plan->keyboard);
+        plan->keyboard = NULL;
+        return PLAN_OK;
+    }
+    if ((int)keyboard->hands < PLAN_KEYBOARD_HANDS_LINES || (int)keyboard->hands > PLAN_KEYBOARD_HANDS_FIT ||
+        (int)keyboard->pedal < PLAN_KEYBOARD_PEDAL_NONE || (int)keyboard->pedal > PLAN_KEYBOARD_PEDAL_PATTERN) {
+        return PLAN_ERR_BAD_PAYLOAD;
+    }
+    PlanKeyboard *copy = (PlanKeyboard *)malloc(sizeof(*copy));
+    if (!copy) {
+        return PLAN_ERR_ALLOC;
+    }
+    *copy = *keyboard;
+    free(plan->keyboard);
+    plan->keyboard = copy;
+    return PLAN_OK;
+}
+
+const PlanKeyboard *plan_keyboard(const Plan *plan) {
+    return plan ? plan->keyboard : NULL;
+}
