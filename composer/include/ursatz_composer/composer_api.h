@@ -61,10 +61,11 @@
  * 4.13 (P71, R-795 to R-797): a game loop section's `connect` (a connecting phrase: its move and smoothness) and its row's `connect`; the vocabulary's
  * `connect_moves`, `connect_smoothness` and each tonal relation's `moves`.
  * 4.14 (P72, R-808): composer_api_combine, a join of 2 to 4 motives' segments; the theme request's transform and the validate kind preset (R-809).
+ * 4.15 (P74, R-819 to R-823): the arrangement (theme, piece and export requests; export's part, parts and realization); the theme request's lines.
  */
 
 #define COMPOSER_API_VERSION_MAJOR 4
-#define COMPOSER_API_VERSION_MINOR 14
+#define COMPOSER_API_VERSION_MINOR 15
 
 /* "<major>.<minor>". */
 const char *composer_api_version(void);

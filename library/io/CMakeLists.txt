@@ -36,7 +36,7 @@ ursatz_public_headers(ursatz_io
         io/score_quantize.h
 )
 # The XML parser used by io/musicxml_importer.c only (third_party/ezxml); PRIVATE so no consumer sees it.
-target_link_libraries(ursatz_io PUBLIC ursatz_model ursatz_realization PRIVATE ursatz_ezxml)
+target_link_libraries(ursatz_io PUBLIC ursatz_model ursatz_realization PRIVATE ursatz_ezxml ursatz_theory)
 
 if(URSATZ_TESTS)
     add_subdirectory(tests)

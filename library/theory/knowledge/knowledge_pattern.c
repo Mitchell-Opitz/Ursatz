@@ -1,8 +1,9 @@
 #include <string.h>
 
 #include "theory/knowledge/knowledge_internal.h"
+#include "theory/knowledge/percussion_map.h"
 
-/* K11 pattern: a rhythm cell (content.meter, rhythm, jobs) or an accompaniment (content.grid, steps, by_meter, compound, planing, layer, character). */
+/* K11 pattern: a rhythm cell (content.meter, rhythm, jobs), an accompaniment (content.grid, steps, by_meter, compound, planing, layer, character) or a drum groove (content.meter, grid, rows, fill, character). */
 
 static const char *const METERS[] = {"2/4", "3/4", "4/4", "6/8"};
 static const unsigned BAR_UNITS[] = {48, 72, 96, 72}; /* a bar of each meter in 96ths of a whole note */
@@ -239,23 +240,143 @@ static KnowledgeStatus read_accompaniment(Slot *slot, const cJSON *content, cons
     return KNOWLEDGE_OK;
 }
 
+/* Reads the rows of a groove's `rows` or `fill` object: each member a drum of the percussion map and a text of x and . of `units` characters. Sorted by key. */
+static const char *read_groove_rows(const cJSON *object, size_t units, PatternGrooveRow *rows, size_t *count) {
+    const cJSON *item;
+    *count = 0;
+    if (!cJSON_IsObject(object)) {
+        return "not an object of drum names";
+    }
+    cJSON_ArrayForEach(item, object) {
+        const PercussionKey *drum = percussion_map_drum(item->string);
+        if (drum == NULL) {
+            return "a name is not a drum of the percussion map (kick, side-stick, snare, clap, floor-tom, closed-hat, pedal-hat, low-tom, open-hat, mid-tom, crash, high-tom, ride, ride-bell, tambourine, cowbell)";
+        }
+        const char *text = knowledge_string_of(item);
+        if (*count == PATTERN_GROOVE_ROWS_MAX) {
+            return "more than 8 drums";
+        }
+        if (text == NULL || strlen(text) != units) {
+            return "a row is not a text of one character for each grid unit of a bar";
+        }
+        for (size_t i = 0; i < units; i++) {
+            if (text[i] != 'x' && text[i] != '.') {
+                return "a row holds only x and .";
+            }
+        }
+        PatternGrooveRow *row = &rows[(*count)++];
+        row->key = drum->key;
+        strcpy(row->hits, text);
+    }
+    for (size_t i = 1; i < *count; i++) {
+        for (size_t j = i; j > 0 && rows[j - 1].key > rows[j].key; j--) {
+            PatternGrooveRow swap = rows[j];
+            rows[j] = rows[j - 1];
+            rows[j - 1] = swap;
+        }
+    }
+    return NULL;
+}
+
+static KnowledgeStatus read_groove(Slot *slot, const cJSON *content, const char *path, char *message, size_t message_size) {
+    const char *id = slot->entry.id;
+    PatternGroove *groove = &slot->pattern.groove;
+    static const int BEATS[] = {2, 3, 4, 6};
+    static const int UNITS[] = {4, 6, 8, 6}; /* the eighths of a bar of each meter */
+    int meter = knowledge_word_index(knowledge_string_of(knowledge_member(content, "meter")), METERS, 4);
+    if (meter < 0) {
+        knowledge_fail(message, message_size, path, id, "content.meter", "not 2/4, 3/4, 4/4 or 6/8");
+        return KNOWLEDGE_ERR_FIELD;
+    }
+    const char *grid_words[] = {"eighth", "sixteenth"};
+    int grid = knowledge_word_index(knowledge_string_of(knowledge_member(content, "grid")), grid_words, 2);
+    if (grid < 0) {
+        knowledge_fail(message, message_size, path, id, "content.grid", "not eighth or sixteenth");
+        return KNOWLEDGE_ERR_FIELD;
+    }
+    groove->beats_per_bar = BEATS[meter];
+    groove->beat_unit = meter == 3 ? 8 : 4;
+    groove->sixteenth = grid == 1;
+    groove->units = (size_t)UNITS[meter] * (grid == 1 ? 2 : 1);
+    const char *problem = read_groove_rows(knowledge_member(content, "rows"), groove->units, groove->rows, &groove->row_count);
+    if (problem == NULL && groove->row_count == 0) {
+        problem = "no drum";
+    }
+    if (problem != NULL) {
+        knowledge_fail(message, message_size, path, id, "content.rows", problem);
+        return KNOWLEDGE_ERR_FIELD;
+    }
+    const cJSON *fill = knowledge_member(content, "fill");
+    if (fill != NULL) {
+        problem = read_groove_rows(fill, groove->units, groove->fill, &groove->fill_count);
+        if (problem != NULL) {
+            knowledge_fail(message, message_size, path, id, "content.fill", problem);
+            return KNOWLEDGE_ERR_FIELD;
+        }
+    }
+    int keys[2 * PATTERN_GROOVE_ROWS_MAX];
+    size_t distinct = 0;
+    for (size_t i = 0; i < groove->row_count + groove->fill_count; i++) {
+        int key = i < groove->row_count ? groove->rows[i].key : groove->fill[i - groove->row_count].key;
+        bool seen = false;
+        for (size_t k = 0; k < distinct; k++) {
+            seen = seen || keys[k] == key;
+        }
+        if (!seen) {
+            keys[distinct++] = key;
+        }
+    }
+    if (distinct > PATTERN_GROOVE_ROWS_MAX) {
+        knowledge_fail(message, message_size, path, id, "content.rows", "more than 8 distinct drums across the rows and the fill");
+        return KNOWLEDGE_ERR_FIELD;
+    }
+    const cJSON *character = knowledge_member(content, "character");
+    if (character != NULL) {
+        int size = cJSON_IsArray(character) ? cJSON_GetArraySize(character) : -1;
+        if (size < 1 || size > PATTERN_CHARACTER_MAX) {
+            knowledge_fail(message, message_size, path, id, "content.character", "not 1 to 4 words");
+            return KNOWLEDGE_ERR_FIELD;
+        }
+        const cJSON *word;
+        cJSON_ArrayForEach(word, character) {
+            int index = knowledge_word_index(knowledge_string_of(word), CHARACTERS, 6);
+            if (index < 0) {
+                knowledge_fail(message, message_size, path, id, "content.character", "a word is not lyrical, driving, dance, calm, bright or dark");
+                return KNOWLEDGE_ERR_FIELD;
+            }
+            groove->character[groove->character_count++] = CHARACTERS[index];
+        }
+    }
+    return KNOWLEDGE_OK;
+}
+
 KnowledgeStatus knowledge_pattern_read(Slot *slot, const cJSON *entry, const char *subtype, const char *path, char *message,
                                        size_t message_size) {
     const cJSON *content = knowledge_member(entry, "content");
     slot->pattern.id = slot->entry.id;
     slot->pattern.name = slot->entry.name;
-    if (!cJSON_IsObject(content) || subtype == NULL || (strcmp(subtype, "rhythm") != 0 && strcmp(subtype, "accompaniment") != 0)) {
-        knowledge_fail(message, message_size, path, slot->entry.id, "subtype", "not rhythm or accompaniment");
+    if (!cJSON_IsObject(content) || subtype == NULL ||
+        (strcmp(subtype, "rhythm") != 0 && strcmp(subtype, "accompaniment") != 0 && strcmp(subtype, "groove") != 0)) {
+        knowledge_fail(message, message_size, path, slot->entry.id, "subtype", "not rhythm, accompaniment or groove");
         return KNOWLEDGE_ERR_FIELD;
     }
-    slot->pattern.is_rhythm = strcmp(subtype, "rhythm") == 0;
-    return slot->pattern.is_rhythm ? read_rhythm(slot, content, path, message, message_size)
-                                   : read_accompaniment(slot, content, path, message, message_size);
+    if (strcmp(subtype, "groove") == 0) {
+        slot->pattern.kind = PATTERN_KIND_GROOVE;
+        return read_groove(slot, content, path, message, message_size);
+    }
+    slot->pattern.kind = strcmp(subtype, "rhythm") == 0 ? PATTERN_KIND_RHYTHM : PATTERN_KIND_ACCOMPANIMENT;
+    return slot->pattern.kind == PATTERN_KIND_RHYTHM ? read_rhythm(slot, content, path, message, message_size)
+                                                     : read_accompaniment(slot, content, path, message, message_size);
 }
 
 const PatternEntry *knowledge_snapshot_pattern(const KnowledgeSnapshot *snapshot, const char *id) {
     const Slot *slot = knowledge_find_slot(snapshot, id);
     return slot != NULL && slot->has_pattern ? &slot->pattern : NULL;
+}
+
+const PatternEntry *knowledge_snapshot_groove(const KnowledgeSnapshot *snapshot, const char *id) {
+    const PatternEntry *entry = knowledge_snapshot_pattern(snapshot, id);
+    return entry != NULL && entry->kind == PATTERN_KIND_GROOVE ? entry : NULL;
 }
 
 size_t knowledge_snapshot_pattern_count(const KnowledgeSnapshot *snapshot) {

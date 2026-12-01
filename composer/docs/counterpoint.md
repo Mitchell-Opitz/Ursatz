@@ -68,6 +68,10 @@ group for a written target.
 
 Fifth species, invertible counterpoint and imitation. A counter-melody inside a grown theme or a piece is not planned; the operator applies to any plan that has the target above.
 
+## The free writer (R-821)
+
+The species writer above writes species 1 to 4 against a given line, one rhythm for a whole line. The lines pass's counter-melody ([lines.md](lines.md#the-counter-melody-r-821)) is a second, free writer beside it: a beam search that gives the counter-melody its own rhythm against a theme's melody, a note on each beat or half beat, and rests where no pitch fits. It uses its own small rule set (consonance on the beat, step approach for a non-chord tone, no parallel perfect intervals with the melody or the bass); the species writer and its checker are not changed.
+
 ## Measured
 
 The tests (`test_counterpoint_species_1` to `_4`) write Fux's D Dorian cantus and a C major cantus, above and below, seeds

@@ -124,6 +124,10 @@ written whatever the texture. The operator proposes four candidates (`Accompanim
 patterns in turn from one drawn from the run's seed, so each is proposed before one is proposed twice, and every other
 choice (which of the voicings that move equally little, the first voicing) also comes from the seed.
 
+## Layers in `lines` (R-822)
+
+The theme request's `lines.layers` ([lines.md](lines.md#accompaniment-layers-r-822)) writes up to four K11 accompaniment entries as layers (chords, arpeggio, pad and a figured bass) in place of the single pattern. The stage is the same: `accomp_read_at` reads a target of any base voice (the accompaniment is base 1, the arpeggio layer 11, the pad layer 21) and `accomp_write_layer` writes one layer from its entry. A single `accompaniment.pattern` is written as before (P73, R-792).
+
 ## Voicing
 
 Each beat is voiced on its own, between the bass and the melody: a note has to be above every bass note sounding while

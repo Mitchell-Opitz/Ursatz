@@ -63,7 +63,7 @@ static bool loads(const cJSON *entry, const char *id) {
     bool ok = knowledge_snapshot_build(&file, 1, &snapshot, message, sizeof message) == KNOWLEDGE_OK;
     if (ok) {
         const PatternEntry *pattern = knowledge_snapshot_pattern(snapshot, id);
-        ok = pattern != NULL && !pattern->is_rhythm;
+        ok = pattern != NULL && pattern->kind == PATTERN_KIND_ACCOMPANIMENT;
         knowledge_snapshot_destroy(snapshot);
     } else {
         fprintf(stderr, "%s\n", message);

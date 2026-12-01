@@ -521,6 +521,8 @@ void musicxml_score_write_segment(const Prep *prep, XmlBuf *buf, const Segment *
     bool is_rest = segment->note == REST_SEGMENT;
     const NoteRec *note = is_rest ? NULL : &prep->notes[segment->note];
     NoteEvent *event = is_rest ? NULL : prep->score->events[note->index];
+    const bool percussion = !is_rest && prep->parts[part].percussion;
+    const PercussionKey *key = NULL;
 
     if (is_rest) {
         musicxml_score_xmlbuf_append(buf, segment->measure_rest ? "      <note>\n        <rest measure=\"yes\"/>\n"
@@ -540,13 +542,20 @@ void musicxml_score_write_segment(const Prep *prep, XmlBuf *buf, const Segment *
         } else {
             musicxml_score_xmlbuf_append(buf, "      <note xml:id=\"%s\">\n%s", base, chord);
         }
-        const PitchSpelling *spelling = note_event_optional_pitch_spelling(event);
-        musicxml_score_xmlbuf_append(buf, "        <pitch>\n          <step>%s</step>\n",
-                      musicxml_score_PITCH_STEP_NAMES[pitch_spelling_letter(spelling)]);
-        if (pitch_spelling_accidental(spelling) != 0) {
-            musicxml_score_xmlbuf_append(buf, "          <alter>%d</alter>\n", pitch_spelling_accidental(spelling));
+        if (percussion) {
+            key = percussion_map_key(musicxml_score_percussion_key(prep->score, note->index));
+            musicxml_score_xmlbuf_append(buf, "        <unpitched>\n          <display-step>%c</display-step>\n"
+                                              "          <display-octave>%d</display-octave>\n        </unpitched>\n",
+                                         key->display_step, key->display_octave);
+        } else {
+            const PitchSpelling *spelling = note_event_optional_pitch_spelling(event);
+            musicxml_score_xmlbuf_append(buf, "        <pitch>\n          <step>%s</step>\n",
+                          musicxml_score_PITCH_STEP_NAMES[pitch_spelling_letter(spelling)]);
+            if (pitch_spelling_accidental(spelling) != 0) {
+                musicxml_score_xmlbuf_append(buf, "          <alter>%d</alter>\n", pitch_spelling_accidental(spelling));
+            }
+            musicxml_score_xmlbuf_append(buf, "          <octave>%d</octave>\n        </pitch>\n", pitch_spelling_octave(spelling));
         }
-        musicxml_score_xmlbuf_append(buf, "          <octave>%d</octave>\n        </pitch>\n", pitch_spelling_octave(spelling));
     }
     musicxml_score_xmlbuf_append(buf, "        <duration>%lld</duration>\n", segment->end - segment->start);
     if (segment->tie_stop) {
@@ -554,6 +563,12 @@ void musicxml_score_write_segment(const Prep *prep, XmlBuf *buf, const Segment *
     }
     if (segment->tie_start) {
         musicxml_score_xmlbuf_append(buf, "        <tie type=\"start\"/>\n");
+    }
+    if (percussion) {
+        /* the instrument of the key this note strikes (MusicXML puts <instrument> before <voice>) */
+        musicxml_score_xmlbuf_append(buf, "        <instrument id=\"");
+        musicxml_score_xmlbuf_append_escaped(buf, prep->parts[part].id);
+        musicxml_score_xmlbuf_append(buf, "-I%d\"/>\n", key->key);
     }
     musicxml_score_xmlbuf_append(buf, "        <voice>%d</voice>\n", voice_number);
     NotatedValue value;
@@ -564,7 +579,7 @@ void musicxml_score_write_segment(const Prep *prep, XmlBuf *buf, const Segment *
             musicxml_score_xmlbuf_append(buf, "        <dot/>\n");
         }
     }
-    if (segment->accidental && !is_rest) {
+    if (segment->accidental && !is_rest && !percussion) {
         static const char *const SIGNS[5] = {"flat-flat", "flat", "natural", "sharp", "double-sharp"};
         int alter = pitch_spelling_accidental(note_event_optional_pitch_spelling(event));
         if (alter >= -2 && alter <= 2) {
@@ -575,6 +590,9 @@ void musicxml_score_write_segment(const Prep *prep, XmlBuf *buf, const Segment *
         musicxml_score_xmlbuf_append(buf, "        <time-modification>\n          <actual-notes>%u</actual-notes>\n"
                            "          <normal-notes>%u</normal-notes>\n        </time-modification>\n",
                       value.actual, value.normal);
+    }
+    if (percussion && strcmp(key->notehead, "normal") != 0) {
+        musicxml_score_xmlbuf_append(buf, "        <notehead>%s</notehead>\n", key->notehead);
     }
     if (prep->parts[part].staff_count > 1) {
         musicxml_score_xmlbuf_append(buf, "        <staff>%d</staff>\n", staff);

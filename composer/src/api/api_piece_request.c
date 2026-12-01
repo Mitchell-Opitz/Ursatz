@@ -594,6 +594,16 @@ static UrsatzStatus read_brief(PieceSpec *request, const cJSON *root, const char
             }
         }
     }
+    {
+        /* the arrangement: which parts play the lines (R-819); its refusals are at "<base>/arrangement/..." */
+        UrsatzStatus arranged = api_read_arrangement(root, request->knowledge, &request->scoring, &request->has_scoring, error);
+        if (arranged != URSATZ_OK) {
+            char prefixed[sizeof error->path];
+            snprintf(prefixed, sizeof prefixed, "%s%.200s", base, error->path);
+            snprintf(error->path, sizeof error->path, "%s", prefixed);
+            return arranged;
+        }
+    }
     if (voicing) {
         snprintf(path, sizeof path, "%s/voicing", base);
         if (piece->has_accompaniment) {

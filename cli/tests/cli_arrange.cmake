@@ -1,0 +1,100 @@
+# ursatz arrange and render --parts (P74 B10, R-824, R-658): a theme of the knight fixture arranged for the horn band, the parts printed, the files written, each part rendered alone.
+# Run with: cmake -DURSATZ=<ursatz> -DKNIGHT=<knight.json> -DWORK=<folder of its own> -P cli_arrange.cmake
+
+if(NOT URSATZ OR NOT KNIGHT OR NOT WORK)
+    message(FATAL_ERROR "give -DURSATZ, -DKNIGHT and -DWORK")
+endif()
+
+file(REMOVE_RECURSE "${WORK}")
+file(MAKE_DIRECTORY "${WORK}")
+
+# Runs ursatz in WORK with the arguments; sets out (stdout and stderr together) and status.
+function(ursatz)
+    execute_process(COMMAND "${URSATZ}" ${ARGN} WORKING_DIRECTORY "${WORK}" RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    set(out "${out}${err}" PARENT_SCOPE)
+    set(status "${status}" PARENT_SCOPE)
+endfunction()
+
+macro(expect_status wanted what)
+    if(NOT status EQUAL ${wanted})
+        message(FATAL_ERROR "${what}: exit ${status}, expected ${wanted}:\n${out}")
+    endif()
+endmacro()
+
+macro(expect_text pattern what)
+    if(NOT out MATCHES "${pattern}")
+        message(FATAL_ERROR "${what}: the output does not match '${pattern}':\n${out}")
+    endif()
+endmacro()
+
+# The number of tracks of a MIDI file: its MTrk chunks.
+function(track_count file result)
+    file(READ "${file}" hex HEX)
+    string(REGEX MATCHALL "4d54726b" chunks "${hex}")
+    list(LENGTH chunks count)
+    set(${result} ${count} PARENT_SCOPE)
+endfunction()
+
+ursatz(theme "${KNIGHT}" --seed 1 --out plan.json)
+expect_status(0 "theme of the knight")
+
+# The plan arranged for the horn band: three parts, the plan file with a scoring, the MIDI file with the conductor and three tracks.
+ursatz(arrange plan.json --ensemble general-midi.instrument.horn-band --midi a.mid --musicxml a.musicxml --out arranged.json)
+expect_status(0 "arrange for an ensemble")
+expect_text("trumpets  Trumpets  general-midi.instrument.trumpet  program 56" "the Trumpets")
+expect_text("bass  Bass  general-midi.instrument.electric-bass  program 33" "the Bass")
+expect_text("piano  Piano  omt.instrument.piano  program 0" "the Piano")
+file(READ "${WORK}/arranged.json" arranged)
+string(JSON scoring_ensemble GET "${arranged}" scoring ensemble)
+if(NOT scoring_ensemble STREQUAL "general-midi.instrument.horn-band")
+    message(FATAL_ERROR "arranged.json holds the scoring '${scoring_ensemble}', expected the horn band")
+endif()
+track_count("${WORK}/a.mid" tracks)
+if(NOT tracks EQUAL 4)
+    message(FATAL_ERROR "a.mid holds ${tracks} tracks, expected 4")
+endif()
+file(READ "${WORK}/a.musicxml" xml)
+string(REGEX MATCHALL "<score-part id=" xml_parts "${xml}")
+list(LENGTH xml_parts xml_part_count)
+if(NOT xml_part_count EQUAL 3)
+    message(FATAL_ERROR "a.musicxml holds ${xml_part_count} parts, expected 3")
+endif()
+
+# An arrangement file: one part holding every line.
+file(WRITE "${WORK}/solo.json" "{\"parts\":[{\"id\":\"all\",\"instrument\":\"omt.instrument.piano\",\"lines\":[\"melody\",\"bass\",\"accompaniment\"]}]}")
+ursatz(arrange plan.json --arrangement solo.json --midi solo.mid)
+expect_status(0 "arrange from a file")
+expect_text("all  Piano" "the one part")
+
+# Each part rendered alone: the three files beside the one named.
+ursatz(render arranged.json --midi r.mid --musicxml r.musicxml --parts)
+expect_status(0 "render --parts")
+foreach(part trumpets bass piano)
+    foreach(extension mid musicxml)
+        if(NOT EXISTS "${WORK}/r.${part}.${extension}")
+            message(FATAL_ERROR "render --parts did not write r.${part}.${extension}:\n${out}")
+        endif()
+    endforeach()
+    track_count("${WORK}/r.${part}.mid" part_tracks)
+    if(NOT part_tracks EQUAL 2)
+        message(FATAL_ERROR "r.${part}.mid holds ${part_tracks} tracks, expected the conductor and the part")
+    endif()
+endforeach()
+ursatz(render arranged.json --midi plain.mid)
+expect_status(0 "render without --parts")
+if(EXISTS "${WORK}/plain.trumpets.mid")
+    message(FATAL_ERROR "render without --parts wrote a part file")
+endif()
+
+# Both flags or neither: refused. An unknown ensemble: refused with its path.
+ursatz(arrange plan.json --midi x.mid)
+expect_status(2 "arrange with neither flag")
+expect_text("exactly one of --ensemble and --arrangement" "arrange with neither flag")
+ursatz(arrange plan.json --ensemble general-midi.instrument.horn-band --arrangement solo.json --midi x.mid)
+expect_status(2 "arrange with both flags")
+ursatz(arrange plan.json --ensemble nothing --midi x.mid)
+expect_status(1 "arrange for an unknown ensemble")
+expect_text("no ensemble 'nothing'" "arrange for an unknown ensemble")
+if(EXISTS "${WORK}/x.mid")
+    message(FATAL_ERROR "a refused arrange wrote x.mid")
+endif()

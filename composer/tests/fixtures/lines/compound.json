@@ -1,0 +1,1 @@
+{"schema": "ursatz-theme-request", "schema_version": 2, "into": "sentence", "key": "C", "material": "minor", "meter": "6/8", "bars": 8, "cadence": "PAC", "motives": [{"id": "A", "form": "full", "degrees": "1:q. 3:e 2:e 1:e 5:q. 5:q.", "pickup": "0", "role": "melodic"}], "slots": {"basic": "A"}, "accompaniment": {"pattern": "arpeggiated"}}

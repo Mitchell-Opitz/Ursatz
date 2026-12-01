@@ -5,6 +5,8 @@ add_library(ursatz_composer_engine STATIC
     api/api_internal.c
     api/api_versions.c
     api/api_export.c
+    api/api_arrangement.c
+    api/api_lines.c
     api/api_motive_request.c
     api/api_motive.c
     api/api_variants.c
@@ -181,6 +183,11 @@ add_library(ursatz_composer_engine STATIC
     structure/lock.c
     structure/depend.c
     piece/regenerate.c
+    lines/lines_read.c
+    lines/lines_write.c
+    lines/layers.c
+    lines/drums.c
+    lines/harmony_line.c
     texture/accompaniment.c
     texture/accent_hits.c
     texture/accompaniment_pattern.c
@@ -192,6 +199,7 @@ add_library(ursatz_composer_engine STATIC
     counterpoint/counterpoint_write.c
     counterpoint/counterpoint_species.c
     counterpoint/counterpoint_check.c
+    counterpoint/counter_melody.c
 )
 # The forms built in (R-416): forms/<name>.json, embedded as C byte arrays at build time. Adding a form is a file in
 # forms/ and a line here, in registry order.

@@ -392,7 +392,7 @@ size_t composer_rhythm_cells(const KnowledgeSnapshot *knowledge, const PlanMeter
     snprintf(want, sizeof(want), "%d/%d", (int)meter->beats_per_bar, (int)meter->beat_unit);
     for (size_t i = 0; knowledge && i < knowledge_snapshot_pattern_count(knowledge) && count < capacity; i++) {
         const PatternEntry *entry = knowledge_snapshot_pattern_at(knowledge, i);
-        if (entry && entry->is_rhythm && entry->rhythm.meter && strcmp(entry->rhythm.meter, want) == 0 &&
+        if (entry && entry->kind == PATTERN_KIND_RHYTHM && entry->rhythm.meter && strcmp(entry->rhythm.meter, want) == 0 &&
             (job == 0 || (entry->rhythm.jobs & job) != 0)) {
             out[count++] = entry;
         }

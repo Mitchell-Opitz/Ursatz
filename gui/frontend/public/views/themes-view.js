@@ -537,8 +537,11 @@ export function buildThemeResult(ctx) {
   const midi = element("a", "back-link clickable", "Download MIDI");
   midi.href = ThemesModel.versionFileUrl(ctx.id, ctx.version, "theme.mid");
   midi.download = "theme.mid";
+  const musicxml = element("a", "back-link clickable", "Download MusicXML");
+  musicxml.href = ThemesModel.versionFileUrl(ctx.id, ctx.version, "theme.musicxml");
+  musicxml.download = "theme.musicxml";
   const scoreHost = element("div", "materials-score-mount");
-  section.append(midi, scoreHost);
+  section.append(midi, musicxml, scoreHost);
   themeMountScore(scoreHost, ctx.id, ctx.version, ctx.title);
   return section;
 }

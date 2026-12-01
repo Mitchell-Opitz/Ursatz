@@ -44,10 +44,12 @@ Every Markdown doc in the repository, by topic. [Back to the repository README](
 - [text/README.md](../text/README.md): Text: Ursatz Text, the lossless text form of plans, readings, realizations and knowledge (grammar 1, codecs, API).
 - [docs/modules/plan.md](modules/plan.md): Plan: the plan (nodes, lanes, constraints, states, edits, the JSON codec) and the section description.
 - [docs/modules/plan-format.md](modules/plan-format.md): the plan JSON file, its nodes, lanes, state and versions.
+- [docs/modules/plan-lines.md](modules/plan-lines.md): the plan's `lines` and `scoring` members and the voice blocks (R-818, R-819).
 - [docs/modules/rules.md](modules/rules.md): L7 rules: the rule table (names, hard and soft rules, the check).
 - [docs/modules/analysis.md](modules/analysis.md): L8 analysis: overview of the analyzers and what is deferred.
 - [docs/modules/io.md](modules/io.md): L9 io: importers, key signature scans, neutral import notes.
 - [docs/modules/export.md](modules/export.md): L9 export: MusicXML writer.
+- [docs/modules/io-percussion.md](modules/io-percussion.md): percussion performer parts, the General MIDI key map, one channel a part and the MusicXML percussion part (R-816).
 - [docs/modules/query.md](modules/query.md): L9 query: similarity scoring.
 - [docs/modules/dimension.md](modules/dimension.md): Dimensions of a span (register, density, brightness, tension) and contrast.
 - [docs/modules/tension.md](modules/tension.md): Hindemith's interval series and chord groups, and the tension of a sonority.

@@ -3,7 +3,8 @@
  * unchanged form sends the compose request. Plain Node script, run through ctest (it reads the vocabulary the build generates). */
 import MaterialsModel from "../public/models/materials-model.js";
 import ThemesModel from "../public/models/themes-model.js";
-import { buildThemeEditor } from "../public/views/themes-view.js";
+import ScoreWorkspace from "../public/score/score-workspace.js";
+import { buildThemeEditor, buildThemeResult } from "../public/views/themes-view.js";
 import { check, finish } from "./support/check.js";
 import { byCommand, openPage } from "./support/page.js";
 
@@ -86,5 +87,15 @@ await editor.compose({});
 await page.settle();
 const compose = page.commands("item.compose")[0];
 check(compose !== undefined && compose.target === "mat-1" && saved.length === 1, "Compose of an unchanged form sends the compose request and tells the page it is done");
+
+/* A composed theme offers its MIDI and its MusicXML (R-825): the two links name the version's files. */
+ScoreWorkspace.mount = () => ({ destroy() {} });
+const composed = { ...ThemesModel.bodyFromForm(state), result: { seed: 1 } };
+const resultEl = buildThemeResult({ id: "mat-1", version: 3, theme: composed, nameOf: (id) => id, title: "Sentence" });
+const links = resultEl.all().filter((node) => node.tag === "a");
+const hrefOf = (label) => (links.find((node) => node.textContent === label) || {}).href;
+check(hrefOf("Download MIDI") === "/api/materials/items/mat-1/versions/3/files/theme.mid", "the result links the MIDI file of its version");
+check(hrefOf("Download MusicXML") === "/api/materials/items/mat-1/versions/3/files/theme.musicxml", "and the MusicXML file of its version");
+check(links.find((node) => node.textContent === "Download MusicXML").download === "theme.musicxml", "the MusicXML link downloads as theme.musicxml");
 
 finish();

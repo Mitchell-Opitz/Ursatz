@@ -226,7 +226,7 @@ static void test_plain(const RenderedPlan *rendered) {
         rendered_part_voice_id(&rendered->parts[i], voice_text[i], sizeof(voice_text[i]));
         voice_ids[i] = voice_text[i];
     }
-    MidiRenderPart piano = {NULL, 0, voice_ids, rendered->part_count, NULL, 0};
+    MidiRenderPart piano = {NULL, 0, voice_ids, rendered->part_count, NULL, 0, false};
     MidiRenderOptions part_options;
     memset(&part_options, 0, sizeof(part_options));
     part_options.parts = &piano;

@@ -6,8 +6,8 @@ Playback of pieces and motifs, with the motif score and playback service. [Docs 
 
 The score workspace plays the piece from the toolbar. Space plays or pauses,
 Home stops and goes back to the start. The first Play creates the audio
-context (browsers block audio before a click) and loads the piano; the button
-reads "Loading piano..." until the samples are decoded.
+context (browsers block audio before a click) and loads the sounds the parts
+use; the button reads "Loading sounds..." until the samples are decoded.
 
 - Transport: Play/Pause, Stop and a readout "m<measure> <m:ss> / <m:ss>". The
   times follow the current tempo.
@@ -68,11 +68,37 @@ reads "Loading piano..." until the samples are decoded.
   when playback stops.
 - Output: every note is a voice into one bus (at most 64 voices, the oldest
   stops first), then the dry path and the reverb send, a master gain and a
-  compressor. Velocity is fixed at 0.7 (the playback data has none).
+  compressor. A note plays at 0.7 times its `velocity` over 64, at most 1; a note
+with no `velocity` plays at 0.7.
+
+### Sounds, programs and percussion
+
+Each part plays the sound of its General MIDI `program` (the playback route
+writes the program the import read, and `"percussion": true` for a MIDI part on
+channel 10). The program map of `createDefaultRegistry`:
+
+| Program | Source | Sound |
+|---|---|---|
+| 56 | `gm-trumpet` | Trumpet |
+| 57 | `gm-trombone` | Trombone |
+| 60 | `gm-french-horn` | French horn |
+| 33 | `gm-electric-bass` | Electric bass, finger |
+| 48 | `gm-strings` | String ensemble 1 |
+| 73 | `gm-flute` | Flute |
+| 71 | `gm-clarinet` | Clarinet |
+| 80 | `gm-square-lead` | Lead 1, square |
+| 0 and any other | `gm-piano` | Acoustic grand piano (the fallback) |
+
+A percussion part plays `gm-percussion`, the General MIDI drum kit, whatever its
+program (`mapPercussion`); a note outside keys 35 to 81 is skipped. A drum plays
+to the end of its sample, whatever the length of its note. A part's override in
+the Sound menu still wins. The Sound menu lists the credit of every source in use.
 
 Adding a sound is one `register` and one `mapProgram`, with no change to the
 engine or the transport. A source is `{id, label, credit, load(ctx, {pitches}),
-start(ctx, destination, {pitch, velocity, when, duration}) -> {stop(when)}}`:
+start(ctx, destination, {pitch, velocity, when, duration}) -> {stop(when)}}`;
+`createSoundfontSource({id, label, file, global, credit, percussion})` makes
+one from a vendored soundfont file, with its own script, buffers and decoding:
 
 ```js
 const registry = SoundSources.createDefaultRegistry(Instruments);
@@ -83,18 +109,20 @@ registry.setPartSource(2, "my-source"); // or override one part
 
 The registry is `frontend/public/score/instruments.js` (`Instruments`), the
 controls, the audio output and the cursor are `score/transport.js` (the workspace creates it), the
-built-in sounds are `sound-sources.js` (`gm-piano`, the default, and
-`basic-synth`, the fallback that needs no files), the timing is
+built-in sounds are `sound-sources.js` (`gm-piano`, the default, the eight sounds
+above, `gm-percussion`, and `basic-synth`, the fallback that needs no files), the timing is
 `playback-engine.js` (a timeline with tempo regions and a transport that
 schedules notes 120 ms ahead of an injected clock) and the reverb helpers are
-`reverb.js`. If the piano cannot load, playback uses the basic synth and the
-status line says "Piano samples could not load; using basic synth".
+`reverb.js`. If a sound cannot load, its parts use the basic synth and the
+status line says "<sound> sounds could not load; using basic synth".
 
-The piano is the FluidR3 GM acoustic grand piano, vendored in
-`frontend/public/vendor/soundfonts/fluidr3-gm/` with its source, checksum and
-license in `vendor/soundfonts/README.md`. FluidR3_GM by Frank Wen, rendered by
-Benjamin Gleitzman (midi-js-soundfonts), licensed Creative Commons
-Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/us/).
+The sounds are the FluidR3 GM soundfonts, vendored in
+`frontend/public/vendor/soundfonts/fluidr3-gm/` with their sources, checksums and
+licenses in `vendor/soundfonts/README.md`. The drum kit is made from
+FluidR3_GM.sf2 by `gui/tools/make-percussion-soundfont.py`. FluidR3_GM by Frank
+Wen, rendered by Benjamin Gleitzman (midi-js-soundfonts), licensed Creative
+Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/us/); the
+drum kit is MIT licensed.
 
 ### Motif score and playback
 

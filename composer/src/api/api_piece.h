@@ -93,6 +93,8 @@ typedef struct {
     size_t pool_count;
     const Motive *basic;  /* the motive the motives stage compares with, NULL when it is invented */
     PlanExportOptions export_options;
+    PlanScoring scoring; /* the request's "arrangement" (R-819), set on every plan the piece writes */
+    bool has_scoring;
     const UrsatzJob *job;
     const KnowledgeSnapshot *knowledge; /* the call context's; set by api_piece_read_request, must outlive the request */
     const CommonPracticeMaterials *materials; /* its common-practice materials, resolved once for the call; as long-lived */

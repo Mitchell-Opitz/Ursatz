@@ -58,7 +58,7 @@ UrsatzStatus api_read_accompaniment(const char *pattern_text, const char *textur
         /* An id of K11 has a dot (author.pattern.name); a word with none is a name that is not one of the five. */
         if (!found && knowledge && strchr(pattern_text, '.')) {
             entry = strlen(pattern_text) < sizeof(out->pattern_id) ? knowledge_snapshot_pattern(knowledge, pattern_text) : NULL;
-            if (!entry || entry->is_rhythm) {
+            if (!entry || entry->kind != PATTERN_KIND_ACCOMPANIMENT) {
                 return api_fail(error, URSATZ_ERR_REQUEST, "/accompaniment/pattern",
                                 "accompaniment.pattern: '%s' is not an accompaniment pattern", pattern_text);
             }

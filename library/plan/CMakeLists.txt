@@ -12,9 +12,11 @@ add_library(ursatz_plan
     plan_json.c
     plan_json_constraints.c
     plan_json_lanes.c
+    plan_json_lines.c
     plan_json_nodes.c
     plan_key_spans.c
     plan_lanes.c
+    plan_lines.c
     plan_state.c
     section.c
     section_json.c
@@ -29,6 +31,7 @@ ursatz_public_headers(ursatz_plan
         plan/plan_edit.h
         plan/plan_json.h
         plan/plan_lanes.h
+        plan/plan_lines.h
         plan/plan_state.h
         plan/section.h
         plan/section_json.h

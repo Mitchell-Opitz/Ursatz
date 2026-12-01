@@ -98,6 +98,8 @@ void plan_destroy(Plan *plan) {
     }
     plan_lanes_free(plan);
     free(plan->nodes);
+    free(plan->lines);
+    free(plan->scoring);
     free(plan);
 }
 

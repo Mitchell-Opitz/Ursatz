@@ -41,9 +41,10 @@ was applied (`imported_reading_apply`), every region's tempo is multiplied by th
 piece sounds as fast as before; a MIDI file's region positions are scaled too, a score's marks were scaled with its
 notes.
 
-The JSON is `{"ok":true,"tempo_source":s,"tempo":[{"at":[n,d],"qpm":q}],"parts":[{"index":i,"name":s,"program":0}],
+The JSON is `{"ok":true,"tempo_source":s,"tempo":[{"at":[n,d],"qpm":q}],"parts":[{"index":i,"name":s,"program":n,"percussion":true}],
 "end":[n,d],"notes":[{"i":i,"on":[n,d],"len":[n,d],"pitch":m,"part":p}]}`. `parts` lists the parts that have a note; the
-name is the MusicXML part name, empty for a MIDI file.
+name is the MusicXML part name, empty for a MIDI file. `program` is the General MIDI program the import read (0 when
+unknown); `percussion` is there, true, for a MIDI part on the percussion channel (its program is 0).
 
 | `UrsatzStatus` | Meaning |
 | --- | --- |

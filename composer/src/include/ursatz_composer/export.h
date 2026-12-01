@@ -61,16 +61,19 @@ typedef struct {
     bool loop_markers;               /* MIDI: markers "loopStart" at loop_start and "loopEnd" at loop_end (R-172) */
     Rational loop_start;             /* whole notes from the start of the piece; used with loop_markers */
     Rational loop_end;
+    const PlanScoring *scoring;      /* borrowed; the scoring to arrange by (R-819), overriding the plan's; NULL: the plan's */
+    const char *only_part;           /* borrowed; the id of the one part to write alone (a part export), NULL: every part */
 } PlanExportOptions;
 
-/* No tempo, no loop markers, track names and section markers on. A tempo that is not 0/0 needs both parts at least 1 and rounds to
+/* No tempo, no loop markers, track names and section markers on, no scoring override and no single part. A tempo that is not 0/0 needs both parts at least 1 and rounds to
    a whole number of microseconds per quarter note, at most 0xFFFFFF. */
 PlanExportOptions plan_export_options_default(void);
 
 /*
  * From an already rendered plan, to a buffer the caller frees with free(). `knowledge` is the snapshot the piano and its ensemble are
- * read from (the call context's); PLAN_EXPORT_ERR_NOT_REPRESENTABLE when it lacks them. More than 15 lines are
- * PLAN_EXPORT_ERR_TOO_MANY_VOICES: MIDI has 15 channels for the piano part.
+ * read from (the call context's); PLAN_EXPORT_ERR_NOT_REPRESENTABLE when it lacks them. For the piano reduction (a plan with no
+ * scoring), more than 15 lines are PLAN_EXPORT_ERR_TOO_MANY_VOICES: MIDI has 15 channels for the piano part. An arranged plan has a
+ * channel for each part instead (R-819).
  */
 PlanExportResult rendered_plan_midi_bytes(const KnowledgeSnapshot *knowledge, const RenderedPlan *rendered,
                                           const PlanExportOptions *options, unsigned char **out_data, size_t *out_size,

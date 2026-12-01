@@ -27,14 +27,15 @@ ursatz --version
 | `plan`, `fill` | the plan of a short piece from a form template, and its realization | [cli-plan.md](cli-plan.md), [cli-fill.md](cli-fill.md) |
 | `lock`, `regenerate` | makes material of a plan Given; writes one node again | [cli-regenerate.md](cli-regenerate.md) |
 | `variations`, `harmonize` | several versions of one node of a plan | [cli-variations.md](cli-variations.md) |
-| `render` | renders a plan to MIDI or MusicXML | [export.md](../../composer/docs/export.md) |
+| `render` | renders a plan to MIDI or MusicXML (`--parts`: each part to files of its own) | [export.md](../../composer/docs/export.md), [arrange.md](arrange.md) |
+| `arrange` | gives the lines of a plan or a theme to parts by an ensemble | [arrange.md](arrange.md) |
 | `listen` | batches of motifs or themes from fixed seeds for listening | [cli-listen.md](cli-listen.md) |
 | `critique` | judges candidate files with the critic: a score and observations for each, or a rated set pair by pair | [cli-critique.md](cli-critique.md) |
 | `knowledge` | finds, shows or checks knowledge entries | [cli-knowledge.md](cli-knowledge.md) |
 | `analyze` | the analysis document of a MIDI or MusicXML file, or its text export | [analyze.md](analyze.md) |
 | `extract` | an accompaniment pattern read out of a passage, as a K11 entry | [extract.md](extract.md) |
 | `corpus`, `style-profile` | analyzes a folder of pieces; counts its style | [corpus.md](corpus.md) |
-| `status`, `query`, `show` (in text views), `history`, `apply` (text commands), `restore`, `migrate`, `rate`, `explore`; `compose`, `regenerate` and `render` of an item | the data folder | [data-folder.md](data-folder.md) |
+| `status`, `query`, `show` (in text views), `history`, `apply` (text commands), `restore`, `migrate`, `rate`, `explore`; `compose`, `regenerate`, `arrange` and `render` of an item | the data folder | [data-folder.md](data-folder.md) |
 
 [workflows.md](workflows.md) has the commands in order: a piece from a plan, the middle-out start, the Analyzer's check, and a piece from a corpus. [changelog.md](changelog.md) lists the changes of this part.
 

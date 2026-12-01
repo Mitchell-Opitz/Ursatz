@@ -150,6 +150,13 @@ static bool read_spelling_member(Reader *r, const cJSON *object, const char *pat
     return true;
 }
 
+/* The optional `percussion` member of a part: false when absent, else true or false. */
+static bool read_percussion_member(Reader *r, const cJSON *object, const char *path, bool *out) {
+    *out = false;
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, "percussion");
+    return item == NULL || common_json_require_bool(&r->json, object, path, "percussion", out);
+}
+
 /* The optional `accent` member of a note: false when absent, else true or false. */
 static bool read_accent_member(Reader *r, const cJSON *object, const char *path, bool *out) {
     const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, "accent");
@@ -546,11 +553,12 @@ static bool read_part(Reader *r, const cJSON *item, const char *path, Movement *
     int players;
     int staves;
     int program;
+    bool percussion;
     char at[REALIZATION_JSON_PATH_MAX];
     if (!read_id_member(r, item, path, "id", id) || !read_id_member(r, item, path, "instrument", instrument) ||
         !read_text_member(r, item, path, "name", false, &name) || !read_int_member(r, item, path, "number", 1, 1000, &number) ||
         !read_int_member(r, item, path, "players", 1, 1000, &players) || !read_int_member(r, item, path, "staves", 1, 4, &staves) ||
-        !read_int_member(r, item, path, "program", 0, 127, &program)) {
+        !read_int_member(r, item, path, "program", 0, 127, &program) || !read_percussion_member(r, item, path, &percussion)) {
         return false;
     }
     PerformerPart *part = NULL;
@@ -559,6 +567,7 @@ static bool read_part(Reader *r, const cJSON *item, const char *path, Movement *
         common_json_child_path(at, REALIZATION_JSON_PATH_MAX, path, "name");
         return group_refused(r, made, at, "part");
     }
+    performer_part_set_percussion(part, percussion);
     bool ok = true;
     char list_at[REALIZATION_JSON_PATH_MAX];
     MeterMap *local = NULL;

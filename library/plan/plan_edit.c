@@ -147,6 +147,12 @@ PlanResult plan_clone(const Plan *plan, Plan **out) {
     copy->has_derivation = plan->has_derivation;
     copy->derivation = plan->derivation;
     PlanResult result = nodes_clone(plan, copy, node_map, live);
+    if (result == PLAN_OK && plan->lines) {
+        result = plan_set_lines(copy, plan->lines);
+    }
+    if (result == PLAN_OK && plan->scoring) {
+        result = plan_set_scoring(copy, plan->scoring);
+    }
     if (result == PLAN_OK) {
         result = lane_spans_clone(plan, copy, node_map);
     }

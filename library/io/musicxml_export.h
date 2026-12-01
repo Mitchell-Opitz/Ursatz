@@ -49,13 +49,17 @@ typedef enum {
 /*
  * One <part>. id and name are borrowed (the document escapes them); staff_count is at least 1. midi_program is a
  * General MIDI program, 0 to 127 (written 1-based as <midi-program> in a <score-instrument> and <midi-instrument>);
- * -1 writes no instrument. A zeroed struct is program 0.
+ * -1 writes no instrument. A zeroed struct is program 0. `percussion` (R-816) writes the part as an unpitched percussion part: a
+ * <score-instrument> and a <midi-instrument> (channel 10, <midi-unpitched> the key plus 1) for each key it plays, the percussion
+ * clef, no key signature, and every note as <unpitched> at the written position of its General MIDI key (the note's midi number
+ * is the key; a key outside 35 to 81 is MUSICXML_EXPORT_ERR_NOT_REPRESENTABLE).
  */
 typedef struct {
     const char *id;
     const char *name;
     int staff_count;
     int midi_program;
+    bool percussion;
 } MusicXmlExportPart;
 
 typedef enum {

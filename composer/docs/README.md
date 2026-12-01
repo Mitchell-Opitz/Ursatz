@@ -16,6 +16,8 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [The command line](../../cli/docs/README.md): the `ursatz` commands, one page each ([motive](../../cli/docs/cli-motive.md), [grow](../../cli/docs/cli-grow.md), [plan](../../cli/docs/cli-plan.md), [piece](../../cli/docs/cli-piece.md), [listen](../../cli/docs/cli-listen.md) and the others), the workflows (middle-out, checking, styles and corpora) and the flag table.
 - [export.md](export.md): writing a plan as MIDI or MusicXML.
 - [theme-request.md](theme-request.md): the JSON request of the `theme` command and API entry.
+- [lines.md](lines.md): the lines pass: the harmony line, its report and the voice blocks (API 4.15).
+- [arrangement.md](arrangement.md): which parts play the lines: an ensemble or a part list, and export's `part`, `parts` and `realization` (API 4.15).
 - [harmony-lab.md](harmony-lab.md): the harmony lab (P70): the reading grid for given chords on beats and half beats (API 4.10).
 - [piece-request.md](piece-request.md): the JSON request of the `piece` command and API entry.
 - [style.md](style.md): style models, blending and seeding from a corpus.
@@ -92,6 +94,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [testing/theme-quality.md](testing/theme-quality.md): the theme quality sweep and the formal function settings, P67.
 - [testing/connecting-phrases.md](testing/connecting-phrases.md): the connecting phrase sweep, P71.
 - [testing/p72-sweeps.md](testing/p72-sweeps.md): the purpose preset and joined motif sweeps, P72.
+- [testing/p74-sweep.md](testing/p74-sweep.md): the lines sweep: harmony, counter-melody, drums, layers and the band, P74.
 - [analyzer-check.md](analyzer-check.md): the Analyzer check of a composed section.
 - [explain.md](explain.md): why each candidate was chosen or rejected.
 

@@ -63,6 +63,7 @@ const char *workshop_material_version_file_type(const char *name) {
     } files[] = {{"request.json", "application/json"},
                  {"brief.style.json", "application/json"},
                  {"plan.json", "application/json"},
+                 {"realization.json", "application/json"},
                  {"theme.mid", "audio/midi"},
                  {"theme.musicxml", "application/xml"},
                  {"ending-plan.json", "application/json"},

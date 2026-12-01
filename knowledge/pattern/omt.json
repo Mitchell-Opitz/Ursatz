@@ -1,0 +1,265 @@
+{
+  "schema": "ursatz-knowledge",
+  "schema_version": 1,
+  "source": "omt",
+  "entries": [
+    {
+      "id": "omt.pattern.rock-beat",
+      "kind": "pattern",
+      "subtype": "groove",
+      "name": "rock beat",
+      "content": {
+        "meter": "4/4",
+        "grid": "eighth",
+        "rows": {
+          "kick": "x...x...",
+          "snare": "..x...x.",
+          "closed-hat": "xxxxxxxx"
+        },
+        "fill": {
+          "kick": "x...x...",
+          "snare": "..x.xx..",
+          "high-tom": "......x.",
+          "floor-tom": ".......x"
+        },
+        "character": [
+          "driving"
+        ]
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "Chapters in Development",
+          "chapter": 5,
+          "example": 3,
+          "note": "kick on beats 1 and 3, snare on 2 and 4, hi-hat on every eighth; a tom fill in the last bar"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "meter": "4/4",
+          "bars": 1
+        }
+      ],
+      "version": 1
+    },
+    {
+      "id": "omt.pattern.four-on-the-floor",
+      "kind": "pattern",
+      "subtype": "groove",
+      "name": "four on the floor",
+      "content": {
+        "meter": "4/4",
+        "grid": "eighth",
+        "rows": {
+          "kick": "x.x.x.x.",
+          "snare": "..x...x.",
+          "closed-hat": "xxxxxxxx"
+        },
+        "fill": {
+          "kick": "x.x.x...",
+          "snare": "..x.xx..",
+          "high-tom": "......x.",
+          "floor-tom": ".......x"
+        },
+        "character": [
+          "driving",
+          "dance"
+        ]
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "Chapters in Development",
+          "chapter": 5,
+          "example": 10,
+          "note": "kick on every beat, snare on 2 and 4, hi-hat on every eighth; a tom fill in the last bar"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "meter": "4/4",
+          "bars": 1
+        }
+      ],
+      "version": 1
+    },
+    {
+      "id": "omt.pattern.half-time",
+      "kind": "pattern",
+      "subtype": "groove",
+      "name": "half time",
+      "content": {
+        "meter": "4/4",
+        "grid": "eighth",
+        "rows": {
+          "kick": "x.......",
+          "snare": "....x...",
+          "closed-hat": "xxxxxxxx"
+        },
+        "character": [
+          "calm"
+        ]
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "Chapters in Development",
+          "chapter": 5,
+          "example": 8,
+          "note": "kick on beat 1 and snare on beat 3, so the backbeat is felt at half speed"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "meter": "4/4",
+          "bars": 1
+        }
+      ],
+      "version": 1
+    },
+    {
+      "id": "omt.pattern.double-time",
+      "kind": "pattern",
+      "subtype": "groove",
+      "name": "double time",
+      "content": {
+        "meter": "4/4",
+        "grid": "eighth",
+        "rows": {
+          "kick": "x.x.x.x.",
+          "snare": ".x.x.x.x",
+          "closed-hat": "xxxxxxxx"
+        },
+        "character": [
+          "driving"
+        ]
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "Chapters in Development",
+          "chapter": 5,
+          "example": 7,
+          "note": "kick on the beats and snare on the offbeats, the backbeat at double speed"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "meter": "4/4",
+          "bars": 1
+        }
+      ],
+      "version": 1
+    },
+    {
+      "id": "omt.pattern.dembow",
+      "kind": "pattern",
+      "subtype": "groove",
+      "name": "dembow",
+      "content": {
+        "meter": "4/4",
+        "grid": "sixteenth",
+        "rows": {
+          "kick": "x...x...x...x...",
+          "snare": "...x..x....x..x."
+        },
+        "character": [
+          "dance"
+        ]
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "Chapters in Development",
+          "chapter": 5,
+          "example": 9,
+          "note": "the dembow rhythm: kick on every beat and a snare pattern of 3+3+2 sixteenths"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "meter": "4/4",
+          "bars": 1
+        }
+      ],
+      "version": 1
+    },
+    {
+      "id": "omt.pattern.triple-backbeat",
+      "kind": "pattern",
+      "subtype": "groove",
+      "name": "triple backbeat",
+      "content": {
+        "meter": "3/4",
+        "grid": "eighth",
+        "rows": {
+          "kick": "x.....",
+          "snare": "....x.",
+          "closed-hat": "xxxxxx"
+        },
+        "character": [
+          "lyrical"
+        ]
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "Chapters in Development",
+          "chapter": 5,
+          "example": 15,
+          "note": "a backbeat in three: kick on beat 1, snare on beat 3"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "meter": "3/4",
+          "bars": 1
+        }
+      ],
+      "version": 1
+    },
+    {
+      "id": "omt.pattern.compound-rock-beat",
+      "kind": "pattern",
+      "subtype": "groove",
+      "name": "compound rock beat",
+      "content": {
+        "meter": "6/8",
+        "grid": "eighth",
+        "rows": {
+          "kick": "x.....",
+          "snare": "...x..",
+          "closed-hat": "xxxxxx"
+        },
+        "character": [
+          "lyrical",
+          "dance"
+        ]
+      },
+      "citations": [
+        {
+          "source": "omt",
+          "part": "Chapters in Development",
+          "chapter": 5,
+          "example": 14,
+          "note": "a backbeat in compound meter: kick on the first pulse, snare on the second"
+        }
+      ],
+      "status": "active",
+      "examples": [
+        {
+          "meter": "6/8",
+          "bars": 1
+        }
+      ],
+      "version": 1
+    }
+  ]
+}

@@ -12,7 +12,6 @@
         "family",
         "transposition",
         "clefs",
-        "range",
         "general_midi_program"
       ],
       "additionalProperties": false,
@@ -42,9 +41,13 @@
               "treble",
               "bass",
               "alto",
-              "tenor"
+              "tenor",
+              "percussion"
             ]
           }
+        },
+        "percussion": {
+          "type": "boolean"
         },
         "range": {
           "$ref": "#/$defs/range"

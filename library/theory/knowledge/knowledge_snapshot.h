@@ -118,6 +118,9 @@ const VoicingEntry *knowledge_snapshot_voicing_at(const KnowledgeSnapshot *snaps
 /* The pattern (kind pattern: a rhythm cell or an accompaniment) with this id, or NULL when there is none or the entry is another kind. */
 const PatternEntry *knowledge_snapshot_pattern(const KnowledgeSnapshot *snapshot, const char *id);
 
+/* The drum groove (kind pattern, subtype groove, R-823) with this id, or NULL when there is none or the entry is another kind of pattern. */
+const PatternEntry *knowledge_snapshot_groove(const KnowledgeSnapshot *snapshot, const char *id);
+
 /* The patterns in id order: how many, and the one at `index` (NULL out of range). */
 size_t knowledge_snapshot_pattern_count(const KnowledgeSnapshot *snapshot);
 const PatternEntry *knowledge_snapshot_pattern_at(const KnowledgeSnapshot *snapshot, size_t index);

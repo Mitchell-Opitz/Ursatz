@@ -20,8 +20,17 @@
  * `melody`, `bass` and `inner-<voice>`, with the roles melody, bass and accompaniment, named as the export names its parts. A line's
  * notes are the render's events, in order: id `n<plan note id>`, onset, duration, MIDI number, the spelling of the event, and where the
  * plan names a source, a derivation (`n<source>` with the operation copy, motive or return; a source may be a plan note that is not
- * rendered, such as the motive of a material section). Then the movement is reduced to the piano of the snapshot: every line in one
- * part `piano`, melody and bass on the staves the rule of R-599 gives. A note of a render that has no plan (id 0) is named `e<n>`.
+ * rendered, such as the motive of a material section). An inner voice takes its role and name from the render's lines table (R-818:
+ * `inner-<voice>` keeps its id; an unknown role is PLAN_EXPORT_ERR_NOT_REPRESENTABLE, "line role <x> is not one Ursatz knows"), else it
+ * is an accompaniment line. Then the lines are given to parts (R-819):
+ *   - with a scoring (the options', else the plan's) by `movement_arrange`: the ensemble's slots (a part id is the slot name lowercased
+ *     with hyphens, its roles are the lines it plays) or the scoring's own parts, and its assignments; the work then names that
+ *     ensemble. An unknown ensemble or instrument is PLAN_EXPORT_ERR_NOT_REPRESENTABLE, naming it;
+ *   - with no scoring and a line of the role `drums`, a part `piano` (every role but drums) and a part `drums` (the kit
+ *     `general-midi.instrument.percussion`, the line role `drums`);
+ *   - otherwise the movement is reduced to the piano of the snapshot: every line in one part `piano`, melody and bass on the staves the
+ *     rule of R-599 gives, so every output without these writes the same bytes as before.
+ * `options->only_part` keeps one part only. A note of a render that has no plan (id 0) is named `e<n>`.
  *
  * PLAN_EXPORT_ERR_NOT_REPRESENTABLE, with a message, when the snapshot lacks the ensemble or its instrument or a value cannot be held.
  */

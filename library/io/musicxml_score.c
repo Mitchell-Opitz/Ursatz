@@ -223,6 +223,7 @@ static MusicXmlExportResult build_parts(Prep *prep) {
             prep->parts[i].staff_count = score->parts[i].staff_count;
             prep->parts[i].midi_program =
                 score->parts[i].midi_program >= 0 && score->parts[i].midi_program <= 127 ? score->parts[i].midi_program : -1;
+            prep->parts[i].percussion = score->parts[i].percussion;
         }
         return MUSICXML_EXPORT_OK;
     }
@@ -308,6 +309,9 @@ static MusicXmlExportResult gather_notes(Prep *prep) {
         }
         if (note_event_optional_pitch_spelling(event) == NULL) {
             return MUSICXML_EXPORT_ERR_MISSING_SPELLING;
+        }
+        if (prep->parts[note->part].percussion && percussion_map_key(musicxml_score_percussion_key(score, i)) == NULL) {
+            return MUSICXML_EXPORT_ERR_NOT_REPRESENTABLE; /* a percussion note outside the General MIDI keys 35 to 81 */
         }
         const MusicalTime *position = temporal_anchor_position(note_event_temporal_anchor(event));
         const Duration *duration = note_event_duration(event);

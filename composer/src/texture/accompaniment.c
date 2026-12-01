@@ -206,6 +206,10 @@ static Rational liquidation_start(const Plan *plan, const AccompContext *context
 }
 
 bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *composer_chords, AccompContext *out) {
+    return accomp_read_at(plan, target, 1, composer_chords, out);
+}
+
+bool accomp_read_at(const Plan *plan, LaneSpanId target, int base, const ComposerChords *composer_chords, AccompContext *out) {
     PhraseChord chords[HARMONY_MAX_CHORDS];
     PhraseMetre metre;
     LaneSpanId harmony[HARMONY_MAX_CHORDS];
@@ -215,11 +219,12 @@ bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *comp
     Rational origin;
     Rational meter_start;
     if (!plan || !out || !plan_has_lane_span(plan, target) ||
-        plan_lane_span_lane(plan, target) != PLAN_LANE_INNER_VOICE || plan_lane_span_voice(plan, target) != 1 ||
+        plan_lane_span_lane(plan, target) != PLAN_LANE_INNER_VOICE || plan_lane_span_voice(plan, target) != base ||
         plan_lane_span_state(plan, target) != PLAN_STATE_CONSTRAINED) {
         return false;
     }
     accomp_context_zero(out);
+    out->base = base;
     out->composer_chords = composer_chords;
     out->target = target;
     out->owner = plan_lane_span_owner(plan, target);
@@ -234,7 +239,7 @@ bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *comp
         out->entry = composer_chords && composer_chords->knowledge
                          ? knowledge_snapshot_pattern(composer_chords->knowledge, constraint.params.accompaniment.pattern_id)
                          : NULL;
-        if (!out->entry || out->entry->is_rhythm) {
+        if (!out->entry || out->entry->kind != PATTERN_KIND_ACCOMPANIMENT) {
             return false;
         }
     }
@@ -289,6 +294,7 @@ bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *comp
         memset(&out->hits_entry, 0, sizeof(out->hits_entry));
         out->hits_entry.id = "accent-hits";
         out->hits_entry.name = "accent hits";
+        out->hits_entry.kind = PATTERN_KIND_ACCOMPANIMENT;
         if (!accent_hits_figure(&out->meter, accented->accents, accented->accent_count, &out->hits_entry.accompaniment)) {
             return false;
         }
@@ -337,7 +343,7 @@ bool accomp_read(const Plan *plan, LaneSpanId target, const ComposerChords *comp
         }
         out->liquidate_from = liquidation_start(plan, out, origin);
     }
-    return accomp_read_voice(plan, 2, out->span, &out->voice_span[1]) && accomp_read_voice(plan, 3, out->span, &out->voice_span[2]);
+    return accomp_read_voice(plan, base + 1, out->span, &out->voice_span[1]) && accomp_read_voice(plan, base + 2, out->span, &out->voice_span[2]);
 }
 
 /* ------------------------------------------------------------ judging */
@@ -532,6 +538,28 @@ static PlanResult voice_payload(const AccompCandidate *candidate, size_t voice, 
     return PLAN_OK;
 }
 
+/* Writes the voices of a candidate: the target takes voice `base`, the other voices their spans over the same time (made, Realized, when none is there). */
+static PlanResult write_voices(Plan *plan, const AccompContext *read, const AccompCandidate *accompaniment, PlanNote *notes, LaneSpanId target) {
+    PlanResult result = PLAN_OK;
+    for (size_t voice = 0; result == PLAN_OK && voice < ACCOMP_VOICES; voice++) {
+        PlanLanePayload payload;
+        LaneSpanId id = voice == 0 ? target : read->voice_span[voice];
+        result = voice_payload(accompaniment, voice, notes, &payload);
+        if (result != PLAN_OK) {
+            break;
+        }
+        if (id != PLAN_LANE_SPAN_NONE) {
+            result = plan_lane_span_write(plan, id, &payload);
+        } else if (accompaniment->note_count[voice] > 0) {
+            result = plan_add_lane_span(plan, read->owner, PLAN_LANE_INNER_VOICE, read->base + (int)voice, read->span, &payload, &id);
+            if (result == PLAN_OK) {
+                result = plan_lane_span_set_state(plan, id, PLAN_STATE_REALIZED);
+            }
+        }
+    }
+    return result;
+}
+
 /* The target keeps its id and takes voice 1; voices 2 and 3 are written in the spans over the same time. */
 static PlanResult operator_apply(Plan *plan, FillTarget target, const FillCandidate *candidate, void *context) {
     const AccompCandidate *accompaniment = candidate ? candidate->payload : NULL;
@@ -552,21 +580,8 @@ static PlanResult operator_apply(Plan *plan, FillTarget target, const FillCandid
     if (!accomp_read(plan, (LaneSpanId)target.id, composer_context_chords(context), read) || !accomp_pattern_allowed(read, accompaniment->pattern)) {
         result = PLAN_ERR_BAD_PAYLOAD;
     }
-    for (size_t voice = 0; result == PLAN_OK && voice < ACCOMP_VOICES; voice++) {
-        PlanLanePayload payload;
-        LaneSpanId id = voice == 0 ? (LaneSpanId)target.id : read->voice_span[voice];
-        result = voice_payload(accompaniment, voice, notes, &payload);
-        if (result != PLAN_OK) {
-            break;
-        }
-        if (id != PLAN_LANE_SPAN_NONE) {
-            result = plan_lane_span_write(plan, id, &payload);
-        } else if (accompaniment->note_count[voice] > 0) {
-            result = plan_add_lane_span(plan, read->owner, PLAN_LANE_INNER_VOICE, (int)voice + 1, read->span, &payload, &id);
-            if (result == PLAN_OK) {
-                result = plan_lane_span_set_state(plan, id, PLAN_STATE_REALIZED);
-            }
-        }
+    if (result == PLAN_OK) {
+        result = write_voices(plan, read, accompaniment, notes, (LaneSpanId)target.id);
     }
     free(read);
     free(notes);
@@ -621,4 +636,32 @@ FillResult accompaniment_register(FillOperatorRegistry *registry, const Accompan
     operator_.generate = operator_generate;
     operator_.apply = operator_apply;
     return composer_register_operator(registry, &operator_, params, chords);
+}
+
+bool accomp_write_layer(Plan *plan, LaneSpanId target, int base, const ComposerChords *chords, const AccompanimentParams *params, FillRng *rng,
+                        size_t attempts) {
+    AccompContext *read = malloc(sizeof(*read));
+    AccompCandidate *scratch = malloc(sizeof(*scratch));
+    PlanNote *notes = calloc(ACCOMP_MAX_NOTES, sizeof(*notes));
+    bool written = false;
+    if (read && scratch && notes && accomp_read_at(plan, target, base, chords, read)) {
+        if (params != NULL) {
+            accomp_set_voicing(read, params->knowledge, params->voicing);
+        }
+        for (size_t attempt = 0; !written && attempt < attempts; attempt++) {
+            AccompVerdict verdict;
+            if (!accomp_build(read, PLAN_ACCOMPANIMENT_ENTRY, rng, scratch)) {
+                continue;
+            }
+            accomp_judge(read, params ? params->knowledge : NULL, scratch, &verdict);
+            if (!verdict.hard) {
+                written = write_voices(plan, read, scratch, notes, target) == PLAN_OK;
+                break;
+            }
+        }
+    }
+    free(read);
+    free(scratch);
+    free(notes);
+    return written;
 }

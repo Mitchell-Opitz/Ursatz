@@ -35,7 +35,7 @@ static const PatternAccompaniment *pattern_figure(const AccompContext *context, 
                context->composer_chords->knowledge) {
         entry = knowledge_snapshot_pattern(context->composer_chords->knowledge, FIGURE_IDS[pattern]);
     }
-    return entry && !entry->is_rhythm ? &entry->accompaniment : NULL;
+    return entry && entry->kind == PATTERN_KIND_ACCOMPANIMENT ? &entry->accompaniment : NULL;
 }
 
 /* The steps the figure has for the context's meter: those of its `by_meter` row for "<beats>/<unit>", else its default steps. */

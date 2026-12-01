@@ -21,19 +21,20 @@ A tonal relation entry may list `reached_by`: 1 to 5 distinct words from `pivot`
 | `family` | `keyboard`, `strings`, `woodwinds`, `brass`, `percussion`, `voice` or `plucked` |
 | `transposition` | sounding minus written, in semitones (-36 to 36) |
 | `clefs`, `staff_count` | the default clef of staff 1, 2 and so on; the staff count is how many there are (1 to `INSTRUMENT_STAVES_MAX`) |
-| `lowest`, `highest` | the sounding range, MIDI numbers 0 to 127; `instrument_in_range` tests a note against it |
+| `lowest`, `highest`, `has_range` | the sounding range, MIDI numbers 0 to 127; `instrument_in_range` tests a note against it. A General MIDI entry (id `general-midi.…`) keeps no range: `has_range` is false, `lowest` and `highest` are 0 and 127, and every MIDI number is in range. Every other entry needs one (R-547 adds real ranges later) |
 | `has_comfortable_range`, `comfortable_lowest`, `comfortable_highest` | an optional range inside the full one |
 | `general_midi_program` | 0 to 127, numbered from 0 |
 | `sustain_pedal` | true when the entry lists the sustain pedal |
+| `percussion` | true for a drum kit (R-816): its clef is `percussion` (`INSTRUMENT_CLEF_PERCUSSION`) and its notes are General MIDI percussion keys on channel 10 |
 
-An ensemble entry becomes an `EnsembleTemplate`: slots in order, each with the id of an instrument entry, a part name unique in the template and a player count of at least 1.
+An ensemble entry becomes an `EnsembleTemplate`: slots in order, each with the id of an instrument entry, a part name unique in the template, a player count of at least 1 and optional `roles` (1 to 12 distinct names of the twelve line roles of `library/realization/line.c`: `roles[]`, `role_count`), the lines the slot plays when an arrangement uses the template (R-819).
 
 ```c
 const Instrument *piano = knowledge_snapshot_instrument(snapshot, "omt.instrument.piano");
 const EnsembleTemplate *solo = knowledge_snapshot_ensemble(snapshot, "omt.instrument.solo-piano");
 ```
 
-Both lookups return NULL for an id that is absent or of another kind or subtype. Every field the loader reads is checked; a bad one refuses the build with `KNOWLEDGE_ERR_FIELD` and `<file>: <id>: content.<field>: <problem>`. An ensemble slot whose instrument is not an instrument entry of the snapshot (embedded or user) refuses it too. The first two entries are the piano and a solo-piano ensemble; other instruments and the General MIDI catalogue come with P74, keyboard hand span and crossing with P75.
+Both lookups return NULL for an id that is absent or of another kind or subtype. Every field the loader reads is checked; a bad one refuses the build with `KNOWLEDGE_ERR_FIELD` and `<file>: <id>: content.<field>: <problem>`. An ensemble slot whose instrument is not an instrument entry of the snapshot (embedded or user) refuses it too. `omt.json` holds the piano and a solo-piano ensemble. `general-midi.json` (P74, R-817) holds nine instruments with no range, each by its General MIDI program (numbered from 0): `trumpet` 56, `trombone` 57, `french-horn` 60, `electric-bass` 33, `strings` 48, `flute` 73, `clarinet` 71, `square-lead` 80 and `percussion` (the Drum kit, program 0, `percussion` true, clef `percussion`); and the ensemble `general-midi.instrument.horn-band`: Trumpets (2, melody), Horns (2, harmony-line and counter-melody), Bass (1, bass), Piano (1, `omt.instrument.piano`, chords and accompaniment), Strings (1, pad) and Drums (1, drums). `tools/ci/check-knowledge.py` requires a range for every entry whose id does not start `general-midi.`, a percussion clef exactly when `percussion` is true, and slot roles from the twelve names. Instrument ranges from her printed tables come in a later phase (R-547); keyboard hand span and crossing come with P75.
 
 ## The modal fields, chord constructions and voicings (P69 B1)
 
@@ -119,7 +120,7 @@ A `preset` entry of subtype `transformation` holds what a motif's variant is mad
 
 ## The pattern kind and the sus types (K11, P69b B1, R-744, R-745)
 
-A `pattern` entry has one of two subtypes. `pattern_entry.h` holds the `PatternEntry` the loader (`knowledge_pattern.c`) fills: `is_rhythm` says which member is set.
+A `pattern` entry has one of three subtypes: `rhythm`, `accompaniment` and `groove` (R-823). `pattern_entry.h` holds the `PatternEntry` the loader (`knowledge_pattern.c`) fills: `kind` (`PATTERN_KIND_RHYTHM`, `_ACCOMPANIMENT` or `_GROOVE`, which replaced the `is_rhythm` flag) says which member is set. A `groove` is one bar of drum rows: `meter` (2/4, 3/4, 4/4 or 6/8), `grid` (`eighth` or `sixteenth`), `rows` (a drum name of the [percussion map](io-percussion.md), `kick`, `snare`, `closed-hat` and the rest, to a text of `x` and `.` with one character for each grid unit of a bar: 8 in 4/4 on the eighth grid, 6 in 3/4 and 6/8, 4 in 2/4, twice as many on the sixteenth grid), an optional `fill` (the rows of a section's last bar) and `character`; at most 8 distinct drums across the rows and the fill. `PatternEntry.groove` holds the meter, the grid, the length of a row and the rows sorted by General MIDI key (`knowledge_snapshot_groove` finds a groove by id). Every pattern lookup that takes accompaniment entries skips grooves.
 
 | Subtype | Content | Becomes |
 |---|---|---|
@@ -133,7 +134,7 @@ const PatternEntry *cell = knowledge_snapshot_pattern(snapshot, "michelle.patter
 /* cell->is_rhythm, cell->rhythm.jobs == PATTERN_JOB_RUNNING, cell->rhythm.rhythm == "x:e x:e x:q x:e x:e x:q" */
 ```
 
-`knowledge_snapshot_pattern`, `_pattern_count` and `_pattern_at` (id order) are defined in `knowledge_pattern.c`; the lookup returns NULL for an id that is absent or of another kind. `knowledge/pattern/` holds the four Schoenberg accompaniment patterns, the five reference ones, `michelle.pattern.planed-chords` (the one figure with `planing`: each later chord keeps the first chord's voicing shape, R-763) and 23 rhythm cells.
+`knowledge_snapshot_pattern`, `_pattern_count` and `_pattern_at` (id order) are defined in `knowledge_pattern.c`; the lookup returns NULL for an id that is absent or of another kind. `knowledge/pattern/` holds the four Schoenberg accompaniment patterns, the five reference ones, seven drum grooves from Open Music Theory (`omt.json`: `rock-beat` and `four-on-the-floor` with a fill, `half-time`, `double-time`, `dembow`, `triple-backbeat`, `compound-rock-beat`), `michelle.pattern.planed-chords` (the one figure with `planing`: each later chord keeps the first chord's voicing shape, R-763) and 23 rhythm cells.
 
 `ChordMemberRole` gains `CHORD_MEMBER_SUSPENDED_SECOND` (`"suspended-second"` in an entry), and `omt.json` the chord types `omt.chord-type.sus2` (root, second, fifth) and `sus4` (root, fourth, fifth). `knowledge_snapshot_chord_type_of` finds them by their masks, so the chord reading names a bare second-and-fifth or fourth-and-fifth sonority `sus2` or `sus4`. The chord reading's `members_by_role` keeps its ten roles: a suspended-second member is not in it.
 

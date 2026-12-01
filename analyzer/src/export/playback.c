@@ -256,9 +256,14 @@ static bool add_parts(cJSON *root, const AnalyzerPlayback *playback, const Impor
         if (!is_midi && index < imported->source.part_count && imported->source.parts[index].name) {
             name = imported->source.parts[index].name;
         }
+        /* The program the import read (0 when unknown); a MIDI part on the percussion channel has none (-1) and is marked percussion. */
+        int program = index < imported->source.part_count ? imported->source.parts[index].midi_program : -1;
+        bool percussion = is_midi && index < imported->source.part_count && program < 0;
         cJSON *entry = cJSON_CreateObject();
         if (!entry || !common_json_append(array, entry) || !common_json_add(entry, "index", cJSON_CreateNumber((double)index)) ||
-            !common_json_add(entry, "name", cJSON_CreateString(name)) || !common_json_add(entry, "program", cJSON_CreateNumber(0))) {
+            !common_json_add(entry, "name", cJSON_CreateString(name)) ||
+            !common_json_add(entry, "program", cJSON_CreateNumber(program >= 0 ? program : 0)) ||
+            (percussion && !common_json_add(entry, "percussion", cJSON_CreateBool(true)))) {
             cJSON_Delete(array);
             free(ids);
             return false;

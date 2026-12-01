@@ -26,7 +26,7 @@ A command that runs long answers with its job (`{"job": {"id", "kind", "state"}}
 
 ## Commands
 
-72 commands; `job.cancel` is a runtime control and writes no record, the others are journaled under their name. Each is defined once, as a schema in `workshop/commands/<family>.json` (target, base version, params with their types and limits, reply, job, example); `workshop_command` checks a command's target and params from it before the handler runs, and the generated [command reference](command-reference.md) lists every command with its params. The tool `commands` prints the reference (`sheet`, `markdown`), the grammar of the text form, every schema as JSON and the help of one command ([tools](tools.md#commands)); a command written as text is read by `ursatz apply` ([data folder](../../cli/docs/data-folder.md)).
+75 commands; `job.cancel` is a runtime control and writes no record, the others are journaled under their name. Each is defined once, as a schema in `workshop/commands/<family>.json` (target, base version, params with their types and limits, reply, job, example); `workshop_command` checks a command's target and params from it before the handler runs, and the generated [command reference](command-reference.md) lists every command with its params. The tool `commands` prints the reference (`sheet`, `markdown`), the grammar of the text form, every schema as JSON and the help of one command ([tools](tools.md#commands)); a command written as text is read by `ursatz apply` ([data folder](../../cli/docs/data-folder.md)).
 
 A check that fails is `URSATZ_ERR_REQUEST` at its path: `/target` (`<command> needs a target`, `<command> takes no target`), `/params/<name>` (`<name> is required`, `<name> must be a string`, `a whole number`, `true or false`, `one of a, b, c`, `a rational like 3/4`, `an object`, `a list`; `<name> must be from <min> to <max>`; `<name> is longer than <n> characters`; `/params/<name>/<i>` for the item of a list) and `give exactly one of <a>, <b>`. A member no schema declares passes until the GUI sends exactly the declared params; the handlers keep the checks of meaning (a note a motif needs, a thing that is not found, a conflict).
 
@@ -39,6 +39,15 @@ A check that fails is `URSATZ_ERR_REQUEST` at its path: `/target` (`<command> ne
 `item.compose` and `item.explore` take `settings`, `overrides`, `off` and `taste` for one compose ([settings](settings.md#composing-with-settings-and-exploring)).
 
 `settings.set`, `settings.unset`, `settings.import`, `settings.override`, `settings.switch` and `settings.use-taste` change one scope file of the [settings](settings.md): each takes a `scope` (`style:<id>`, `project:<id>`, `item:<id>`, and `taste:<name>` for an import) and answers with the scope's content. Their `value` param is a number, true or false, a word, `n/d` or a list.
+
+### The lines commands
+
+`lines.set`, `lines.arrange` and `lines.assign` change the lines and the parts of a theme (R-824; `lines.arrange` and `lines.assign` also a piece). Each takes the item with the version read (`item:<id>@v<n>`), edits the Composer request of that version (`body.request`), checks the edit as `item.validate` does (the references resolved, then `composer_api_validate` of kind `theme` or `piece`) and saves it as the next version, with a note (`lines set`, `arranged for general-midi.instrument.horn-band`, `harmony-line to trumpets`). The new version holds the body only (no result); `item.compose` composes it, and a compose at the version's old seed gives the same melody with the lines added. The reply is `{version}`.
+
+- `lines.set` (param `lines`, an object) writes the request's `lines` member ([lines](../../composer/docs/lines.md): `harmony`, `counter_melody`, `layers`, `drums`); left out, it takes the member away. Only a theme: any other item is refused at `/target`, `lines are set on a theme`.
+- `lines.arrange` (param `arrangement`, an object) writes the request's `arrangement` member ([arrangement](../../composer/docs/arrangement.md): an `ensemble` or `parts`, and `assign`); left out, it takes the member away.
+- `lines.assign` (params `line`, `part`) adds, or replaces, the entry of the arrangement's `assign` for that line. An item with no arrangement is refused at `/params/line`.
+- The Composer's refusal of the edit keeps its path under `/params` (`/params/arrangement/ensemble`, `/params/lines/harmony/side`). In text the object is written below the command: `lines.set item:thm-1@v2` then `  lines`, `    harmony`, `      side below`.
 
 ### The section commands
 

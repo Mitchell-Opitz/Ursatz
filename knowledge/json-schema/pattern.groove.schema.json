@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "K11 pattern, groove: one bar of drum rows on an eighth or sixteenth grid, and an optional fill for a section's last bar",
+  "type": "object",
+  "required": [
+    "content"
+  ],
+  "properties": {
+    "content": {
+      "type": "object",
+      "required": [
+        "meter",
+        "grid",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "meter": {
+          "enum": [
+            "2/4",
+            "3/4",
+            "4/4",
+            "6/8"
+          ]
+        },
+        "grid": {
+          "enum": [
+            "eighth",
+            "sixteenth"
+          ]
+        },
+        "rows": {
+          "$ref": "#/$defs/rows"
+        },
+        "fill": {
+          "$ref": "#/$defs/rows"
+        },
+        "character": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "lyrical",
+              "driving",
+              "dance",
+              "calm",
+              "bright",
+              "dark"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "rows": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 8,
+      "additionalProperties": false,
+      "description": "Drum name to a text of x (a hit) and . (none), one character for each grid unit of one bar.",
+      "properties": {
+        "kick": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "side-stick": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "snare": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "clap": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "floor-tom": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "closed-hat": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "pedal-hat": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "low-tom": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "open-hat": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "mid-tom": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "crash": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "high-tom": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "ride": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "ride-bell": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "tambourine": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        },
+        "cowbell": {
+          "type": "string",
+          "pattern": "^[x.]+$",
+          "maxLength": 32
+        }
+      }
+    }
+  }
+}

@@ -20,6 +20,7 @@ add_library(ursatz_theory
     knowledge/knowledge_snapshot.c
     knowledge/knowledge_vocabulary.c
     knowledge/knowledge_voicing.c
+    knowledge/percussion_map.c
     vocabulary/applied_chord_kind.c
     vocabulary/beat_strength.c
     vocabulary/cadence_type.c
@@ -188,6 +189,7 @@ ursatz_public_headers(ursatz_theory
         theory/knowledge/instrument.h
         theory/knowledge/knowledge_snapshot.h
         theory/knowledge/pattern_entry.h
+        theory/knowledge/percussion_map.h
         theory/knowledge/relation.h
         theory/knowledge/rule_entry.h
         theory/knowledge/schema_entry.h

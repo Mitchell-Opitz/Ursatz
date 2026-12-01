@@ -33,6 +33,14 @@ RealizationResult performer_part_create(const char *id, const char *instrument_i
     return REALIZATION_OK;
 }
 
+RealizationResult performer_part_set_percussion(PerformerPart *part, bool percussion) {
+    if (part == NULL) {
+        return REALIZATION_ERR_NULL;
+    }
+    part->percussion = percussion;
+    return REALIZATION_OK;
+}
+
 void performer_part_destroy(PerformerPart *part) {
     if (part == NULL) {
         return;
@@ -154,6 +162,10 @@ int performer_part_players(const PerformerPart *part) {
 
 int performer_part_staff_count(const PerformerPart *part) {
     return part != NULL ? part->staff_count : 0;
+}
+
+bool performer_part_percussion(const PerformerPart *part) {
+    return part != NULL && part->percussion;
 }
 
 int performer_part_midi_program(const PerformerPart *part) {

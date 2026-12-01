@@ -38,6 +38,10 @@ A MIDI file opens in a DAW with named tracks (`melody`, `bass`, `inner_voice_<n>
 marker at the start of every section (`A`, `B`, `A'`) and, with `--tempo <bpm>` on any command that writes `--midi` or
 `--musicxml`, a tempo; `--plain-midi` turns the names and markers off. See [export.md](../../composer/docs/export.md).
 
+## Parts
+
+A plan from `theme` goes to a band with `ursatz arrange plan.json --ensemble general-midi.instrument.horn-band --midi band.mid --out arranged.json`; `ursatz render arranged.json --midi band.mid --parts` then writes `band.trumpets.mid`, `band.bass.mid` and `band.piano.mid` for a part each. See [arrange.md](arrange.md).
+
 ## Middle-out, checking and style
 
 A piece can start from the middle: `plan --given-melody phrase.txt --at B:1` (also `--given-progression "I IV V I"` and

@@ -5,6 +5,7 @@
 
 #include "query.h"
 #include "render.h"
+#include "arrange.h"
 #include "apply.h"
 #include "show.h"
 #include "status.h"
@@ -67,7 +68,8 @@ static const char *const FLAGS_CRITIQUE[] = {"--format", "--note", "--rated", "-
 static const char *const FLAGS_RATE[] = {"--better", "--note", "--rating", "--round", "--seed", NULL};
 static const char *const FLAGS_VARIATIONS[] = {"--count", "--format", "--lane", "--node", "--out-dir", "--plain-midi", "--section", "--seed", "--tempo", "--write-midi", "--write-musicxml", NULL};
 static const char *const FLAGS_HARMONIZE[] = {"--count", "--format", "--out-dir", "--plain-midi", "--section", "--seed", "--tempo", "--write-midi", "--write-musicxml", NULL};
-static const char *const FLAGS_RENDER[] = {"--midi", "--musicxml", "--plain-midi", "--tempo", NULL};
+static const char *const FLAGS_RENDER[] = {"--midi", "--musicxml", "--parts", "--plain-midi", "--tempo", NULL};
+static const char *const FLAGS_ARRANGE[] = {"--arrangement", "--ensemble", "--midi", "--musicxml", "--no-wait", "--out", "--tempo", NULL};
 static const char *const FLAGS_LISTEN[] = {"--bars", "--batch", "--blend", "--blend-weight", "--blend-weights", "--blueprint", "--check", "--count", "--development", "--heard", "--into", "--material", "--meter", "--motif", "--out-dir", "--plans", "--preset", "--print-settings", "--round", "--seed", "--session", "--settings", "--strategy", "--style", "--taste", "--tempo", "--theme-request", "--what", NULL};
 
 const CliCommand CLI_COMMANDS[] = {
@@ -516,13 +518,15 @@ const CliCommand CLI_COMMANDS[] = {
     "  ursatz harmonize piece.json --section A --count 4 --seed 3 --out-dir harmonizations --write-midi",
      FLAGS_HARMONIZE, 1, 1, run_harmonize},
     {"render",
-    "render <plan.json> [--midi <file>] [--musicxml <file>] [--tempo <bpm>] [--plain-midi]\n"
-    "render item:<id>[@v<n>] [--midi <file>] [--musicxml <file>] [--tempo <bpm>] [--plain-midi]",
+    "render <plan.json> [--midi <file>] [--musicxml <file>] [--parts] [--tempo <bpm>] [--plain-midi]\n"
+    "render item:<id>[@v<n>] [--midi <file>] [--musicxml <file>] [--parts] [--tempo <bpm>] [--plain-midi]",
      "Render a plan to a MIDI or MusicXML file",
     "Renders a plan file (a plan from 'ursatz plan', 'fill', 'grow --out' and the like) to MIDI, MusicXML or both:\n"
     "at least one of --midi and --musicxml is needed. --tempo is a whole number or a fraction like 195/2.\n"
     "With an item address, the plan of that version of a theme or piece of the data folder (the current version\n"
     "when the address has none); a motif has no plan.\n"
+    "--parts also writes each part of an arranged plan (see 'ursatz arrange') to files of its own, beside the files\n"
+    "named: piece.mid gives piece.trumpets.mid, piece.bass.mid and so on, and piece.musicxml the same for MusicXML.\n"
     "\n"
     "Exit status: 0 success; 1 usage or an invalid argument, or a plan that cannot be read or rendered; 2 an item\n"
     "version without a plan.\n"
@@ -531,6 +535,18 @@ const CliCommand CLI_COMMANDS[] = {
     "  ursatz render piece.json --midi piece.mid --musicxml piece.xml --tempo 96\n"
     "  ursatz --data ~/ursatz-data render item:itm-3f2a@v2 --midi piece.mid",
      FLAGS_RENDER, 1, 1, run_render},
+    {"arrange",
+    "arrange <plan.json | item:<id>> (--ensemble <id> | --arrangement <file>) [--midi <file>] [--musicxml <file>] [--tempo <bpm>] [--out <plan.json>] [--no-wait]",
+     "Give the lines of a plan or a theme to parts",
+    "Gives the lines of the music to performer parts (R-819): a melody, a bass, and the inner voices, the harmony line, the counter-melody, the layers and the drums that 'ursatz theme' wrote. --ensemble is a K12 ensemble id whose slots are the parts (general-midi.instrument.horn-band); --arrangement is a JSON file holding the arrangement (an ensemble or parts, and assign). Exactly one of them is needed.\n"
+    "With a plan file, the plan is arranged and written as --midi and --musicxml (a track and a part for each performer, each with its General MIDI program) and, with --out, as the arranged plan file; the parts are printed, one a line: id, name, instrument and program. With an item address, the next version of the theme or piece holds the arrangement and is composed again at the seed of the old one (--no-wait prints the job).\n"
+    "\n"
+    "Exit status: 0 success; 1 usage or a refusal of the request (an unknown ensemble or instrument, a line with no part); 2 both or neither of --ensemble and --arrangement, or any other failure; 3 an output file could not be written.\n"
+    "\n"
+    "Example:\n"
+    "  ursatz arrange piece.json --ensemble general-midi.instrument.horn-band --midi piece.mid --out arranged.json\n"
+    "  ursatz --data ~/ursatz-data arrange item:thm-0123456789abcdef --arrangement band.json",
+     FLAGS_ARRANGE, 1, 1, run_arrange},
     {"knowledge",
     "knowledge find <words> [--kind <kind>] | show <id> [--format <text|json>] | check <file>",
      "Find, show or check knowledge entries",

@@ -85,6 +85,9 @@ class FakeAudio {
   createBufferSource() {
     return node();
   }
+  async decodeAudioData() {
+    return { duration: 1 };
+  }
   async resume() {}
   async close() {}
 }
@@ -156,7 +159,7 @@ check(button("ws-ending").disabled === false && button("ws-ending").textContent 
 button("ws-play").click();
 await new Promise((resolve) => setTimeout(resolve, 20));
 check(button("ws-play").textContent === "Pause", "Play starts the sound and the button says Pause");
-check(statuses.includes("Piano samples could not load; using basic synth"), "samples that cannot load fall back to the basic synth");
+check(statuses.includes("Acoustic grand piano sounds could not load; using basic synth"), "samples that cannot load fall back to the basic synth");
 advance(1.5);
 check(oscillators > 0, "the notes of the first second are started on the audio context");
 check(cursors.some((position) => position !== null && position > 0), "the cursor moves with the music");
@@ -216,6 +219,25 @@ advance(1.5);
 const peak = Math.max(...ramps);
 check(peak >= 0.99 && ramps.some((level) => Math.abs(level - 0.7) < 1e-9), "a note with velocity 100 is ramped to full level, one without to 0.7");
 loud.destroy();
+
+/* A part marked percussion plays through the drum kit and the others through the sound of their program (R-825): the soundfont globals are fake, and the
+   keys each source fetches name the source that played. */
+const bandData = readJson(path.join(here, "fixtures", "band.playback.json"));
+globalThis.MIDI = { Soundfont: { trumpet: { C5: "data:trumpet-c5" }, electric_bass_finger: { C2: "data:bass-c2" }, percussion: { D2: "data:snare", C2: "data:kick" } } };
+const fetchedSamples = [];
+globalThis.fetch = async (url) => {
+  fetchedSamples.push(url);
+  return { ok: true, arrayBuffer: async () => new ArrayBuffer(4) };
+};
+const bandEl = el("div");
+const band = createTransport({ ...host, transportEl: bandEl, opts: { loop: null, ending: null }, playbackData: () => bandData });
+band.setLoopXml("<loop/>");
+band.onPlaybackLoaded();
+bandEl.querySelector(".ws-play").click();
+await new Promise((resolve) => setTimeout(resolve, 30));
+check(fetchedSamples.slice().sort().join() === "data:bass-c2,data:snare,data:trumpet-c5", "the trumpet part, the bass part and the drum part load their own sounds: the drum note 38 is the snare, not the bass's C2");
+check(bandEl.querySelector(".ws-play").textContent !== "Loading sounds...", "the play button is back once the sounds are loaded");
+band.destroy();
 
 /* Rewind and destroy. */
 transport.rewind();

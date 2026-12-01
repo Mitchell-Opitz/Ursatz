@@ -761,7 +761,8 @@ static bool clef_of(const char *text, InstrumentClef *clef) {
     } CLEFS[] = {{"treble", INSTRUMENT_CLEF_TREBLE},
                  {"bass", INSTRUMENT_CLEF_BASS},
                  {"alto", INSTRUMENT_CLEF_ALTO},
-                 {"tenor", INSTRUMENT_CLEF_TENOR}};
+                 {"tenor", INSTRUMENT_CLEF_TENOR},
+                 {"percussion", INSTRUMENT_CLEF_PERCUSSION}};
     for (size_t i = 0; i < sizeof(CLEFS) / sizeof(CLEFS[0]); i++) {
         if (strcmp(text, CLEFS[i].name) == 0) {
             *clef = CLEFS[i].clef;
@@ -799,7 +800,8 @@ static bool instrument_family(const char *text) {
     return false;
 }
 
-/* K12 instrument: family, transposition, clefs, range, comfortable_range, general_midi_program and pedals of content. */
+/* K12 instrument: family, transposition, clefs, range, comfortable_range, general_midi_program, percussion and pedals of content. The
+   range is required except for a General MIDI entry (id `general-midi.…`, R-817), which keeps none. */
 static KnowledgeStatus read_instrument(Slot *slot, const cJSON *entry, const char *path, char *message, size_t message_size) {
     const char *id = slot->entry.id;
     const cJSON *content = knowledge_member(entry, "content");
@@ -833,17 +835,38 @@ static KnowledgeStatus read_instrument(Slot *slot, const cJSON *entry, const cha
     cJSON_ArrayForEach(item, clefs) {
         const char *text = knowledge_string_of(item);
         if (text == NULL || !clef_of(text, &instrument->clefs[instrument->staff_count])) {
-            knowledge_fail(message, message_size, path, id, "content.clefs", "a clef is not treble, bass, alto or tenor");
+            knowledge_fail(message, message_size, path, id, "content.clefs", "a clef is not treble, bass, alto, tenor or percussion");
             return KNOWLEDGE_ERR_FIELD;
         }
         instrument->staff_count++;
     }
-    const char *problem = read_midi_range(knowledge_member(content, "range"), &instrument->lowest, &instrument->highest);
-    if (problem != NULL) {
-        knowledge_fail(message, message_size, path, id, "content.range", knowledge_member(content, "range") == NULL ? "missing" : problem);
-        return KNOWLEDGE_ERR_FIELD;
+    const cJSON *range = knowledge_member(content, "range");
+    const bool general_midi = strncmp(id, "general-midi.", 13) == 0;
+    const char *problem = NULL;
+    if (range != NULL || !general_midi) {
+        problem = read_midi_range(range, &instrument->lowest, &instrument->highest);
+        if (problem != NULL) {
+            knowledge_fail(message, message_size, path, id, "content.range", range == NULL ? "missing" : problem);
+            return KNOWLEDGE_ERR_FIELD;
+        }
+        instrument->has_range = true;
+    } else {
+        instrument->lowest = 0;
+        instrument->highest = 127;
+    }
+    const cJSON *percussion = knowledge_member(content, "percussion");
+    if (percussion != NULL) {
+        if (!cJSON_IsBool(percussion)) {
+            knowledge_fail(message, message_size, path, id, "content.percussion", "not true or false");
+            return KNOWLEDGE_ERR_FIELD;
+        }
+        instrument->percussion = cJSON_IsTrue(percussion);
     }
     const cJSON *comfortable = knowledge_member(content, "comfortable_range");
+    if (comfortable != NULL && !instrument->has_range) {
+        knowledge_fail(message, message_size, path, id, "content.comfortable_range", "needs a range");
+        return KNOWLEDGE_ERR_FIELD;
+    }
     if (comfortable != NULL) {
         problem = read_midi_range(comfortable, &instrument->comfortable_lowest, &instrument->comfortable_highest);
         if (problem == NULL && (instrument->comfortable_lowest < instrument->lowest ||
@@ -880,7 +903,11 @@ static KnowledgeStatus read_instrument(Slot *slot, const cJSON *entry, const cha
     return KNOWLEDGE_OK;
 }
 
-/* K12 ensemble template: content.slots, each an instrument id, a name and a player count. The ids are resolved later. */
+/* The twelve line roles of the realization (library/realization/line.c); the theory group does not include it, so the names are kept here. */
+static const char *const LINE_ROLES[] = {"melody", "counter-melody", "harmony-line", "bass",  "chords",  "pad",
+                                         "accompaniment", "drums", "pedal", "subject", "answer", "countersubject"};
+
+/* K12 ensemble template: content.slots, each an instrument id, a name, a player count and optional roles. The ids are resolved later. */
 static KnowledgeStatus read_ensemble(Slot *slot, const cJSON *entry, const char *path, char *message, size_t message_size) {
     const char *id = slot->entry.id;
     const cJSON *content = knowledge_member(entry, "content");
@@ -916,6 +943,35 @@ static KnowledgeStatus read_ensemble(Slot *slot, const cJSON *entry, const char 
             return KNOWLEDGE_ERR_ALLOC;
         }
         out->players = knowledge_member(item, "players")->valueint;
+        const cJSON *roles = knowledge_member(item, "roles");
+        if (roles != NULL) {
+            int role_count = cJSON_IsArray(roles) ? cJSON_GetArraySize(roles) : -1;
+            if (role_count < 1 || role_count > ENSEMBLE_SLOT_ROLES_MAX) {
+                knowledge_fail(message, message_size, path, id, "content.slots", "roles is not 1 to 12 line role names");
+                return KNOWLEDGE_ERR_FIELD;
+            }
+            const cJSON *role;
+            cJSON_ArrayForEach(role, roles) {
+                const char *text = knowledge_string_of(role);
+                bool known = false;
+                for (size_t r = 0; text != NULL && r < sizeof(LINE_ROLES) / sizeof(LINE_ROLES[0]); r++) {
+                    known = known || strcmp(text, LINE_ROLES[r]) == 0;
+                }
+                for (size_t r = 0; known && r < out->role_count; r++) {
+                    known = strcmp(out->roles[r], text) != 0;
+                }
+                if (!known) {
+                    knowledge_fail(message, message_size, path, id, "content.slots",
+                                   "roles are not distinct line role names (melody, counter-melody, harmony-line, bass, chords, pad, accompaniment, drums, pedal, subject, answer, countersubject)");
+                    return KNOWLEDGE_ERR_FIELD;
+                }
+                out->roles[out->role_count] = knowledge_own(slot, text);
+                if (out->roles[out->role_count] == NULL) {
+                    return KNOWLEDGE_ERR_ALLOC;
+                }
+                out->role_count++;
+            }
+        }
         slot->ensemble.slot_count++;
     }
     slot->ensemble.slots = slot->ensemble_slots;

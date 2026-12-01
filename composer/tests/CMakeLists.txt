@@ -690,7 +690,7 @@ ursatz_test(test_blueprint_generate LIBS ursatz_composer_engine composer_test_su
 ursatz_test(test_blueprint_generate_ranking TARGET test_blueprint_generate ARGS ranking)
 
 # Gate 2 of P69c (R-757): the four motif fixtures as sentences and periods, seeds 1 to 10, no development, through composer_api_theme; the composed count is pinned.
-# Slow: see test_blueprint_generator_sweep.c; the smoke test runs seed 1 of every case.
+# Slow: see test_blueprint_generator_sweep.c; the smoke test runs seed 1 of two-bar-3-4.
 ursatz_test_executable(test_blueprint_generator_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 ursatz_test(test_blueprint_generator_sweep TARGET test_blueprint_generator_sweep LABELS slow)
@@ -769,6 +769,15 @@ ursatz_test_executable(test_connecting_phrase_sweep LIBS ursatz_composer_engine 
 ursatz_test(test_connecting_phrase_sweep TARGET test_connecting_phrase_sweep LABELS slow)
 ursatz_test(test_connecting_phrase_sweep_smoke TARGET test_connecting_phrase_sweep ARGS fast)
 
+# Gate 2 of P74 (R-826): the lines of the four theme cases (fixtures/lines) at seeds 1 to 10, below and above, the drums, the layers and the band, a test for each. Slow: see test_lines_sweep.c; the
+# smoke test runs the knight at seed 1 and the band at seed 1.
+ursatz_test_executable(test_lines_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+foreach(part knight hornet waltz compound band)
+    ursatz_test(test_lines_sweep_${part} TARGET test_lines_sweep ARGS ${part} LABELS slow TIMEOUT 1800)
+endforeach()
+ursatz_test(test_lines_sweep_smoke TARGET test_lines_sweep ARGS smoke)
+
 # Gate 2 of P72 (R-814): the four purpose presets (fixtures/presets) on the Knight, the Hornet and the two joined, eight cases on seeds 1 to 10. Slow: see
 # test_purpose_presets_sweep.c; the smoke test runs the first case at seed 1.
 ursatz_test_executable(test_purpose_presets_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
@@ -838,6 +847,35 @@ ursatz_test(test_progression_lab LIBS ursatz_composer_engine composer_test_suppo
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_lab_files)
 
+# The arrangement (R-819): the knight theme with the horn band and with parts, the export's part, parts and realization, the refusals. It writes an arranged
+# theme request and response and an export response (kinds theme and export) for test_api_schema.
+ursatz_test(test_arrangement LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_arrangement_files)
+
+# The harmony line (R-818, R-820): the knight theme with `lines.harmony`, its breaks and sides, the refusals. It writes a theme request and response (kind theme)
+# for test_api_schema.
+ursatz_test(test_harmony_line LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_lines_files)
+
+# The counter-melody (R-818, R-821): the knight theme with `lines.counter_melody`, both sides, with the harmony line, the refusals. It writes a theme request and
+# response (kind theme) for test_api_schema.
+ursatz_test(test_counter_melody LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_counter_files)
+
+# The accompaniment layers (R-822): the knight theme with `lines.layers`, the refusals. It writes a theme request and response (kind theme) for test_api_schema.
+ursatz_test(test_lines_layers LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_layers_files)
+
+# The drums (R-823): the knight theme with `lines.drums`, the other meters, the horn band, the refusals. It writes a theme request and response (kind theme) for
+# test_api_schema.
+ursatz_test(test_drums LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_drums_files)
+
 ursatz_test(test_job_cancel LIBS ursatz_composer_engine composer_test_support)
 
 if(URSATZ_VALGRIND)
@@ -852,6 +890,15 @@ if(URSATZ_VALGRIND)
             WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} LABELS slow valgrind
             PROPERTIES RESOURCE_LOCK api_${api_test}_files)
     endforeach()
+    # The valgrind run of the harmony line does not set up the fixture either; it shares the lock of the files it writes.
+    ursatz_test(test_harmony_line_valgrind COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_harmony_line>
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} LABELS slow valgrind PROPERTIES RESOURCE_LOCK api_lines_files)
+    ursatz_test(test_counter_melody_valgrind COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_counter_melody>
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} LABELS slow valgrind PROPERTIES RESOURCE_LOCK api_counter_files)
+    ursatz_test(test_lines_layers_valgrind COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_lines_layers>
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} LABELS slow valgrind PROPERTIES RESOURCE_LOCK api_layers_files)
+    ursatz_test(test_drums_valgrind COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_drums>
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} LABELS slow valgrind PROPERTIES RESOURCE_LOCK api_drums_files)
     ursatz_test(test_connect_move_valgrind COMMAND ${URSATZ_VALGRIND} ${URSATZ_VALGRIND_ARGS} $<TARGET_FILE:test_connect_move>
         LABELS slow valgrind)
     ursatz_test(test_job_cancel_valgrind
@@ -865,7 +912,7 @@ endif()
 # schema/api/<kind>.schema.json (needs python3 with jsonschema).
 if(URSATZ_JSONSCHEMA_PYTHON)
     set(API_FILE_LOCKS api_core_files api_motive_files api_variants_files api_combine_files api_theme_files api_piece_files api_parts_files
-        api_plan_workflow_files api_material_files api_vocabulary_files api_critique_files api_palette_files api_lab_files)
+        api_plan_workflow_files api_material_files api_vocabulary_files api_critique_files api_palette_files api_lab_files api_arrangement_files api_lines_files api_counter_files api_layers_files api_drums_files)
     ursatz_test(test_api_schema COMMAND ${CMAKE_COMMAND} -DPYTHON=${URSATZ_JSONSCHEMA_PYTHON}
                      -DVALIDATOR=${CMAKE_SOURCE_DIR}/tests/support/validate_schema.py
                      -DKINDS=versions,export,motive,variant_operations,variants,recognize,combine,random_motive,theme,piece,piece_variations,plan,fill,lock,regenerate,variations,progression,counterpoint,develop,grow,vocabulary,forms,validate,critique,palette

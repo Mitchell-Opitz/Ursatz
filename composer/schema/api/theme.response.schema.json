@@ -256,6 +256,133 @@
         }
       }
     },
+    "lines": {
+      "type": "array",
+      "description": "Present when the request had `lines` (API 4.15, R-818): one report for each theme, in the order of themes.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "harmony": {
+            "type": "object",
+            "required": [
+              "notes",
+              "thirds",
+              "sixths",
+              "held",
+              "chord",
+              "rests"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "notes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "thirds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sixths": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "held": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "chord": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rests": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "counter_melody": {
+            "type": "object",
+            "required": [
+              "onsets",
+              "notes",
+              "rests"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "onsets": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "notes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rests": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "layer",
+                "spans",
+                "empty"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "layer": {
+                  "enum": [
+                    "chords",
+                    "bass",
+                    "arpeggio",
+                    "pad"
+                  ]
+                },
+                "spans": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "empty": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "drums": {
+            "type": "object",
+            "required": [
+              "groove",
+              "bars",
+              "notes"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "groove": {
+                "type": "string"
+              },
+              "bars": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "notes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
     "construction": {
       "type": "object",
       "description": "The construction as the request gave it.",
