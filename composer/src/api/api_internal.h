@@ -119,6 +119,15 @@ bool api_read_preferences_with_preset(const cJSON *request, ComposerPreferences 
 /* The preset a request names: its name (borrowed from the request), NULL for none; false, refused at /preset, for one that is no string or no preset. */
 bool api_read_preset_name(const cJSON *request, const char **name, UrsatzError *error);
 
+/*
+ * The request member `arrangement` (R-819, docs/arrangement.md): which performer parts play the lines. Absent or null: *given is false and
+ * *out is zeroed. Else exactly one of `ensemble` (a K12 ensemble id the snapshot holds: "/arrangement/ensemble" "no ensemble '<x>'") and
+ * `parts` (1 to 16 of {id, instrument, name?, lines}: the id `^[a-z][a-z0-9-]*$` and distinct, the instrument a K12 instrument entry, 1 to 16
+ * non-empty lines), and `assign` (0 to 32 of {line, part}: the part one of the parts' ids or, with an ensemble, of its slots' ids), read into
+ * *out as the plan's scoring. A refusal is URSATZ_ERR_REQUEST at "/arrangement/...".
+ */
+UrsatzStatus api_read_arrangement(const cJSON *request, const KnowledgeSnapshot *knowledge, PlanScoring *out, bool *given, UrsatzError *error);
+
 /* A seed from the clock, for a request that gives none. */
 unsigned long api_default_seed(void);
 
