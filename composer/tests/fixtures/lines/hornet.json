@@ -1,0 +1,1 @@
+{"schema": "ursatz-theme-request", "schema_version": 2, "into": "period", "key": "C", "material": "minor", "meter": "4/4", "bars": 8, "cadence": "PAC", "motives": [{"id": "A", "form": "full", "degrees": "5:q 6:e 5:e 4:q 3:q 2:e 3:e 4:e 2:e 7,:h", "pickup": "0", "role": "melodic"}], "slots": {"basic": "A"}, "accompaniment": {"pattern": "block"}}
