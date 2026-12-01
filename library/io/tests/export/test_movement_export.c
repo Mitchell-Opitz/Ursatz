@@ -518,6 +518,74 @@ static void test_refusals(void) {
     movement_destroy(fine);
 }
 
+/* A part with notes of one voice each: the key or pitch, from the onset on a sixteenth grid, a sixteenth long. */
+static PerformerPart *part_with(const char *id, const char *instrument, const char *name, int staves, int program, bool percussion) {
+    PerformerPart *part = NULL;
+    assert(performer_part_create(id, instrument, name, 1, 1, staves, program, &part) == REALIZATION_OK);
+    assert(performer_part_set_percussion(part, percussion) == REALIZATION_OK);
+    return part;
+}
+
+static void part_note(PerformerPart *part, const char *id, long long sixteenth, int midi, int voice) {
+    PerformerNote note;
+    memset(&note, 0, sizeof(note));
+    strcpy(note.id, id);
+    note.onset = at(sixteenth, 16);
+    note.duration = length(1, 16);
+    note.midi = midi;
+    note.staff = 1;
+    note.voice = voice;
+    assert(performer_part_add_note(part, &note) == REALIZATION_OK);
+}
+
+/* A piano part and a drum part: the file holds the conductor and two tracks, one channel a part, the drums on channel 9. */
+static void test_two_parts_with_drums(void) {
+    Movement *m = NULL;
+    assert(movement_create("m2", "Beat", &m) == REALIZATION_OK);
+    PerformerPart *piano = part_with("piano", "omt.instrument.piano", "Piano", 1, 0, false);
+    part_note(piano, "p1", 0, 72, 1);
+    part_note(piano, "p2", 0, 60, 2);
+    part_note(piano, "p3", 4, 74, 1);
+    PerformerPart *drums = part_with("drums", "general-midi.instrument.percussion", "Drums", 1, 0, true);
+    part_note(drums, "d1", 0, 36, 1);
+    part_note(drums, "d2", 0, 42, 2);
+    part_note(drums, "d3", 4, 38, 1);
+    part_note(drums, "d4", 4, 42, 2);
+    assert(movement_add_part(m, piano) == REALIZATION_OK && movement_add_part(m, drums) == REALIZATION_OK);
+    unsigned char *data = NULL;
+    size_t size = 0;
+    char message[128];
+    assert(movement_export_midi(m, NULL, &data, &size, message, sizeof(message)) == MOVEMENT_EXPORT_OK);
+    SmfHeader header;
+    SmfTrack *tracks = NULL;
+    size_t track_count = 0;
+    assert(smf_reader_parse(data, size, &header, &tracks, &track_count) == SMF_READER_OK && track_count == 3);
+    Ev events[128];
+    size_t n = events_of(&tracks[1], events);
+    size_t ons = 0;
+    assert(events[0].meta == 0x03 && strcmp(events[0].text, "Piano") == 0 && events[1].status == 0xC0 && events[2].status != 0xC1);
+    for (size_t i = 0; i < n; i++) {
+        if ((events[i].status & 0xF0) == 0x90) {
+            ons++;
+            assert((events[i].status & 0x0F) == 0); /* both voices of the piano share channel 0 */
+        }
+    }
+    assert(ons == 3);
+    n = events_of(&tracks[2], events);
+    ons = 0;
+    assert(events[0].meta == 0x03 && strcmp(events[0].text, "Drums") == 0 && events[1].status == 0xC9 && events[1].first == 0);
+    for (size_t i = 0; i < n; i++) {
+        if ((events[i].status & 0xF0) == 0x90 || (events[i].status & 0xF0) == 0x80) {
+            assert((events[i].status & 0x0F) == 9); /* every drum event is on channel 9 */
+            ons += (events[i].status & 0xF0) == 0x90;
+        }
+    }
+    assert(ons == 4);
+    free(tracks);
+    free(data);
+    movement_destroy(m);
+}
+
 int main(void) {
     test_midi();
     test_accent_velocity();
@@ -526,6 +594,7 @@ int main(void) {
     test_pedal_in_both_formats();
     test_unspelled_notes_use_sharps();
     test_refusals();
+    test_two_parts_with_drums();
     printf("test_movement_export: all tests passed\n");
     return 0;
 }

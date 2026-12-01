@@ -285,6 +285,7 @@ static void test_round_trip(void) {
     assert(strstr(text, "\"home\": null") != NULL && strstr(text, "\"kind\": \"tonal\"") != NULL);
     assert(strstr(text, "\"derivation\": null") != NULL && strstr(text, "\"operation\": \"copy\"") != NULL);
     assert(strstr(text, "\"local_meter\": []") != NULL && strstr(text, "\"meter\": []") != NULL && strstr(text, "\"tempo\": []") != NULL);
+    assert(strstr(text, "\"percussion\"") == NULL); /* a part that is not percussion writes no member (R-816) */
     /* The accent (R-798) is written for the two accented notes only: a line note and a performer note; every other note has no member. */
     size_t accents = 0;
     for (const char *at_accent = strstr(text, "\"accent\": true"); at_accent != NULL; at_accent = strstr(at_accent + 1, "\"accent\": true")) {
@@ -321,6 +322,48 @@ static void test_round_trip(void) {
     write_document("minimal", text);
     free(text);
     work_destroy(minimal);
+}
+
+/* A percussion part (R-816) is written with `percussion: true` after `program` and read back as one; a part without it is not. */
+static void test_percussion_part(void) {
+    Work *work = NULL;
+    assert(work_create("w3", NULL, NULL, &work) == REALIZATION_OK);
+    Movement *movement = NULL;
+    assert(movement_create("m1", NULL, &movement) == REALIZATION_OK);
+    PerformerPart *drums = NULL;
+    assert(performer_part_create("drums", "general-midi.instrument.percussion", "Drum kit", 1, 1, 1, 0, &drums) == REALIZATION_OK);
+    assert(!performer_part_percussion(drums) && performer_part_set_percussion(drums, true) == REALIZATION_OK && performer_part_percussion(drums));
+    PerformerNote kick = performer_note("k1", 0, 36, 1);
+    assert(performer_part_add_note(drums, &kick) == REALIZATION_OK);
+    assert(movement_add_part(movement, drums) == REALIZATION_OK);
+    PerformerPart *bass = NULL;
+    assert(performer_part_create("bass", "general-midi.instrument.electric-bass", "Bass", 1, 1, 1, 33, &bass) == REALIZATION_OK);
+    assert(movement_add_part(movement, bass) == REALIZATION_OK);
+    assert(work_add_movement(work, movement) == REALIZATION_OK);
+    RealizationJsonError error;
+    char *text = realization_work_to_json(work, &error);
+    assert(text != NULL);
+    const char *first = strstr(text, "\"percussion\": true");
+    assert(first != NULL && strstr(first + 1, "\"percussion\"") == NULL);
+    const char *program = strstr(text, "\"program\": 0,");
+    assert(program != NULL && program < first && first - program < 40);
+    Work *read = NULL;
+    assert(realization_work_from_json(test_knowledge(), text, &read, &error) == REALIZATION_OK && read != NULL);
+    const Movement *read_movement = work_movement_at(read, 0);
+    assert(performer_part_percussion(movement_part_named(read_movement, "drums")));
+    assert(!performer_part_percussion(movement_part_named(read_movement, "bass")));
+    char *again = realization_work_to_json(read, &error);
+    assert(again != NULL && strcmp(text, again) == 0);
+    /* a percussion that is not a boolean is refused at its path */
+    char *bad = replace_once(text, "\"percussion\": true", "\"percussion\": 1");
+    assert(bad != NULL);
+    Work *refused = NULL;
+    assert(realization_work_from_json(test_knowledge(), bad, &refused, &error) != REALIZATION_OK && refused == NULL);
+    free(bad);
+    free(again);
+    work_destroy(read);
+    free(text);
+    work_destroy(work);
 }
 
 static void test_digest(void) {
@@ -412,6 +455,7 @@ static void test_refusals(void) {
 
 int main(void) {
     test_round_trip();
+    test_percussion_part();
     test_digest();
     test_refusals();
     printf("test_realization_json: ok\n");
