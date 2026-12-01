@@ -1,0 +1,137 @@
+{
+  "schema": "ursatz-knowledge",
+  "schema_version": 1,
+  "source": "ursatz",
+  "entries": [
+    {
+      "id": "ursatz.rule.out-of-range",
+      "kind": "rule",
+      "subtype": "observation",
+      "name": "a note outside the instrument's range",
+      "content": {
+        "code": "out_of_range",
+        "scope": "performer-part",
+        "function": "playability_out_of_range",
+        "message": "{heard} at bar {bar}, beat {beat} is outside the instrument's range"
+      },
+      "citations": [
+        {
+          "source": "ursatz",
+          "chapter": "R-830",
+          "note": "a note the instrument cannot sound is reported with its bar and beat"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "C2 at bar 3, beat 1 is outside the instrument's range"
+        }
+      ]
+    },
+    {
+      "id": "ursatz.rule.hand-stretch",
+      "kind": "rule",
+      "subtype": "observation",
+      "name": "a hand stretched past its span",
+      "content": {
+        "code": "hand_stretch",
+        "scope": "performer-part",
+        "function": "playability_hand_stretch",
+        "message": "the {aspect} hand spans {value} semitones at bar {bar}, beat {beat}; its hand span is {limit}"
+      },
+      "citations": [
+        {
+          "source": "ursatz",
+          "chapter": "R-830",
+          "note": "one hand holds the notes of a chord only within its span"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "the right hand spans 15 semitones at bar 2, beat 1; its hand span is 12"
+        }
+      ]
+    },
+    {
+      "id": "ursatz.rule.hand-crowd",
+      "kind": "rule",
+      "subtype": "observation",
+      "name": "a hand with too many notes",
+      "content": {
+        "code": "hand_crowd",
+        "scope": "performer-part",
+        "function": "playability_hand_crowd",
+        "message": "the {aspect} hand plays {count} notes at once at bar {bar}, beat {beat}; it plays at most {limit}"
+      },
+      "citations": [
+        {
+          "source": "ursatz",
+          "chapter": "R-830",
+          "note": "one hand plays at most as many notes at once as it has fingers"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "the left hand plays 6 notes at once at bar 4, beat 1; it plays at most 5"
+        }
+      ]
+    },
+    {
+      "id": "ursatz.rule.hand-crossing",
+      "kind": "rule",
+      "subtype": "observation",
+      "name": "the hands crossing",
+      "content": {
+        "code": "hand_crossing",
+        "scope": "performer-part",
+        "function": "playability_hand_crossing",
+        "message": "the hands cross at bar {bar}, beat {beat}"
+      },
+      "citations": [
+        {
+          "source": "ursatz",
+          "chapter": "R-830",
+          "note": "the right hand stays above the left, a crossing is reported"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "the hands cross at bar 5, beat 3"
+        }
+      ]
+    },
+    {
+      "id": "ursatz.rule.shared-key",
+      "kind": "rule",
+      "subtype": "observation",
+      "name": "two notes on one key",
+      "content": {
+        "code": "shared_key",
+        "scope": "performer-part",
+        "function": "playability_shared_key",
+        "message": "two notes sound on {heard} at bar {bar}, beat {beat}"
+      },
+      "citations": [
+        {
+          "source": "ursatz",
+          "chapter": "R-830",
+          "note": "a key sounds once; two parts sounding on it are reported"
+        }
+      ],
+      "status": "active",
+      "version": 1,
+      "examples": [
+        {
+          "message": "two notes sound on C4 at bar 6, beat 2"
+        }
+      ]
+    }
+  ]
+}
