@@ -7,6 +7,7 @@ import MaterialsModel from "../models/materials-model.js";
 import { el as element } from "../core/dom.js";
 import ThemesModel from "../models/themes-model.js";
 import { buildMaterialExport, buildUsedByTable, buildUsesSection, buildVersionsList } from "./materials-common.js";
+import { mountLinesPanel } from "./lines-view.js";
 import { buildSubjectsField } from "./subjects-view.js";
 import { buildThemeEditor, buildThemeResult, themeVersionView } from "./themes-view.js";
 
@@ -118,6 +119,7 @@ function buildThemePane(pane, ctx) {
   });
   if (resultEl) {
     pane.appendChild(resultEl);
+    mountLinesPanel(pane, ctx);
   }
 }
 
