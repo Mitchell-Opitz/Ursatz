@@ -522,9 +522,10 @@ static MusicXmlExportResult write_attributes(const Prep *prep, XmlBuf *buf, size
     bool has_time = region_start == prep->measure_start[m];
     bool has_divisions = m == 0;
     bool has_staves = m == 0 && prep->parts[part].staff_count > 1;
-    bool has_clefs = has_clefs_at(prep, part, m);
+    const bool percussion = prep->parts[part].percussion;
+    bool has_clefs = percussion ? m == 0 : has_clefs_at(prep, part, m); /* a percussion part has its one clef and no key */
     const MusicXmlExportKeySignature *key = NULL;
-    for (size_t d = dir_pos; d < prep->dir_first[part + 1] && prep->dirs[d].tick <= prep->measure_start[m]; d++) {
+    for (size_t d = dir_pos; !percussion && d < prep->dir_first[part + 1] && prep->dirs[d].tick <= prep->measure_start[m]; d++) {
         if (prep->dirs[d].kind == DIR_KEY && prep->dirs[d].tick == prep->measure_start[m]) {
             key = &prep->score->key_signatures[prep->dirs[d].source];
             break;
@@ -552,7 +553,15 @@ static MusicXmlExportResult write_attributes(const Prep *prep, XmlBuf *buf, size
     if (has_staves) {
         musicxml_score_xmlbuf_append(buf, "        <staves>%d</staves>\n", prep->parts[part].staff_count);
     }
-    for (size_t entry = 0; entry < prep->clefs.count; entry++) {
+    for (int staff = 1; percussion && m == 0 && staff <= prep->parts[part].staff_count; staff++) {
+        if (prep->parts[part].staff_count > 1) {
+            musicxml_score_xmlbuf_append(buf, "        <clef number=\"%d\">\n", staff);
+        } else {
+            musicxml_score_xmlbuf_append(buf, "        <clef>\n");
+        }
+        musicxml_score_xmlbuf_append(buf, "          <sign>percussion</sign>\n          <line>2</line>\n        </clef>\n");
+    }
+    for (size_t entry = 0; !percussion && entry < prep->clefs.count; entry++) {
         if (prep->clefs.part[entry] != part || prep->clefs.measure[entry] != m + 1) {
             continue;
         }
@@ -567,6 +576,34 @@ static MusicXmlExportResult write_attributes(const Prep *prep, XmlBuf *buf, size
     }
     musicxml_score_xmlbuf_append(buf, "      </attributes>\n");
     return MUSICXML_EXPORT_OK;
+}
+
+/* The <score-instrument> and <midi-instrument> of each key a percussion part plays, in key order (all the score instruments first, as
+   the schema orders them). */
+static void write_percussion_instruments(const Prep *prep, XmlBuf *buf, size_t part) {
+    bool plays[PERCUSSION_KEY_HIGHEST + 1] = {false};
+    for (size_t i = 0; i < prep->note_count; i++) {
+        if (prep->notes[i].part == part) {
+            plays[musicxml_score_percussion_key(prep->score, prep->notes[i].index)] = true; /* the keys are checked when the notes are gathered */
+        }
+    }
+    for (int pass = 0; pass < 2; pass++) {
+        for (int key = PERCUSSION_KEY_LOWEST; key <= PERCUSSION_KEY_HIGHEST; key++) {
+            if (!plays[key]) {
+                continue;
+            }
+            musicxml_score_xmlbuf_append(buf, pass == 0 ? "      <score-instrument id=\"" : "      <midi-instrument id=\"");
+            musicxml_score_xmlbuf_append_escaped(buf, prep->parts[part].id);
+            if (pass == 0) {
+                musicxml_score_xmlbuf_append(buf, "-I%d\">\n        <instrument-name>%s</instrument-name>\n      </score-instrument>\n", key,
+                                             percussion_map_key(key)->name);
+            } else {
+                musicxml_score_xmlbuf_append(buf, "-I%d\">\n        <midi-channel>10</midi-channel>\n        <midi-program>%d</midi-program>\n"
+                                                  "        <midi-unpitched>%d</midi-unpitched>\n      </midi-instrument>\n",
+                                             key, prep->parts[part].midi_program >= 0 ? prep->parts[part].midi_program + 1 : 1, key + 1);
+            }
+        }
+    }
 }
 
 static MusicXmlExportResult write_document(const struct ScoreLayoutPrepared *prepared, XmlBuf *buf) {
@@ -609,7 +646,9 @@ static MusicXmlExportResult write_document(const struct ScoreLayoutPrepared *pre
                                                           : "\">\n      <part-name>");
         musicxml_score_xmlbuf_append_escaped(buf, prep->parts[p].name);
         musicxml_score_xmlbuf_append(buf, "</part-name>\n");
-        if (prep->parts[p].midi_program >= 0) {
+        if (prep->parts[p].percussion) {
+            write_percussion_instruments(prep, buf, p);
+        } else if (prep->parts[p].midi_program >= 0) {
             musicxml_score_xmlbuf_append(buf, "      <score-instrument id=\"");
             musicxml_score_xmlbuf_append_escaped(buf, prep->parts[p].id);
             musicxml_score_xmlbuf_append(buf, "-I1\">\n        <instrument-name>");

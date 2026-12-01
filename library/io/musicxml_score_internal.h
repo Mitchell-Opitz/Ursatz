@@ -27,6 +27,7 @@
 #include "model/time/temporal_anchor.h"
 #include "model/time/time_signature.h"
 #include "model/time/time_span.h"
+#include "theory/knowledge/percussion_map.h"
 
 /* --- output buffer --- */
 
@@ -50,6 +51,7 @@ typedef struct {
     const char *name;
     int staff_count;
     int midi_program; /* 0 to 127, or -1 for none */
+    bool percussion;  /* an unpitched percussion part (R-816) */
 } PartInfo;
 
 typedef struct {
@@ -173,6 +175,11 @@ typedef struct {
     unsigned actual;
     unsigned normal;
 } NotatedValue;
+
+/* The General MIDI key of note i: the note's midi number (R-816: a percussion part's notes are keys). */
+static inline int musicxml_score_percussion_key(const MusicXmlExportScore *score, size_t i) {
+    return (int)pitch_numeric_value_position_numerator(score->pitch_values[i]);
+}
 
 bool musicxml_score_xmlbuf_init(XmlBuf *buf);
 void musicxml_score_xmlbuf_free(XmlBuf *buf);

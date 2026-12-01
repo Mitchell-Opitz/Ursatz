@@ -49,7 +49,7 @@ uses pitch           L0-L1
 uses events          L0-L2
 uses containers L0-L2
 uses structure L0-L2
-uses io              model realization ezxml common
+uses io              model realization ezxml common theory-knowledge
 uses theory-style        model theory-tonality cjson common
 uses theory-knowledge    model cjson common
 uses theory-tonality     model theory-knowledge

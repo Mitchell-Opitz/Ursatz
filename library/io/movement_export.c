@@ -425,6 +425,7 @@ MovementExportResult movement_export_musicxml(const Work *work, const Movement *
         parts[p].name = performer_part_name(part);
         parts[p].staff_count = performer_part_staff_count(part);
         parts[p].midi_program = performer_part_midi_program(part);
+        parts[p].percussion = performer_part_percussion(part);
         for (size_t k = 0; k < performer_part_pedal_count(part); k++) {
             pedals[pedal_count].span = performer_part_pedal_at(part, k)->span;
             pedals[pedal_count].part_index = p;
