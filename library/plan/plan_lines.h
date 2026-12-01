@@ -20,7 +20,7 @@
  *
  * `keyboard` says how a piano part is written (R-832): `hands` `lines` keeps the staff of each line as the scoring gives it, `fit`
  * fits the notes to two hands; `pedal` `none` writes no sustain pedal, `chords` one per chord, `pattern` follows the accompaniment
- * pattern's own `pedal`. A plan without it is written as `fit` with `pattern`.
+ * pattern's own `pedal`. A plan without it is written as before: the staves the scoring gives and no sustain pedal.
  *
  * Each is set whole, checked as below (PLAN_ERR_BAD_PAYLOAD), copied in and kept by plan_clone and the plan file.
  */

@@ -27,7 +27,7 @@ Checks: exactly one of a non-empty `ensemble` and `parts` (1 to 16); a part id o
 
 ## `keyboard`
 
-How a piano part is written (P75, R-832): `{"hands": "lines" | "fit", "pedal": "none" | "chords" | "pattern"}`, both members required. `hands` `lines` keeps each line on the staff the scoring gives it; `fit` fits the notes to two hands (`keyboard_fit`, [keyboard.md](keyboard.md)). `pedal` `none` writes no sustain pedal, `chords` one marking per chord, `pattern` follows the `pedal` of the accompaniment pattern each bar uses (K11, R-829). A plan without the member is written as `fit` with `pattern`.
+How a piano part is written (P75, R-832): `{"hands": "lines" | "fit", "pedal": "none" | "chords" | "pattern"}`, both members required. `hands` `lines` keeps each line on the staff the scoring gives it; `fit` fits the notes to two hands (`keyboard_fit`, [keyboard.md](keyboard.md)). `pedal` `none` writes no sustain pedal, `chords` one marking per chord, `pattern` follows the `pedal` of the accompaniment pattern each bar uses (K11, R-829). A plan without the member is written as before: the staves the scoring gives and no sustain pedal (a piece request writes the member, B6).
 
 `plan_set_keyboard(plan, &keyboard)` sets it whole (NULL clears; a value outside the two enums is `PLAN_ERR_BAD_PAYLOAD` and nothing changes), `plan_keyboard(plan)` reads it (NULL when none). The render reads it in P75 B5 and the piece request writes it in B6.
 
