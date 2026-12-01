@@ -86,6 +86,64 @@
     "realization": {
       "type": "object",
       "description": "The realization document of the work (request realization true): the lines, the parts and their scoring (realization.v1.schema.json)."
+    },
+    "playability": {
+      "type": "array",
+      "description": "What a person could not play in the written piano part (R-830, R-833): the findings of the playability check, empty when it finds nothing. Present when the request has a keyboard member.",
+      "items": {
+        "type": "object",
+        "required": [
+          "part",
+          "rule",
+          "bar",
+          "beat",
+          "staff",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "part": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rule": {
+            "enum": [
+              "out_of_range",
+              "hand_stretch",
+              "hand_crowd",
+              "hand_crossing",
+              "shared_key"
+            ]
+          },
+          "bar": {
+            "type": "integer"
+          },
+          "beat": {
+            "type": "object",
+            "required": [
+              "numerator",
+              "denominator"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "numerator": {
+                "type": "integer"
+              },
+              "denominator": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "staff": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -131,6 +189,16 @@
             }
           ]
         },
+        "keyboard": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/keyboard"
+            }
+          ]
+        },
         "part": {
           "type": "string",
           "minLength": 1,
@@ -145,6 +213,26 @@
           "description": "true adds the response's realization."
         }
       }
+    },
+    "keyboard": {
+      "type": "object",
+      "description": "How a piano part is written (R-832, R-833, keyboard.md): `hands` fit (each hand holds what it can play) or lines (the notes stay on the staves the scoring gives them), default fit; `pedal` none, chords (the sustain pedal at every chord) or pattern (as each accompaniment pattern says), default pattern. Setting it adds the response's playability.",
+      "properties": {
+        "hands": {
+          "enum": [
+            "lines",
+            "fit"
+          ]
+        },
+        "pedal": {
+          "enum": [
+            "none",
+            "chords",
+            "pattern"
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

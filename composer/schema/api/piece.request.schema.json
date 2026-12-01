@@ -178,6 +178,16 @@
             }
           ]
         },
+        "keyboard": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/keyboard"
+            }
+          ]
+        },
         "voicing": {
           "enum": [
             "satb",
@@ -591,6 +601,26 @@
               }
             }
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "keyboard": {
+      "type": "object",
+      "description": "How a piano part is written (R-832, R-833, keyboard.md): `hands` fit (each hand holds what it can play) or lines (the notes stay on the staves the scoring gives them), default fit; `pedal` none, chords (the sustain pedal at every chord) or pattern (as each accompaniment pattern says), default pattern. Setting it adds the response's playability.",
+      "properties": {
+        "hands": {
+          "enum": [
+            "lines",
+            "fit"
+          ]
+        },
+        "pedal": {
+          "enum": [
+            "none",
+            "chords",
+            "pattern"
+          ]
         }
       },
       "additionalProperties": false
