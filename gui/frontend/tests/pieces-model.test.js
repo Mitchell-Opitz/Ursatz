@@ -631,4 +631,34 @@ check(same(bareBlueprint.request.sections[0].fill, { kind: "blueprint", blueprin
 const unset = P.bodyFromState(P.stateFromBody(blueprintBody({ kind: "blueprint" }), "pce-9"));
 check(same(unset.request.sections[0].fill, { kind: "blueprint", blueprint: null, motive: null }), "a blueprint fill with no blueprint keeps it null, for the Composer to refuse at the section's field");
 
+/* A section's own accompaniment (P75, R-834, R-837): "" is the piece's, a pattern is written as {pattern}; the choices are the piece's own then the vocabulary's patterns. */
+const choices = P.sectionAccompaniments();
+check(choices[0].value === "" && choices[0].label === "The piece's" && choices.length > 1 && choices.slice(1).every((choice) => typeof choice.value === "string" && choice.value !== ""), "the select offers the piece's own accompaniment, then the vocabulary's patterns");
+const accompanied = filled();
+accompanied.sections[1].accompaniment = "michelle.pattern.arpeggio-eight";
+accompanied.sections[2].accompaniment = "alberti";
+const accompaniedBody = P.bodyFromState(accompanied);
+check(same(accompaniedBody.request.sections[1].accompaniment, { pattern: "michelle.pattern.arpeggio-eight" }) && same(accompaniedBody.request.sections[2].accompaniment, { pattern: "alberti" }) && accompaniedBody.request.sections[0].accompaniment === undefined, "a section's accompaniment is written into the request as {pattern}; a section without one has no member");
+const accompaniedBack = P.stateFromBody(accompaniedBody, "pce-10");
+check(accompaniedBack.sections[1].accompaniment === "michelle.pattern.arpeggio-eight" && accompaniedBack.sections[0].accompaniment === "" && same(P.bodyFromState(accompaniedBack), accompaniedBody), "a section's accompaniment round trips through the request");
+check(P.stateFromBody(P.bodyFromState(filled()), "pce-10").sections.every((entry) => entry.accompaniment === "") && P.bodyFromState(filled()).request.sections.every((entry) => entry.accompaniment === undefined), "a piece saved before has no accompaniment member and reads as the piece's own");
+const overlaid = P.emptyState("pce-11");
+overlaid.form = "ternary";
+overlaid.overlays = [
+  { name: "B", region: P.emptyRegion(), harmony: P.emptyHarmony(), accompaniment: "michelle.pattern.arpeggio-wave", fill: P.emptyFill() },
+  { name: "A", region: P.emptyRegion(), harmony: P.emptyHarmony(), accompaniment: "", fill: P.emptyFill() },
+];
+const overlaidBody = P.bodyFromState(overlaid);
+check(overlaidBody.request.sections.length === 1 && overlaidBody.request.sections[0].name === "B" && same(overlaidBody.request.sections[0].accompaniment, { pattern: "michelle.pattern.arpeggio-wave" }), "an overlay's accompaniment is kept, and an overlay with nothing else is left out");
+const overlaidBack = P.stateFromBody(overlaidBody, "pce-11");
+check(overlaidBack.overlays.length === 1 && overlaidBack.overlays[0].accompaniment === "michelle.pattern.arpeggio-wave" && same(P.bodyFromState(overlaidBack), overlaidBody), "an overlay's accompaniment round trips through the request");
+
+/* The members the commands write stay when the form is saved (lines.arrange, lines.keyboard). */
+const commanded = P.bodyFromState(filled());
+commanded.request.keyboard = { hands: "fit", pedal: "chords" };
+commanded.request.arrangement = { ensemble: "omt.instrument.solo-piano" };
+const commandedBack = P.bodyFromState(P.stateFromBody(commanded, "pce-12"));
+check(same(commandedBack.request.keyboard, { hands: "fit", pedal: "chords" }) && same(commandedBack.request.arrangement, { ensemble: "omt.instrument.solo-piano" }), "the keyboard and the arrangement of a request survive a save of the form");
+check(P.bodyFromState(P.stateFromBody(P.bodyFromState(filled()), "pce-12")).request.keyboard === undefined && P.bodyFromState(P.stateFromBody(P.bodyFromState(filled()), "pce-12")).request.arrangement === undefined, "a request without them gains none");
+
 finish();
