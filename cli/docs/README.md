@@ -27,7 +27,7 @@ ursatz --version
 | `plan`, `fill` | the plan of a short piece from a form template, and its realization | [cli-plan.md](cli-plan.md), [cli-fill.md](cli-fill.md) |
 | `lock`, `regenerate` | makes material of a plan Given; writes one node again | [cli-regenerate.md](cli-regenerate.md) |
 | `variations`, `harmonize` | several versions of one node of a plan | [cli-variations.md](cli-variations.md) |
-| `render` | renders a plan to MIDI or MusicXML (`--parts`: each part to files of its own) | [export.md](../../composer/docs/export.md), [arrange.md](arrange.md) |
+| `render` | renders a plan to MIDI or MusicXML (`--parts`: each part to files of its own; `--hands` and `--pedal`: how the piano part is written, with its playability findings) | [export.md](../../composer/docs/export.md), [arrange.md](arrange.md) |
 | `arrange` | gives the lines of a plan or a theme to parts by an ensemble | [arrange.md](arrange.md) |
 | `listen` | batches of motifs or themes from fixed seeds for listening | [cli-listen.md](cli-listen.md) |
 | `critique` | judges candidate files with the critic: a score and observations for each, or a rated set pair by pair | [cli-critique.md](cli-critique.md) |

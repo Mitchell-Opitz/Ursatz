@@ -2,6 +2,10 @@
 
 Newest first. [Docs index](README.md).
 
+## P75: the piano (2026-12)
+
+- **Render the piano.** `ursatz render <plan | item> --hands <lines|fit> --pedal <none|chords|pattern>` writes the piano part with the hands fitted and the sustain pedal as asked, in place of the plan's own (R-835). Each finding of the playability check is printed after the files: `playability <part> bar <b> beat <x>: <message>`. A word that is no choice exits 2. New flags `--hands` and `--pedal`; the command count is 76 with `lines.keyboard` ([export](../../composer/docs/export.md), [keyboard](../../composer/docs/keyboard.md)).
+
 ## P69b: theme blueprints (2026-11)
 
 - **Listen blueprints.** `ursatz listen --what themes --blueprint <file>` makes the themes from a theme request with a blueprint, written as JSON or as Ursatz Text (R-747); it is refused with `--motif` or `--theme-request`. New flag `--blueprint` ([cli-listen.md](cli-listen.md)).
