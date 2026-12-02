@@ -25,7 +25,7 @@
  *     passes 1 and 2 and more in pass 3, the velocities are 64, 80 and 96 by pass, `loop.body_end` is the third pass's end, the response's `passes` has a row
  *     a pass, the plan of the loop has the member and re-renders to the same notes through `composer_api_export`, the ending's member is count 1 with the
  *     third pass's row, and the same request again is the same MIDI file;
- *   - the melody an octave up in pass 3 alone: at every onset the third pass has the first pass's notes but one, which is 12 semitones higher;
+ *   - the melody an octave up in pass 3 alone, every line in every pass (energy hold): at every onset the third pass has the first pass's notes but one, which is 12 semitones higher;
  *   - the refusals, each at its path.
  */
 
@@ -35,7 +35,7 @@
 #define PASSES_THREE                                                                                                                              \
     "{\"count\": 3, \"dynamics\": [\"mp\", \"mf\", \"f\"], \"lines\": [{\"line\": \"drums\", \"plays\": [2, 3]}, "                               \
     "{\"line\": \"harmony-line\", \"plays\": [3]}, {\"line\": \"melody\", \"octave\": [0, 0, 1]}]}"
-#define PASSES_MELODY "{\"count\": 3, \"lines\": [{\"line\": \"melody\", \"octave\": [0, 0, 1]}]}"
+#define PASSES_MELODY "{\"count\": 3, \"energy\": \"hold\", \"lines\": [{\"line\": \"melody\", \"octave\": [0, 0, 1]}]}"
 
 /* --- requests ------------------------------------------------------------------------------------- */
 

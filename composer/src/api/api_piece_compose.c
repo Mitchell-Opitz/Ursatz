@@ -221,7 +221,7 @@ static PieceResult set_choices(const PieceSpec *request, PieceMade *piece) {
         /* the passes (R-845) resolve against the loop's lines: the loop gets them, the ending version its own from them */
         PlanPasses loop;
         PlanPasses ending;
-        PieceResult resolved = api_passes_resolve(&request->passes, piece->versions[0].plan, &loop, &ending, &piece->passes_refusal);
+        PieceResult resolved = api_passes_resolve(&request->passes, request->knowledge, piece->versions[0].plan, &loop, &ending, &piece->passes_refusal);
         if (resolved != PIECE_OK) {
             return resolved;
         }

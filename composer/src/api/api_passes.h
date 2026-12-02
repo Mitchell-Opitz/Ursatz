@@ -8,6 +8,7 @@
 #include <cJSON.h>
 
 #include <plan/plan.h>
+#include <theory/knowledge/knowledge_snapshot.h>
 #include <plan/plan_passes.h>
 #include <ursatz_composer/composer_api.h>
 #include <ursatz_composer/export.h>
@@ -38,8 +39,8 @@ typedef struct {
     int dynamics[PLAN_PASSES_MAX]; /* 1 pp to 6 ff */
     size_t row_count;
     ApiPassesRow rows[API_PASSES_ROWS_MAX];
-    char energy[8]; /* "rise", "hold", "fall", "peak" or "" (read here, used by the energy curve) */
-    int peak;       /* the pass of energy "peak"; 0 for none */
+    char energy[8]; /* "rise", "hold", "fall", "peak", or "" for rise */
+    int peak;       /* the pass of energy "peak", from (count + 2) / 2 to count - 1; 0 for none */
     char base[48];  /* the request's JSON Pointer, which a refusal's path starts with */
 } PassesRequest;
 
@@ -58,11 +59,12 @@ UrsatzStatus api_read_passes(const cJSON *root, const char *base, bool sized, Pa
 /*
  * Resolves the request against the lines of `loop` (its lines table, the melody and the bass; a role names every line of the table with it,
  * the roles chords and accompaniment also the voices 1 to 8) into the loop's passes and the passes of the ending version built from it: count
- * 1, its row the loop's last, the loop's intro and ending. PIECE_ERR_BAD_REQUEST, with the reason in *refusal, for a line the loop does not
- * have or an octave on drums.
+ * 1, its row the loop's last, the loop's intro and ending. A line no row names plays as the energy says (R-846): from the pass its role enters in
+ * (the body entry of the K7 arrangement roles), the intro resting the intro entry's roles, the dynamics the energy's unless the request gives them.
+ * PIECE_ERR_BAD_REQUEST, with the reason in *refusal, for a line the loop does not have or an octave on drums.
  */
-PieceResult api_passes_resolve(const PassesRequest *request, const Plan *loop, PlanPasses *loop_out, PlanPasses *ending_out,
-                               ApiPassesRefusal *refusal);
+PieceResult api_passes_resolve(const PassesRequest *request, const KnowledgeSnapshot *knowledge, const Plan *loop, PlanPasses *loop_out,
+                               PlanPasses *ending_out, ApiPassesRefusal *refusal);
 
 /*
  * plan_export_render on the plan, or, when the plan has passes, on the performance piece_perform_passes makes of it (destroyed after the render,

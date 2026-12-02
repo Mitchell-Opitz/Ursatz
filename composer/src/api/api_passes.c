@@ -4,6 +4,7 @@
 
 #include <model/core/rational.h>
 #include <plan/plan_lines.h>
+#include <theory/knowledge/knowledge_snapshot.h>
 #include <plan/plan_lanes.h>
 #include <realization/line.h>
 #include <theory/markings/dynamics_rules.h>
@@ -188,11 +189,40 @@ UrsatzStatus api_read_passes(const cJSON *root, const char *base, bool sized, Pa
             return refuse(error, base, "/peak", "peak is the number of a pass");
         }
     }
+    if (strcmp(out->energy, "peak") == 0 && (out->peak < (out->count + 2) / 2 || out->peak > out->count - 1)) {
+        char message[96];
+        snprintf(message, sizeof(message), "peak is a pass from %d to %d for %d passes", (out->count + 2) / 2, out->count - 1, out->count);
+        return refuse(error, base, "/peak", out->count < 3 ? "a peak needs at least 3 passes" : message);
+    }
+    if (strcmp(out->energy, "peak") != 0 && out->peak != 0) {
+        return refuse(error, base, "/peak", "peak goes with energy \"peak\"");
+    }
     *given = true;
     return URSATZ_OK;
 }
 
 /* ------------------------------------------------------------- resolution */
+
+typedef struct {
+    bool melody, bass;
+    uint64_t voices;
+} LoopLines;
+
+/* The lines the loop has: the melody, the bass, and each inner voice with a lane span or a row of the lines table. */
+static LoopLines loop_lines(const Plan *loop) {
+    LoopLines lines = {true, true, 0};
+    const PlanLines *table = plan_lines(loop);
+    for (size_t i = 0; table != NULL && i < table->count; i++) {
+        lines.voices |= (uint64_t)1 << table->lines[i].voice;
+    }
+    for (LaneSpanId id = 1; id <= plan_lane_span_count(loop); id++) {
+        int voice = plan_has_lane_span(loop, id) && plan_lane_span_lane(loop, id) == PLAN_LANE_INNER_VOICE ? plan_lane_span_voice(loop, id) : 0;
+        if (voice >= 1 && voice <= 63) {
+            lines.voices |= (uint64_t)1 << voice;
+        }
+    }
+    return lines;
+}
 
 typedef struct {
     bool melody, bass;
@@ -283,15 +313,110 @@ static void move(PlanPassArrangement *arrangement, const Target *target, int oct
     }
 }
 
-PieceResult api_passes_resolve(const PassesRequest *request, const Plan *loop, PlanPasses *loop_out, PlanPasses *ending_out,
-                               ApiPassesRefusal *refusal) {
+/* The dynamics of a rising loop of 2, 3 and 4 passes (R-846): mf f; mp mf f; mp mf f ff. */
+static const int RISE_DYNAMICS[PLAN_PASSES_MAX + 1][PLAN_PASSES_MAX] = {{0}, {0}, {4, 5}, {3, 4, 5}, {3, 4, 5, 6}};
+
+/* The rising loop pass `k` (1 to n) and the length `n` of the rise that pass k of the energy plays; false for hold, which plays every line at mf. */
+static bool shape_of(const PassesRequest *request, int pass, int *k, int *n) {
+    int count = request->count;
+    if (strcmp(request->energy, "hold") == 0) {
+        return false;
+    }
+    if (strcmp(request->energy, "fall") == 0) {
+        *k = count - pass;
+        *n = count;
+    } else if (strcmp(request->energy, "peak") == 0) {
+        *n = request->peak;
+        *k = pass + 1 <= request->peak ? pass + 1 : 2 * request->peak - (pass + 1);
+    } else {
+        *k = pass + 1;
+        *n = count;
+    }
+    return true;
+}
+
+static int enter_pass(const ArrangementRole *body, const char *role) {
+    for (size_t i = 0; body != NULL && i < body->enter_count; i++) {
+        if (strcmp(body->enter[i].role, role) == 0) {
+            return body->enter[i].pass;
+        }
+    }
+    return 1; /* a role the body entry does not name enters at once */
+}
+
+static bool intro_rests(const ArrangementRole *intro, const char *role) {
+    for (size_t i = 0; intro != NULL && i < intro->rest_count; i++) {
+        if (strcmp(intro->rests[i], role) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The role of a line of the loop: -2 the melody, -1 the bass, 1 to 63 an inner voice (its row of the lines table, else accompaniment). */
+static const char *role_of(const PlanLines *table, int line) {
+    if (line == -2 || line == -1) {
+        return line == -2 ? "melody" : "bass";
+    }
+    for (size_t i = 0; table != NULL && i < table->count; i++) {
+        if (table->lines[i].voice == line) {
+            return table->lines[i].role;
+        }
+    }
+    return "accompaniment";
+}
+
+static void rest_line(PlanPassArrangement *arrangement, int line) {
+    if (line == -2) {
+        arrangement->melody_rest = true;
+    } else if (line == -1) {
+        arrangement->bass_rest = true;
+    } else {
+        arrangement->rest |= (uint64_t)1 << line;
+    }
+}
+
+/*
+ * The arrangement of the energy (R-846 (2)) on every line the loop has: a line plays from the pass its role enters in (min(enter, n) <= k in the
+ * rising pass k of n), the intro rests the intro entry's roles, the ending plays the last pass's lines, and the dynamic of each pass is the energy's
+ * unless the request gives them; the intro takes the first pass's, the ending the last pass's.
+ */
+static void arrange_by_energy(const PassesRequest *request, const KnowledgeSnapshot *knowledge, const Plan *loop, PlanPasses *out) {
+    const ArrangementRole *body = knowledge_snapshot_arrangement_role(knowledge, "body");
+    const ArrangementRole *intro = knowledge_snapshot_arrangement_role(knowledge, "intro");
+    LoopLines lines = loop_lines(loop);
+    const PlanLines *table = plan_lines(loop);
+    for (int pass = 0; pass < request->count; pass++) {
+        int k = 0;
+        int n = 0;
+        bool shaped = shape_of(request, pass, &k, &n);
+        out->rows[pass].dynamic = request->has_dynamics ? request->dynamics[pass] : shaped ? RISE_DYNAMICS[n][k - 1] : 4;
+        for (int line = -2; line < 64; line++) {
+            bool has = line == -2 ? lines.melody : line == -1 ? lines.bass : line > 0 && ((lines.voices >> line) & 1u) != 0;
+            if (!has) {
+                continue;
+            }
+            const char *role = role_of(table, line);
+            int enter = enter_pass(body, role);
+            if (shaped && (enter < n ? enter : n) > k) {
+                rest_line(&out->rows[pass], line); /* it has not entered yet */
+            }
+            if (pass == 0 && intro_rests(intro, role)) {
+                rest_line(&out->intro, line);
+            }
+        }
+    }
+    out->intro.dynamic = out->rows[0].dynamic;
+    out->ending = out->rows[request->count - 1];
+}
+
+PieceResult api_passes_resolve(const PassesRequest *request, const KnowledgeSnapshot *knowledge, const Plan *loop, PlanPasses *loop_out,
+                               PlanPasses *ending_out, ApiPassesRefusal *refusal) {
     memset(loop_out, 0, sizeof(*loop_out));
     memset(ending_out, 0, sizeof(*ending_out));
     memset(refusal, 0, sizeof(*refusal));
     loop_out->count = request->count;
-    for (int pass = 0; request->has_dynamics && pass < request->count; pass++) {
-        loop_out->rows[pass].dynamic = request->dynamics[pass];
-    }
+    arrange_by_energy(request, knowledge, loop, loop_out);
     for (size_t r = 0; r < request->row_count; r++) {
         const ApiPassesRow *row = &request->rows[r];
         Target target;
@@ -348,27 +473,6 @@ PlanExportResult api_piece_render_plan(const Plan *plan, RenderedPlan *out, Plan
 }
 
 /* ------------------------------------------------------------- the response */
-
-typedef struct {
-    bool melody, bass;
-    uint64_t voices;
-} LoopLines;
-
-/* The lines the loop has: the melody, the bass, and each inner voice with a lane span or a row of the lines table. */
-static LoopLines loop_lines(const Plan *loop) {
-    LoopLines lines = {true, true, 0};
-    const PlanLines *table = plan_lines(loop);
-    for (size_t i = 0; table != NULL && i < table->count; i++) {
-        lines.voices |= (uint64_t)1 << table->lines[i].voice;
-    }
-    for (LaneSpanId id = 1; id <= plan_lane_span_count(loop); id++) {
-        int voice = plan_has_lane_span(loop, id) && plan_lane_span_lane(loop, id) == PLAN_LANE_INNER_VOICE ? plan_lane_span_voice(loop, id) : 0;
-        if (voice >= 1 && voice <= 63) {
-            lines.voices |= (uint64_t)1 << voice;
-        }
-    }
-    return lines;
-}
 
 static bool add_line_ids(cJSON *array, const LoopLines *lines, bool melody, bool bass, uint64_t voices, bool want) {
     if (lines->melody && melody == want && !cJSON_AddItemToArray(array, cJSON_CreateString("melody"))) {
