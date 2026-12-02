@@ -19,6 +19,7 @@
 #include <ursatz_composer/regenerate.h>
 #include <ursatz_composer/render.h>
 
+#include <plan/plan_edit.h>
 #include "api_internal.h"
 #include "api_piece.h"
 #include "api_workflow.h"
@@ -178,7 +179,7 @@ void api_piece_config_blueprints(const PieceSpec *request, const Plan *plan, Gro
     config->context.section_blueprint_count = count;
 }
 
-static PieceResult compose_version(const PieceSpec *request, bool check, unsigned long seed, PieceVersion *version) {
+PieceResult api_piece_compose_version(const PieceSpec *request, bool check, unsigned long seed, PieceVersion *version) {
     ComposeConfig config;
     GrowSectionBlueprint blueprints[PIECE_STRUCTURE_MAX_SECTIONS];
     ApiPieceSectionSettings settings;
@@ -192,7 +193,7 @@ static PieceResult compose_version(const PieceSpec *request, bool check, unsigne
 PieceResult api_piece_compose_ending(const PieceSpec *request, bool check, unsigned long seed, PieceMade *piece) {
     PieceResult result = piece_build_ending(piece->versions[0].plan, &request->request, &piece->versions[1].plan);
     if (result == PIECE_OK) {
-        result = compose_version(request, check, seed + PIECE_ENDING_SEED_OFFSET, &piece->versions[1]);
+        result = api_piece_compose_version(request, check, seed + PIECE_ENDING_SEED_OFFSET, &piece->versions[1]);
     }
     return result;
 }
@@ -237,6 +238,14 @@ PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed
         ComposeConfig config;
         api_piece_make_config(request, check, seed, &config);
         PieceResult composed = piece_compose_parts(request->form, &request->request, &config, &piece->parts);
+        for (size_t i = 0; composed == PIECE_OK && request->has_lines && i < piece->parts.count; i++) {
+            /* each part's lines, with the part's seed, before the parts are performed in order (R-840) */
+            if (piece->parts.plans[i] != NULL) {
+                composed = api_piece_write_lines(request, piece->parts.plans[i], seed + PIECE_PART_SEED_STRIDE * i, (Rational){0, 1},
+                                                 (Rational){0, 1}, piece->has_lines_report ? NULL : &piece->lines_report);
+                piece->has_lines_report = true;
+            }
+        }
         if (composed == PIECE_OK) {
             version->composed = true;
             version->parts = &piece->parts;
@@ -248,7 +257,21 @@ PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed
     }
     PieceResult result = piece_build_plan(&request->request, &piece->versions[0].plan);
     if (result == PIECE_OK) {
-        result = compose_version(request, check, seed, &piece->versions[0]);
+        result = api_piece_compose_version(request, check, seed, &piece->versions[0]);
+    }
+    /*
+     * The lines of the request (R-840), over the loop before it is performed. A game loop keeps a copy of the loop as composed: its ending
+     * is composed from that, so it is the ending a piece without lines has.
+     */
+    Plan *bare = NULL;
+    if (result == PIECE_OK && request->has_lines) {
+        if (piece->version_count == 2 && plan_clone(piece->versions[0].plan, &bare) != PLAN_OK) {
+            result = PIECE_ERR_ALLOC;
+        }
+        if (result == PIECE_OK) {
+            result = api_piece_write_lines(request, piece->versions[0].plan, seed, (Rational){0, 1}, (Rational){0, 1}, &piece->lines_report);
+            piece->has_lines_report = result == PIECE_OK;
+        }
     }
     /* A form with repeats is composed once and performed in order; the performance is what is rendered (R-485). */
     if (result == PIECE_OK && !request->form->request_sections && form_spec_performed(request->form)) {
@@ -258,9 +281,13 @@ PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed
         result = piece_perform(&part, 1, &version->performance);
         version->performed = result == PIECE_OK;
     }
-    if (result == PIECE_OK && piece->version_count == 2) {
+    if (result == PIECE_OK && piece->version_count == 2 && bare != NULL) {
+        result = api_piece_compose_ending_lines(request, check, seed, piece, bare); /* destroys bare */
+        bare = NULL;
+    } else if (result == PIECE_OK && piece->version_count == 2) {
         result = api_piece_compose_ending(request, check, seed, piece);
     }
+    plan_destroy(bare);
     if (result == PIECE_OK && (request->has_scoring || request->has_keyboard)) {
         result = set_choices(request, piece);
     }

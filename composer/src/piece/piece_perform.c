@@ -8,6 +8,7 @@
 #include <ursatz_composer/fill_rng.h>
 #include <ursatz_composer/given.h>
 #include <plan/plan_lanes.h>
+#include <plan/plan_lines.h>
 #include <ursatz_composer/piece_plan_keys.h>
 #include <plan/plan_state.h>
 
@@ -233,6 +234,28 @@ PieceResult piece_compose_parts(const FormSpec *form, const PieceRequest *reques
     return result;
 }
 
+/* The lines table of the performance (R-840): the first part's rows, then any voice of a later part's not yet there. */
+static PieceResult set_performed_lines(Plan *performed, const PiecePerformPart *parts, size_t part_count) {
+    PlanLines table;
+    memset(&table, 0, sizeof(table));
+    for (size_t p = 0; p < part_count; p++) {
+        const PlanLines *own = plan_lines(parts[p].plan);
+        for (size_t i = 0; own != NULL && i < own->count; i++) {
+            bool present = false;
+            for (size_t k = 0; k < table.count; k++) {
+                present = present || table.lines[k].voice == own->lines[i].voice;
+            }
+            if (!present) {
+                if (table.count == PLAN_LINES_MAX) {
+                    return PIECE_ERR_BAD_REQUEST;
+                }
+                table.lines[table.count++] = own->lines[i];
+            }
+        }
+    }
+    return table.count == 0 ? PIECE_OK : piece_result_of_plan(plan_set_lines(performed, &table));
+}
+
 static PieceResult perform(const PiecePerformPart *parts, size_t part_count, const FormSpec *record_form, const char *plan_name,
                            PiecePerformance *out) {
     if (!parts || part_count == 0 || !out) {
@@ -308,6 +331,9 @@ static PieceResult perform(const PiecePerformPart *parts, size_t part_count, con
             out->section_count = i + 1;
             result = piece_result_of_plan(plan_result_of_rational(rational_add(start, source_span.length, &start)));
         }
+    }
+    if (result == PIECE_OK) {
+        result = set_performed_lines(performed, parts, part_count);
     }
     if (result == PIECE_OK) {
         result = piece_result_of_plan(plan_node_set_state(performed, form_id, PLAN_STATE_GIVEN));

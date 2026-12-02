@@ -162,6 +162,8 @@ typedef struct {
     size_t version_count;
     unsigned long seed;
     PieceParts parts; /* a compound form: its parts composed (versions[0].parts points here) */
+    LinesReport lines_report; /* what the lines written over the loop (or the form's first plan) reported (R-840) */
+    bool has_lines_report;
 } PieceMade;
 
 void api_piece_version_destroy(PieceVersion *version);
@@ -201,6 +203,22 @@ UrsatzStatus api_piece_regenerate_loop(const PieceSpec *request, const PieceEdit
 
 /* The ending version built from the loop plan with seed + 20 (compose_run on the plan piece_build_ending makes). */
 PieceResult api_piece_compose_ending(const PieceSpec *request, bool check, unsigned long seed, PieceMade *piece);
+
+/* One plan composed with the request's config: the first version, or the ending built from it (compose_run, then `composed` is set). */
+PieceResult api_piece_compose_version(const PieceSpec *request, bool check, unsigned long seed, PieceVersion *version);
+
+/*
+ * The lines of the request (R-840, api_piece_lines.c). api_piece_write_lines writes them over `plan` from `from` to `to` (both zero: the
+ * whole plan; see lines_write) and reports into `report` when it is not NULL; PIECE_ERR_BAD_REQUEST for a plan error, PIECE_ERR_ALLOC.
+ * api_piece_strip_lines removes the lane spans of the line voices (the layers 11 to 28, the harmony line 31, the counter-melody 32, the
+ * drums 41 to 48) that start within `within`, only the drums with `drums_only`. api_piece_compose_ending_lines builds the ending version
+ * of a game loop that has lines: composed from `bare` (the loop before its lines, destroyed here), then built again from the loop with its
+ * lines, each ending section given the composed one with plan_graft_section, the loop's lines table set on it and the lines written from
+ * the first ending section on; it replaces versions[1].plan.
+ */
+PieceResult api_piece_write_lines(const PieceSpec *request, Plan *plan, unsigned long seed, Rational from, Rational to, LinesReport *report);
+PieceResult api_piece_strip_lines(Plan *plan, PlanSpan within, bool drums_only);
+PieceResult api_piece_compose_ending_lines(const PieceSpec *request, bool check, unsigned long seed, PieceMade *piece, Plan *bare);
 
 /* The version as the document has it: {"plan": null, "sections": [...], "score", "seam", "analyzer_check", "style_distance"}. */
 cJSON *api_piece_version_json(const PieceSpec *request, const PieceVersion *version);
