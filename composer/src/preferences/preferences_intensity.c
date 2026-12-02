@@ -7,10 +7,6 @@
 
 static const char *const NAMES[COMPOSER_INTENSITY_WEIGHTS] = {"register", "density", "brightness", "tension", "dynamics"};
 
-const char *preferences_intensity_name(size_t index) {
-    return index < COMPOSER_INTENSITY_WEIGHTS ? NAMES[index] : NULL;
-}
-
 static bool read_weights(const cJSON *object, IntensitySettings *intensity, const Refusal *refusal) {
     const cJSON *item;
     if (!cJSON_IsObject(object)) {

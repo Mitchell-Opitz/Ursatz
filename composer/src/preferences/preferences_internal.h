@@ -65,7 +65,4 @@ cJSON *preferences_write_texture(const ComposerPreferences *preferences);
 bool preferences_read_intensity(const cJSON *group, ComposerPreferences *preferences, const Refusal *refusal);
 cJSON *preferences_write_intensity(const ComposerPreferences *preferences);
 
-/* The names of the intensity weights, in the order of IntensitySettings.weights. */
-const char *preferences_intensity_name(size_t index);
-
 #endif
