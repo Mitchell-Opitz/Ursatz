@@ -840,6 +840,17 @@
             }
           ],
           "description": "The section's brightness (R-730), from 1 (locrian) to 7 (lydian), measured on its melody, bass and inner voices against its region's tonic; null for a section with no notes."
+        },
+        "dynamic": {
+          "enum": [
+            "pp",
+            "p",
+            "mp",
+            "mf",
+            "f",
+            "ff"
+          ],
+          "description": "Present when the section has a dynamic (R-844): the level its notes are played at."
         }
       },
       "description": "A section of a form whose sections the request gives (the game loop)."
@@ -1090,6 +1101,17 @@
             }
           ],
           "description": "The section's brightness (R-730), from 1 (locrian) to 7 (lydian), measured on its melody, bass and inner voices against its region's tonic; null for a section with no notes."
+        },
+        "dynamic": {
+          "enum": [
+            "pp",
+            "p",
+            "mp",
+            "mf",
+            "f",
+            "ff"
+          ],
+          "description": "Present when the section has a dynamic (R-844): the level its notes are played at."
         }
       },
       "description": "A section of the size of a form with sizes."
