@@ -50,8 +50,8 @@ static bool build(void) {
         memcpy(none, "\"accompaniment\":{\"pattern\":\"block\"}", 35);
     }
     static const char *const kPieceBody =
-        "{\"uses\":[],\"request\":{\"key\":\"D\",\"mode\":\"major\",\"meter\":\"4/4\",\"sections\":[{\"id\":\"s0\",\"part\":\"body\",\"beats\":8,\"pickup\":\"0\","
-        "\"cadence\":null,\"fill\":null}]}}";
+        "{\"uses\":[],\"request\":{\"schema\":\"ursatz-piece-request\",\"schema_version\":1,\"key\":\"D\",\"mode\":\"major\",\"meter\":\"4/4\",\"motive\":null,"
+        "\"sections\":[{\"id\":\"a\",\"part\":\"body\",\"letter\":\"A\",\"beats\":32,\"pickup\":\"0\",\"cadence\":null,\"fill\":{\"kind\":\"empty\"}}]}}";
     return create("theme", "Theme", body, g_theme, sizeof g_theme) && create("theme", "Plain", body, g_plain, sizeof g_plain) &&
            create("piece", "Loop", kPieceBody, g_piece, sizeof g_piece);
 }
@@ -265,8 +265,11 @@ static void test_commands(void) {
 static void test_piece(void) {
     WorkshopReply reply;
     UrsatzError error;
-    check(command("lines.set", g_piece, "{\"lines\":{\"drums\":{\"pattern\":\"rock\"}}}", 1, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 2,
-          "lines.set on a piece writes version 2");
+    UrsatzStatus made = command("lines.set", g_piece, "{\"lines\":{\"drums\":{\"groove\":\"omt.pattern.rock-beat\"}}}", 1, &reply, &error);
+    if (made != URSATZ_OK) {
+        fprintf(stderr, "lines.set piece: %s %s\n", error.path, error.message);
+    }
+    check(made == URSATZ_OK && num(reply.json, "version") == 2, "lines.set on a piece writes version 2");
     workshop_reply_destroy(&reply);
     cJSON *keep = NULL;
     const cJSON *body = version_body(g_piece, 2, &keep);
