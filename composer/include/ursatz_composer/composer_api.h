@@ -63,10 +63,11 @@
  * 4.14 (P72, R-808): composer_api_combine, a join of 2 to 4 motives' segments; the theme request's transform and the validate kind preset (R-809).
  * 4.15 (P74, R-819 to R-823): the arrangement (theme, piece and export requests; export's part, parts and realization); the theme request's lines.
  * 4.16 (P75, R-833, R-834): the keyboard member (theme, piece and export requests) and the playability response member; K11 patterns and section accompaniments in piece requests.
+ * 4.17 (P76, R-840): the piece request's lines and the piece response's lines report.
  */
 
 #define COMPOSER_API_VERSION_MAJOR 4
-#define COMPOSER_API_VERSION_MINOR 16
+#define COMPOSER_API_VERSION_MINOR 17
 
 /* "<major>.<minor>". */
 const char *composer_api_version(void);

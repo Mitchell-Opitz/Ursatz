@@ -278,6 +278,130 @@
     "reading": {
       "$ref": "https://github.com/Mitchell-Opitz/Ursatz/library/reading/schema/reading.v1.schema.json",
       "description": "The Composer's hearing of the result over that realization, with layers: true."
+    },
+    "lines": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "harmony": {
+          "type": "object",
+          "required": [
+            "notes",
+            "thirds",
+            "sixths",
+            "held",
+            "chord",
+            "rests"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "notes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "thirds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sixths": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "held": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "chord": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rests": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "counter_melody": {
+          "type": "object",
+          "required": [
+            "onsets",
+            "notes",
+            "rests"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "onsets": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "notes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rests": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "layer",
+              "spans",
+              "empty"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "layer": {
+                "enum": [
+                  "chords",
+                  "bass",
+                  "arpeggio",
+                  "pad"
+                ]
+              },
+              "spans": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "empty": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "drums": {
+          "type": "object",
+          "required": [
+            "groove",
+            "bars",
+            "notes"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "groove": {
+              "type": "string"
+            },
+            "bars": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "notes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "description": "Present when the request had `lines` (API 4.17, R-840): the lines written for the composed piece, one report in the shape of a theme's lines report. A response that composes a section again has none."
     }
   },
   "$defs": {
