@@ -44,7 +44,7 @@ document in order; a row of a form with sizes shows its role and the section it 
 
 ## Output
 
-Text: a `piece in <key>` line, the brief, the loop's region (`loop from <a> to <b> (whole notes)`), then for each version one
+Text: a `piece in <key>` line, the brief, the loop's region (`loop from <a> to <b> (whole notes)`), for a game loop with `passes` the energy line (`energy <shape>, holds` or `does not hold`) and one line a pass (`pass <n>: <dynamic or ->, plays <line ids>, intensity <x.xx or ->`, R-847), then for each version one
 line for each section (`<id> <part> <letter> start <time>, <n> beats, cadence <type> (heard <type>), <fill> fill (<source>)`), the
 score, the seam rules held (loop only), the number of planned items the Analyzer agreed with (with `--check`) and the style
 distance (with a style).

@@ -2,6 +2,10 @@
 
 Newest first. [Docs index](README.md).
 
+## P76: a game loop end to end (2026-12)
+
+- **Show the passes.** `ursatz piece` prints, after the loop line, the energy of a loop with `passes` and a line for each pass: its dynamic, the lines that play and its intensity (R-847). No new flag ([cli-piece.md](cli-piece.md)).
+
 ## P75: the piano (2026-12)
 
 - **Render the piano.** `ursatz render <plan | item> --hands <lines|fit> --pedal <none|chords|pattern>` writes the piano part with the hands fitted and the sustain pedal as asked, in place of the plan's own (R-835). Each finding of the playability check is printed after the files: `playability <part> bar <b> beat <x>: <message>`. A word that is no choice exits 2. New flags `--hands` and `--pedal`; the command count is 76 with `lines.keyboard` ([export](../../composer/docs/export.md), [keyboard](../../composer/docs/keyboard.md)).
