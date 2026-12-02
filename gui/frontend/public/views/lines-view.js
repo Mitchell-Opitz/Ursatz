@@ -141,6 +141,9 @@ export function mountLinesPanel(host, ctx) {
   const body = (ctx.data && ctx.data.body) || {};
   const request = body.request && typeof body.request === "object" ? body.request : body;
   const page = { lines: LinesModel.linesState(request), choice: LinesModel.arrangeChoice(request), keyboard: LinesModel.keyboardState(request), knowledge: null, busy: false };
+  /* The version's result: its body's (the piece page holds it), else its result.json. */
+  const resultOf = async () =>
+    body.result && typeof body.result === "object" ? body.result : readVersionFile(ctx.id, ctx.item.current_version, "result.json");
   const section = element("div", "lines-panel");
   section.appendChild(element("h2", "section-title", "Lines and instruments"));
   const controls = element("div", "lines-controls");
@@ -232,7 +235,7 @@ export function mountLinesPanel(host, ctx) {
     page.busy = true;
     applyButton.disabled = true;
     say("Applying...");
-    const result = await readVersionFile(ctx.id, ctx.item.current_version, "result.json");
+    const result = await resultOf();
     const seed = result && Number.isInteger(result.seed) ? result.seed : null;
     const lines = LinesModel.linesRequest(page.lines);
     const steps = [
@@ -273,7 +276,7 @@ export function mountLinesPanel(host, ctx) {
   }
 
   async function showPlayability() {
-    const result = await readVersionFile(ctx.id, ctx.item.current_version, "result.json");
+    const result = await resultOf();
     playHost.innerHTML = "";
     const list = buildPlayability(result);
     if (list) {

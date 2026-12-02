@@ -8,7 +8,7 @@ import { buildConstructionBlock, buildThemeAccompanimentSection, buildThemeBrief
 import { shell } from "./shell-context.js";
 import { buildSettingsSection } from "./settings-panel.js";
 import { queryResult } from "../core/api.js";
-import { mountPianoPanel } from "./lines-view.js";
+import { mountLinesPanel } from "./lines-view.js";
 
 /* The Pieces view's editor (P17, R-169, R-174): the header, the structure strip and the section editor of a piece,
  * mounted in the piece detail of materials-view.js. Pure parts are in pieces-model.js; the field builders
@@ -744,9 +744,9 @@ export function buildPieceResult(ctx) {
   if (view.versions.length > 0) {
     showScore(view.versions[0]);
   }
-  /* The current version takes the piano choices (R-837): playable hands, the pedal, and the findings of its result. */
+  /* The current version takes the lines, the instruments and the piano choices (R-824, R-837, R-849), and the findings of its result. */
   if (ctx.statusEl && ctx.saved) {
-    mountPianoPanel(section, { id: ctx.id, item: { id: ctx.id, current_version: ctx.version }, data: { body: ctx.piece }, rerender: ctx.saved });
+    mountLinesPanel(section, { id: ctx.id, item: { id: ctx.id, current_version: ctx.version }, data: { body: ctx.piece }, rerender: ctx.saved });
   }
   if (ctx.statusEl && ctx.saved) {
     section.appendChild(buildPieceActions(ctx, state, view.versions.length > 0 ? view.versions[0].view.rows : []));

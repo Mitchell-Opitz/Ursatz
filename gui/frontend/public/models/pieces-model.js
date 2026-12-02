@@ -841,8 +841,8 @@ function requestBodyOf(uses, piece) {
     request.without = piece.without;
   }
   request.tempo = present(piece.tempo) ? piece.tempo : null;
-  /* The members the commands write and the form does not show (lines.arrange, lines.keyboard) stay in the request when the form is saved. */
-  copyMembers(piece, request, ["arrangement", "keyboard"]);
+  /* The members the commands write and the form does not show (lines.set, lines.arrange, lines.keyboard, lines.passes) stay in the request when the form is saved. */
+  copyMembers(piece, request, ["arrangement", "keyboard", "lines", "passes"]);
   const body = { uses: Array.isArray(uses) ? uses : [], request };
   if (present(piece.brief)) {
     body.brief = piece.brief;
@@ -888,6 +888,8 @@ function pieceOfBody(body) {
     accompaniment: request.accompaniment,
     arrangement: request.arrangement,
     keyboard: request.keyboard,
+    lines: request.lines,
+    passes: request.passes,
     brief: body && body.brief !== undefined ? body.brief : null,
     style_weight: request.style_weight,
     without: request.without,
@@ -933,6 +935,12 @@ function bodyFromState(state) {
   }
   if (present(s.keyboard)) {
     piece.keyboard = s.keyboard;
+  }
+  if (present(s.lines)) {
+    piece.lines = s.lines;
+  }
+  if (present(s.passes)) {
+    piece.passes = s.passes;
   }
   return requestBodyOf(s.uses, piece);
 }
@@ -1005,6 +1013,12 @@ function stateFromBody(body, id) {
   }
   if (present(piece.keyboard)) {
     state.keyboard = piece.keyboard;
+  }
+  if (present(piece.lines)) {
+    state.lines = piece.lines;
+  }
+  if (present(piece.passes)) {
+    state.passes = piece.passes;
   }
   return state;
 }
