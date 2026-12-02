@@ -57,7 +57,7 @@ static UrsatzStatus check_edited(const cJSON *body, bool theme, UrsatzError *err
     return status;
 }
 
-typedef enum { LINES_SET, LINES_ARRANGE, LINES_ASSIGN, LINES_KEYBOARD } LinesCommand;
+typedef enum { LINES_SET, LINES_ARRANGE, LINES_ASSIGN, LINES_KEYBOARD, LINES_PASSES } LinesCommand;
 
 /* Replaces the member `name` of the request with a copy of `value`, or takes it away for a missing or null value. */
 static bool put_member(cJSON *request, const char *name, const cJSON *value) {
@@ -109,9 +109,11 @@ static UrsatzStatus lines_command(const WorkshopCall *call, WorkshopReply *reply
     bool theme = strcmp(type, "theme") == 0;
     bool piece = strcmp(type, "piece") == 0;
     cJSON_Delete(meta);
-    if (!(theme || (piece && which != LINES_SET))) {
+    if (!(theme || piece) || (theme && which == LINES_PASSES)) {
         cJSON_Delete(body);
-        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/target", which == LINES_SET ? "lines are set on a theme" : "lines are arranged for a theme or a piece");
+        return workshop_call_fail(error, URSATZ_ERR_REQUEST, "/target",
+                                  which == LINES_PASSES ? "passes are set on a game loop piece"
+                                                      : which == LINES_SET ? "lines are set on a theme or a piece" : "lines are arranged for a theme or a piece");
     }
     cJSON *request = cJSON_GetObjectItemCaseSensitive(body, "request");
     cJSON *edited = cJSON_IsObject(request) ? cJSON_Duplicate(request, 1) : NULL;
@@ -125,6 +127,10 @@ static UrsatzStatus lines_command(const WorkshopCall *call, WorkshopReply *reply
         const cJSON *lines = cJSON_GetObjectItemCaseSensitive(call->params, "lines");
         ok = put_member(edited, "lines", lines);
         snprintf(note, sizeof note, "%s", cJSON_IsObject(lines) ? "lines set" : "lines cleared");
+    } else if (which == LINES_PASSES) {
+        const cJSON *passes = cJSON_GetObjectItemCaseSensitive(call->params, "passes");
+        ok = put_member(edited, "passes", passes);
+        snprintf(note, sizeof note, "%s", cJSON_IsObject(passes) ? "passes set" : "passes cleared");
     } else if (which == LINES_ARRANGE) {
         const cJSON *arrangement = cJSON_GetObjectItemCaseSensitive(call->params, "arrangement");
         ok = put_member(edited, "arrangement", arrangement);
@@ -190,6 +196,10 @@ WORKSHOP_HANDLER(workshop_c_lines_set) {
 
 WORKSHOP_HANDLER(workshop_c_lines_arrange) {
     return lines_command(call, reply, error, LINES_ARRANGE);
+}
+
+WORKSHOP_HANDLER(workshop_c_lines_passes) {
+    return lines_command(call, reply, error, LINES_PASSES);
 }
 
 WORKSHOP_HANDLER(workshop_c_lines_assign) {

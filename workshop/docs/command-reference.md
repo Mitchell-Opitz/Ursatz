@@ -90,9 +90,10 @@ The lines of a theme and the parts that play them
 
 | Command | Target | Params | Does |
 |---|---|---|---|
-| `lines.set` | `item:<id>@v<n>` | `[lines object]` | Set the lines (harmony, counter-melody, layers, drums) of a theme's request |
+| `lines.set` | `item:<id>@v<n>` | `[lines object]` | Set the lines (harmony, counter-melody, layers, drums) of a theme or piece |
 | `lines.arrange` | `item:<id>@v<n>` | `[arrangement object]` | Give the lines of a theme or piece to parts by an ensemble or a part list |
 | `lines.keyboard` | `item:<id>@v<n>` | `[keyboard object]` | Choose the hands and the sustain pedal of a theme's or piece's piano part |
+| `lines.passes` | `item:<id>@v<n>` | `[passes object]` | Set the passes of a game loop: how many, the energy and which lines play |
 | `lines.assign` | `item:<id>@v<n>` | `line string part string` | Move one line to one part of the arrangement |
 
 ## Links
