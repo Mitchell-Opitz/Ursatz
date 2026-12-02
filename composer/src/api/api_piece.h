@@ -241,6 +241,13 @@ UrsatzStatus api_piece_musicxml(const KnowledgeSnapshot *knowledge, const PieceS
 /* The plan as a cJSON object, or NULL when it cannot be written. */
 cJSON *api_piece_plan_object(const KnowledgeSnapshot *knowledge, const Plan *plan);
 
+/*
+ * The response member `passes` of the loop version (R-845): {"count", "intro": {"dynamic"?, "rests"}, "rows": [{"pass", "start", "end", "text",
+ * "length_text", "dynamic"?, "plays", "rests", "octave": [{"line", "by"}]}], "ending": {...}}, the lines by id and the positions in the time of
+ * the result's `loop`. NULL when the loop has no passes or on failure.
+ */
+cJSON *api_passes_json(const PieceSpec *request, const PieceMade *piece);
+
 /* The failure of a piece no seed composed: what the last try ran into. */
 UrsatzStatus api_piece_fail_compose(const PieceSpec *request, PieceResult result, const PieceMade *last,
                                       unsigned long first_seed, unsigned long last_seed, UrsatzError *error);

@@ -2,13 +2,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <model/core/rational.h>
 #include <plan/plan_lines.h>
+#include <plan/plan_lanes.h>
 #include <realization/line.h>
 #include <theory/markings/dynamics_rules.h>
 #include <ursatz_composer/piece_perform.h>
 
 #include "api_internal.h"
 #include "api_passes.h"
+#include "api_piece.h"
 #include "structure/plan_util.h"
 
 /*
@@ -342,4 +345,145 @@ PlanExportResult api_piece_render_plan(const Plan *plan, RenderedPlan *out, Plan
     PlanExportResult result = plan_export_render(performance.plan, out, error);
     piece_performance_destroy(&performance);
     return result;
+}
+
+/* ------------------------------------------------------------- the response */
+
+typedef struct {
+    bool melody, bass;
+    uint64_t voices;
+} LoopLines;
+
+/* The lines the loop has: the melody, the bass, and each inner voice with a lane span or a row of the lines table. */
+static LoopLines loop_lines(const Plan *loop) {
+    LoopLines lines = {true, true, 0};
+    const PlanLines *table = plan_lines(loop);
+    for (size_t i = 0; table != NULL && i < table->count; i++) {
+        lines.voices |= (uint64_t)1 << table->lines[i].voice;
+    }
+    for (LaneSpanId id = 1; id <= plan_lane_span_count(loop); id++) {
+        int voice = plan_has_lane_span(loop, id) && plan_lane_span_lane(loop, id) == PLAN_LANE_INNER_VOICE ? plan_lane_span_voice(loop, id) : 0;
+        if (voice >= 1 && voice <= 63) {
+            lines.voices |= (uint64_t)1 << voice;
+        }
+    }
+    return lines;
+}
+
+static bool add_line_ids(cJSON *array, const LoopLines *lines, bool melody, bool bass, uint64_t voices, bool want) {
+    if (lines->melody && melody == want && !cJSON_AddItemToArray(array, cJSON_CreateString("melody"))) {
+        return false;
+    }
+    if (lines->bass && bass == want && !cJSON_AddItemToArray(array, cJSON_CreateString("bass"))) {
+        return false;
+    }
+    for (int v = 1; v < 64; v++) {
+        char id[16];
+        snprintf(id, sizeof(id), "inner-%d", v);
+        if ((lines->voices & ((uint64_t)1 << v)) != 0 && (((voices >> v) & 1u) != 0) == want && !cJSON_AddItemToArray(array, cJSON_CreateString(id))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool add_octave(cJSON *array, const char *line, int by) {
+    cJSON *item = cJSON_CreateObject();
+    return item != NULL && cJSON_AddStringToObject(item, "line", line) != NULL && cJSON_AddNumberToObject(item, "by", by) != NULL &&
+           cJSON_AddItemToArray(array, item);
+}
+
+/* {"dynamic"?, "rests": [...]} of the intro or the ending, and the pass row's "plays", "rests" and "octave" beside it. */
+static bool add_arrangement(cJSON *object, const PlanPassArrangement *arrangement, const LoopLines *lines, bool row) {
+    cJSON *rests = cJSON_CreateArray();
+    cJSON *plays = row ? cJSON_CreateArray() : NULL;
+    cJSON *octave = row ? cJSON_CreateArray() : NULL;
+    bool ok = rests != NULL && (!row || (plays != NULL && octave != NULL));
+    const char *word = standard_markings_dynamic_word(arrangement->dynamic);
+    ok = ok && (word == NULL || cJSON_AddStringToObject(object, "dynamic", word) != NULL);
+    ok = ok && add_line_ids(rests, lines, arrangement->melody_rest, arrangement->bass_rest, arrangement->rest, true);
+    if (row) {
+        ok = ok && add_line_ids(plays, lines, arrangement->melody_rest, arrangement->bass_rest, arrangement->rest, false);
+        if (ok && lines->melody && arrangement->melody_octave != 0) {
+            ok = add_octave(octave, "melody", arrangement->melody_octave);
+        }
+        if (ok && lines->bass && arrangement->bass_octave != 0) {
+            ok = add_octave(octave, "bass", arrangement->bass_octave);
+        }
+        for (int v = 1; ok && v < 64; v++) {
+            char id[16];
+            snprintf(id, sizeof(id), "inner-%d", v);
+            if (((arrangement->up >> v) & 1u) != 0 || ((arrangement->down >> v) & 1u) != 0) {
+                ok = add_octave(octave, id, ((arrangement->up >> v) & 1u) != 0 ? 1 : -1);
+            }
+        }
+    }
+    ok = ok && cJSON_AddItemToObject(object, "rests", rests);
+    if (ok) {
+        rests = NULL;
+    }
+    if (row) {
+        ok = ok && cJSON_AddItemToObject(object, "plays", plays);
+        plays = ok ? NULL : plays;
+        ok = ok && cJSON_AddItemToObject(object, "octave", octave);
+        octave = ok ? NULL : octave;
+    }
+    cJSON_Delete(rests);
+    cJSON_Delete(plays);
+    cJSON_Delete(octave);
+    return ok;
+}
+
+cJSON *api_passes_json(const PieceSpec *request, const PieceMade *piece) {
+    const Plan *loop = piece->versions[0].plan;
+    const PlanPasses *passes = loop != NULL ? plan_passes(loop) : NULL;
+    Rational start;
+    Rational end;
+    if (passes == NULL || !api_piece_loop_region(loop, &start, &end)) {
+        return NULL;
+    }
+    LoopLines lines = loop_lines(loop);
+    /* the passes are played one after another, each as long as the loop's sections: the loop region splits evenly */
+    Rational span;
+    Rational length;
+    if (rational_sub(end, start, &span) != RATIONAL_OK || rational_div_int(span, passes->count, &length) != RATIONAL_OK) {
+        return NULL;
+    }
+    cJSON *object = cJSON_CreateObject();
+    cJSON *intro = cJSON_CreateObject();
+    cJSON *rows = cJSON_CreateArray();
+    cJSON *ending = cJSON_CreateObject();
+    bool ok = object != NULL && intro != NULL && rows != NULL && ending != NULL && cJSON_AddNumberToObject(object, "count", passes->count) != NULL &&
+              add_arrangement(intro, &passes->intro, &lines, false) && add_arrangement(ending, &passes->ending, &lines, false);
+    for (int p = 0; ok && p < passes->count; p++) {
+        Rational offset;
+        Rational from;
+        Rational to;
+        if (rational_mul_int(length, p, &offset) != RATIONAL_OK || rational_add(start, offset, &from) != RATIONAL_OK ||
+            rational_add(from, length, &to) != RATIONAL_OK) {
+            ok = false;
+            break;
+        }
+        cJSON *row = cJSON_CreateObject();
+        ok = row != NULL && cJSON_AddNumberToObject(row, "pass", p + 1) != NULL && cJSON_AddItemToObject(row, "start", api_piece_time_json(from)) &&
+             cJSON_AddItemToObject(row, "end", api_piece_time_json(to)) && api_piece_loop_texts(request, row) &&
+             add_arrangement(row, &passes->rows[p], &lines, true) && cJSON_AddItemToArray(rows, row);
+        if (!ok) {
+            cJSON_Delete(row);
+        }
+    }
+    ok = ok && cJSON_AddItemToObject(object, "intro", intro);
+    intro = ok ? NULL : intro;
+    ok = ok && cJSON_AddItemToObject(object, "rows", rows);
+    rows = ok ? NULL : rows;
+    ok = ok && cJSON_AddItemToObject(object, "ending", ending);
+    ending = ok ? NULL : ending;
+    if (!ok) {
+        cJSON_Delete(intro);
+        cJSON_Delete(rows);
+        cJSON_Delete(ending);
+        cJSON_Delete(object);
+        return NULL;
+    }
+    return object;
 }

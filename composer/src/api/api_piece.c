@@ -231,6 +231,11 @@ UrsatzStatus composer_api_piece(const ComposerContext *context, const char *requ
             cJSON_Delete(document);
             document = NULL;
         }
+        if (document && request->has_passes && plan_passes(piece.versions[0].plan) != NULL &&
+            !cJSON_AddItemToObject(document, "passes", api_passes_json(request, &piece))) {
+            cJSON_Delete(document);
+            document = NULL;
+        }
         status = document ? api_piece_add_outputs(context->knowledge, document, request, &piece, &outputs, out) : api_fail_alloc(&out->error);
         if (status == URSATZ_OK) {
             status = api_piece_render_loop(context->knowledge, request, &piece, &outputs, out);
