@@ -792,6 +792,10 @@ ursatz_test(test_piece_lines LIBS ursatz_composer_engine composer_test_support c
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_piece_lines_files)
 
+# The dynamic of a section (R-844): the knight loop at mp and f, the accented notes, the refusal, an overlay of a form with sizes and the vocabulary.
+ursatz_test(test_section_dynamics LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+
 # Gate 2 of P75 (R-838): the piano playability of pieces and themes: every case composed with keyboard {} and rendered without keyboard, with {fit, chords} and with
 # {fit, pattern}, no playability finding after the fit, the melody and bass kept, the notes changed within the floors, the pedal as R-829 says. Slow: see test_piano_sweep.c;
 # the smoke test runs the rounded binary and the theme in block chords at seed 1.
