@@ -18,6 +18,7 @@
 #include <plan/plan_state.h>
 #include <ursatz_composer/regenerate.h>
 #include <ursatz_composer/render.h>
+#include <ursatz_composer/piece_perform.h>
 
 #include "piece/connect_build.h"
 #include "api_internal.h"
@@ -38,8 +39,10 @@
 
 /* ------------------------------------------------------------- reading the plans */
 
-bool api_piece_loop_region(const Plan *plan, Rational *start, Rational *end) {
+/* The loop's region in a plan as it is played: the first body section's start to the last body or turnaround section's end, and the end of the last body section. */
+static bool region_of(const Plan *plan, Rational *start, Rational *end, Rational *body_end) {
     bool found = false;
+    bool body = false;
     for (NodeId id = 1; id <= plan_node_count(plan); id++) {
         if (!plan_has_node(plan, id) || plan_node_kind(plan, id) != PLAN_NODE_SECTION) {
             continue;
@@ -62,10 +65,40 @@ bool api_piece_loop_region(const Plan *plan, Rational *start, Rational *end) {
             if (!found || rational_cmp(span_end, *end) > 0) {
                 *end = span_end;
             }
+            if (part == (int)PIECE_PART_BODY && (!body || rational_cmp(span_end, *body_end) > 0)) {
+                *body_end = span_end;
+                body = true;
+            }
             found = true;
         }
     }
     return found;
+}
+
+/*
+ * The region of the plan, or of its performance when it has passes (R-845): the passes are played one after another, so the loop spans all of
+ * them and ends at the last pass's last body section (body_end, which may be NULL).
+ */
+static bool loop_regions(const Plan *plan, Rational *start, Rational *end, Rational *body_end) {
+    Rational scratch = {0, 1};
+    if (body_end == NULL) {
+        body_end = &scratch;
+    }
+    *body_end = (Rational){0, 1};
+    if (plan_passes(plan) == NULL) {
+        return region_of(plan, start, end, body_end);
+    }
+    PiecePerformance performance;
+    if (piece_perform_passes(plan, &performance) != PIECE_OK) {
+        return false;
+    }
+    bool found = region_of(performance.plan, start, end, body_end);
+    piece_performance_destroy(&performance);
+    return found;
+}
+
+bool api_piece_loop_region(const Plan *plan, Rational *start, Rational *end) {
+    return loop_regions(plan, start, end, NULL);
 }
 
 cJSON *api_piece_time_json(Rational time) {
@@ -77,12 +110,14 @@ cJSON *api_piece_time_json(Rational time) {
 cJSON *api_piece_loop_json(const Plan *plan) {
     Rational start;
     Rational end;
-    if (!api_piece_loop_region(plan, &start, &end)) {
+    Rational body_end;
+    if (!loop_regions(plan, &start, &end, &body_end)) {
         return NULL;
     }
     cJSON *object = cJSON_CreateObject();
     if (!object || !cJSON_AddItemToObject(object, "start", api_piece_time_json(start)) ||
-        !cJSON_AddItemToObject(object, "end", api_piece_time_json(end))) {
+        !cJSON_AddItemToObject(object, "end", api_piece_time_json(end)) ||
+        (plan_passes(plan) != NULL && !cJSON_AddItemToObject(object, "body_end", api_piece_time_json(body_end)))) {
         cJSON_Delete(object);
         return NULL;
     }

@@ -132,6 +132,11 @@
             "length_text": {
               "type": "string",
               "description": "Its length: \"4 bars\" (API 4.2)."
+            },
+            "body_end": {
+              "type": "string",
+              "pattern": "^[0-9]+/[0-9]+$",
+              "description": "Present when the loop has passes (R-845, API 4.17): the end of the last pass's last body section, in the same time as start and end, which then span the performed passes."
             }
           }
         }

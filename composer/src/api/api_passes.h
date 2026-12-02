@@ -10,6 +10,8 @@
 #include <plan/plan.h>
 #include <plan/plan_passes.h>
 #include <ursatz_composer/composer_api.h>
+#include <ursatz_composer/export.h>
+#include <ursatz_composer/render.h>
 #include <ursatz_composer/piece.h>
 
 /*
@@ -61,5 +63,12 @@ UrsatzStatus api_read_passes(const cJSON *root, const char *base, bool sized, Pa
  */
 PieceResult api_passes_resolve(const PassesRequest *request, const Plan *loop, PlanPasses *loop_out, PlanPasses *ending_out,
                                ApiPassesRefusal *refusal);
+
+/*
+ * plan_export_render on the plan, or, when the plan has passes, on the performance piece_perform_passes makes of it (destroyed after the render,
+ * which holds its own copy). Every API render of a piece plan goes through it (R-845). *error may be NULL; a plan whose passes cannot be
+ * performed is PLAN_EXPORT_ERR_NOT_REPRESENTABLE.
+ */
+PlanExportResult api_piece_render_plan(const Plan *plan, RenderedPlan *out, PlanExportError *error);
 
 #endif

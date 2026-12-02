@@ -16,6 +16,7 @@
 
 #include "api/api_critique.h"
 #include "api/api_internal.h"
+#include "api/api_passes.h"
 #include "render/movement_build.h"
 
 /*
@@ -161,7 +162,7 @@ UrsatzStatus api_add_playability(cJSON *document, const Plan *plan, const Knowle
     RenderedPlan rendered;
     PlanExportError detail;
     memset(&rendered, 0, sizeof(rendered));
-    PlanExportResult rendered_ok = plan_export_render(plan, &rendered, &detail);
+    PlanExportResult rendered_ok = api_piece_render_plan(plan, &rendered, &detail);
     if (rendered_ok != PLAN_EXPORT_OK) {
         rendered_plan_destroy(&rendered);
         return api_export_failure(error, rendered_ok, "/keyboard", "cannot render the plan to check its playability", &detail);

@@ -50,5 +50,3 @@ composer/src/motive/motive_join.c motive_join_result_name  # no app names a join
 library/theory/knowledge/knowledge_arrangement.c knowledge_snapshot_arrangement_role  # no app reads an arrangement role until P76 B7 (the loop's default arrangement); its test calls it
 library/theory/knowledge/knowledge_arrangement.c knowledge_snapshot_arrangement_role_count  # no app reads an arrangement role until P76 B7; its test calls it
 library/theory/knowledge/knowledge_arrangement.c knowledge_snapshot_arrangement_role_at  # no app reads an arrangement role until P76 B7; its test calls it
-composer/src/piece/piece_perform.c piece_perform_passes  # the render of a plan with passes calls it two commits on (P76 B6)
-composer/src/piece/piece_perform.c loop_phase  # only piece_perform_passes calls it, which the render calls two commits on (P76 B6)

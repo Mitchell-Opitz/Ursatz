@@ -12,6 +12,7 @@
 #include <realization/work.h>
 
 #include "api_internal.h"
+#include "api_passes.h"
 #include "render/movement_build.h"
 #include "structure/request_parse.h"
 #include "structure/plan_util.h"
@@ -308,7 +309,7 @@ UrsatzStatus composer_api_export(const ComposerContext *context, const char *req
 
     RenderedPlan rendered;
     PlanExportError detail;
-    PlanExportResult result = plan_export_render(plan, &rendered, &detail);
+    PlanExportResult result = api_piece_render_plan(plan, &rendered, &detail);
     plan_destroy(plan);
     if (result != PLAN_EXPORT_OK) {
         cJSON_Delete(check);

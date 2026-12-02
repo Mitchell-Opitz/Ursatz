@@ -5,9 +5,11 @@
 #include <plan/plan_lines.h>
 #include <realization/line.h>
 #include <theory/markings/dynamics_rules.h>
+#include <ursatz_composer/piece_perform.h>
 
 #include "api_internal.h"
 #include "api_passes.h"
+#include "structure/plan_util.h"
 
 /*
  * The piece request member `passes` (R-845, docs/passes.md): {count, dynamics, lines, energy, peak}, and its resolution against the loop's lines.
@@ -321,4 +323,23 @@ PieceResult api_passes_resolve(const PassesRequest *request, const Plan *loop, P
     ending_out->rows[0] = loop_out->rows[request->count - 1];
     ending_out->ending = loop_out->ending;
     return PIECE_OK;
+}
+
+/* ------------------------------------------------------------- rendering */
+
+PlanExportResult api_piece_render_plan(const Plan *plan, RenderedPlan *out, PlanExportError *error) {
+    if (plan_passes(plan) == NULL) {
+        return plan_export_render(plan, out, error);
+    }
+    PiecePerformance performance;
+    PieceResult performed = piece_perform_passes(plan, &performance);
+    if (performed != PIECE_OK) {
+        if (error != NULL) {
+            snprintf(error->message, sizeof(error->message), "the plan's passes cannot be performed (%s)", piece_result_name(performed));
+        }
+        return performed == PIECE_ERR_ALLOC ? PLAN_EXPORT_ERR_ALLOC : PLAN_EXPORT_ERR_NOT_REPRESENTABLE;
+    }
+    PlanExportResult result = plan_export_render(performance.plan, out, error);
+    piece_performance_destroy(&performance);
+    return result;
 }

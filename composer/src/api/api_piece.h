@@ -227,9 +227,9 @@ PieceResult api_piece_compose_ending_lines(const PieceSpec *request, bool check,
 /* The version as the document has it: {"plan": null, "sections": [...], "score", "seam", "analyzer_check", "style_distance"}. */
 cJSON *api_piece_version_json(const PieceSpec *request, const PieceVersion *version);
 
-/* The loop's region: from the start of the first body section to the end of the last section of the loop. */
+/* The loop's region: from the start of the first body section to the end of the last section of the loop; in the performance when the plan has passes (R-845). */
 bool api_piece_loop_region(const Plan *plan, Rational *start, Rational *end);
-/* {"start": "2/1", "end": "14/1"} of the region of the plan, or NULL when it has none. */
+/* {"start": "2/1", "end": "14/1"} of the region of the plan, or NULL when it has none; a plan with passes adds "body_end" (the end of the last pass's last body section). */
 cJSON *api_piece_loop_json(const Plan *plan);
 
 /*
