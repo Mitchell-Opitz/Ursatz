@@ -110,6 +110,9 @@ UrsatzStatus api_piece_fail_compose(const PieceSpec *request, PieceResult result
         (void)piece_basic_idea(&request->request, &theme_bars, &idea_bars);
         return api_fail_motif_long(error, "/motive", request->request.motive, &request->request.meter, theme_bars, idea_bars);
     }
+    if (result == PIECE_ERR_BAD_REQUEST && last != NULL && last->passes_refusal.path[0]) {
+        return api_fail(error, URSATZ_ERR_REQUEST, last->passes_refusal.path, "%s", last->passes_refusal.message);
+    }
     if (result == PIECE_ERR_BAD_REQUEST) {
         return api_fail(error, URSATZ_ERR_REQUEST, "/request",
                         "this piece cannot be built as asked: a theme fill must be as long as its section, in the same meter and "

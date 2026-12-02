@@ -2,6 +2,7 @@
 #define URSATZ_COMPOSER_API_PIECE_H
 
 #include <ursatz_composer/preferences.h>
+#include "api_passes.h"
 #include "harmony/connect_move.h"
 #include <stdbool.h>
 #include <stddef.h>
@@ -100,6 +101,8 @@ typedef struct {
     bool has_keyboard;
     LinesRequest lines; /* the request's "lines" (R-840), written on the game loop and its ending */
     bool has_lines;
+    PassesRequest passes; /* the request's "passes" (R-845), resolved onto the loop and its ending */
+    bool has_passes;
     const UrsatzJob *job;
     const KnowledgeSnapshot *knowledge; /* the call context's; set by api_piece_read_request, must outlive the request */
     const CommonPracticeMaterials *materials; /* its common-practice materials, resolved once for the call; as long-lived */
@@ -164,6 +167,7 @@ typedef struct {
     PieceParts parts; /* a compound form: its parts composed (versions[0].parts points here) */
     LinesReport lines_report; /* what the lines written over the loop (or the form's first plan) reported (R-840) */
     bool has_lines_report;
+    ApiPassesRefusal passes_refusal; /* why the request's passes were refused against the loop's lines (R-845), path empty for none */
 } PieceMade;
 
 void api_piece_version_destroy(PieceVersion *version);

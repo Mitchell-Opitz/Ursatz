@@ -1,0 +1,324 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <plan/plan_lines.h>
+#include <realization/line.h>
+#include <theory/markings/dynamics_rules.h>
+
+#include "api_internal.h"
+#include "api_passes.h"
+
+/*
+ * The piece request member `passes` (R-845, docs/passes.md): {count, dynamics, lines, energy, peak}, and its resolution against the loop's lines.
+ */
+
+static UrsatzStatus refuse(UrsatzError *error, const char *base, const char *tail, const char *message) {
+    char path[128];
+    snprintf(path, sizeof(path), "%.48s/passes%s", base, tail);
+    return api_fail(error, URSATZ_ERR_REQUEST, path, "%s", message);
+}
+
+/* A line id the request may name: melody, bass, inner-<voice> 1 to 63, or one of the twelve roles. */
+static bool line_is_known(const char *line) {
+    LineRole role;
+    if (line_role_from_name(line, &role)) {
+        return true;
+    }
+    int voice = 0;
+    char tail = 0;
+    return sscanf(line, "inner-%d%c", &voice, &tail) == 1 && voice >= 1 && voice <= 63;
+}
+
+static bool whole(const cJSON *item, int minimum, int maximum, int *out) {
+    if (!cJSON_IsNumber(item) || item->valuedouble != (double)(int)item->valuedouble || item->valuedouble < minimum ||
+        item->valuedouble > maximum) {
+        return false;
+    }
+    *out = (int)item->valuedouble;
+    return true;
+}
+
+static UrsatzStatus read_row(const cJSON *item, size_t index, PassesRequest *out, UrsatzError *error) {
+    char tail[48];
+    snprintf(tail, sizeof(tail), "/lines/%zu", index);
+    if (!cJSON_IsObject(item)) {
+        return refuse(error, out->base, tail, "a row is {\"line\", \"plays\", \"intro\", \"ending\", \"octave\"}");
+    }
+    ApiPassesRow *row = &out->rows[out->row_count];
+    memset(row, 0, sizeof(*row));
+    row->intro = true;
+    row->ending = true;
+    for (const cJSON *member = item->child; member != NULL; member = member->next) {
+        if (strcmp(member->string, "line") != 0 && strcmp(member->string, "plays") != 0 && strcmp(member->string, "intro") != 0 &&
+            strcmp(member->string, "ending") != 0 && strcmp(member->string, "octave") != 0) {
+            char path[64];
+            snprintf(path, sizeof(path), "%s/%.12s", tail, member->string);
+            return refuse(error, out->base, path, "a row takes line, plays, intro, ending and octave");
+        }
+    }
+    const cJSON *line = cJSON_GetObjectItemCaseSensitive(item, "line");
+    snprintf(tail, sizeof(tail), "/lines/%zu/line", index);
+    if (!cJSON_IsString(line) || strlen(line->valuestring) >= sizeof(row->line) || !line_is_known(line->valuestring)) {
+        return refuse(error, out->base, tail,
+                      "line is a line id (melody, bass, inner-<voice>) or a line role (counter-melody, harmony-line, chords, pad, "
+                      "accompaniment, drums, ...)");
+    }
+    snprintf(row->line, sizeof(row->line), "%s", line->valuestring);
+    const cJSON *plays = cJSON_GetObjectItemCaseSensitive(item, "plays");
+    if (plays != NULL && !cJSON_IsNull(plays)) {
+        snprintf(tail, sizeof(tail), "/lines/%zu/plays", index);
+        if (!cJSON_IsArray(plays) || cJSON_GetArraySize(plays) > out->count) {
+            return refuse(error, out->base, tail, "plays is the passes the line plays in, distinct numbers from 1 to count");
+        }
+        const cJSON *entry;
+        cJSON_ArrayForEach(entry, plays) {
+            int pass = 0;
+            if (!whole(entry, 1, out->count, &pass) || (row->plays & (1u << (pass - 1))) != 0) {
+                return refuse(error, out->base, tail, "plays is the passes the line plays in, distinct numbers from 1 to count");
+            }
+            row->plays |= 1u << (pass - 1);
+        }
+        row->has_plays = true;
+    }
+    const char *const flags[] = {"intro", "ending"};
+    bool *const targets[] = {&row->intro, &row->ending};
+    for (int f = 0; f < 2; f++) {
+        const cJSON *flag = cJSON_GetObjectItemCaseSensitive(item, flags[f]);
+        if (flag != NULL && !cJSON_IsNull(flag)) {
+            snprintf(tail, sizeof(tail), "/lines/%zu/%s", index, flags[f]);
+            if (!cJSON_IsBool(flag)) {
+                return refuse(error, out->base, tail, "intro and ending are true or false");
+            }
+            *targets[f] = cJSON_IsTrue(flag);
+        }
+    }
+    const cJSON *octave = cJSON_GetObjectItemCaseSensitive(item, "octave");
+    if (octave != NULL && !cJSON_IsNull(octave)) {
+        snprintf(tail, sizeof(tail), "/lines/%zu/octave", index);
+        if (!cJSON_IsArray(octave) || cJSON_GetArraySize(octave) != out->count) {
+            return refuse(error, out->base, tail, "octave is one of -1, 0 and 1 for each pass");
+        }
+        int pass = 0;
+        const cJSON *entry;
+        cJSON_ArrayForEach(entry, octave) {
+            if (!whole(entry, -1, 1, &row->octave[pass++])) {
+                return refuse(error, out->base, tail, "octave is one of -1, 0 and 1 for each pass");
+            }
+        }
+        if (strcmp(row->line, "drums") == 0) {
+            return refuse(error, out->base, tail, "drums have no octave");
+        }
+        row->has_octave = true;
+    }
+    out->row_count++;
+    return URSATZ_OK;
+}
+
+UrsatzStatus api_read_passes(const cJSON *root, const char *base, bool sized, PassesRequest *out, bool *given, UrsatzError *error) {
+    *given = false;
+    memset(out, 0, sizeof(*out));
+    snprintf(out->base, sizeof(out->base), "%s", base);
+    const cJSON *passes = cJSON_GetObjectItemCaseSensitive(root, "passes");
+    if (passes == NULL || cJSON_IsNull(passes)) {
+        return URSATZ_OK;
+    }
+    if (sized) {
+        return refuse(error, base, "", "passes play a game loop's body");
+    }
+    if (!cJSON_IsObject(passes)) {
+        return refuse(error, base, "", "passes is {\"count\", \"dynamics\", \"lines\", \"energy\", \"peak\"}");
+    }
+    for (const cJSON *member = passes->child; member != NULL; member = member->next) {
+        if (strcmp(member->string, "count") != 0 && strcmp(member->string, "dynamics") != 0 && strcmp(member->string, "lines") != 0 &&
+            strcmp(member->string, "energy") != 0 && strcmp(member->string, "peak") != 0) {
+            char tail[48];
+            snprintf(tail, sizeof(tail), "/%.40s", member->string);
+            return refuse(error, base, tail, "passes takes count, dynamics, lines, energy and peak");
+        }
+    }
+    if (!whole(cJSON_GetObjectItemCaseSensitive(passes, "count"), 2, PLAN_PASSES_MAX, &out->count)) {
+        return refuse(error, base, "/count", "count is the number of passes of the body, 2 to 4");
+    }
+    const cJSON *dynamics = cJSON_GetObjectItemCaseSensitive(passes, "dynamics");
+    if (dynamics != NULL && !cJSON_IsNull(dynamics)) {
+        if (!cJSON_IsArray(dynamics) || cJSON_GetArraySize(dynamics) != out->count) {
+            return refuse(error, base, "/dynamics", "dynamics is one of pp, p, mp, mf, f and ff for each pass");
+        }
+        int pass = 0;
+        const cJSON *entry;
+        cJSON_ArrayForEach(entry, dynamics) {
+            int level = cJSON_IsString(entry) ? standard_markings_dynamic_level(entry->valuestring) : 0;
+            if (level == 0) {
+                return refuse(error, base, "/dynamics", "dynamics is one of pp, p, mp, mf, f and ff for each pass");
+            }
+            out->dynamics[pass++] = level;
+        }
+        out->has_dynamics = true;
+    }
+    const cJSON *lines = cJSON_GetObjectItemCaseSensitive(passes, "lines");
+    if (lines != NULL && !cJSON_IsNull(lines)) {
+        if (!cJSON_IsArray(lines) || cJSON_GetArraySize(lines) > API_PASSES_ROWS_MAX) {
+            return refuse(error, base, "/lines", "lines is up to 32 rows of {\"line\", \"plays\", \"intro\", \"ending\", \"octave\"}");
+        }
+        const cJSON *entry;
+        cJSON_ArrayForEach(entry, lines) {
+            UrsatzStatus status = read_row(entry, out->row_count, out, error);
+            if (status != URSATZ_OK) {
+                return status;
+            }
+        }
+    }
+    const cJSON *energy = cJSON_GetObjectItemCaseSensitive(passes, "energy");
+    if (energy != NULL && !cJSON_IsNull(energy)) {
+        if (!cJSON_IsString(energy) || (strcmp(energy->valuestring, "rise") != 0 && strcmp(energy->valuestring, "hold") != 0 &&
+                                        strcmp(energy->valuestring, "fall") != 0 && strcmp(energy->valuestring, "peak") != 0)) {
+            return refuse(error, base, "/energy", "energy is \"rise\", \"hold\", \"fall\" or \"peak\"");
+        }
+        snprintf(out->energy, sizeof(out->energy), "%s", energy->valuestring);
+    }
+    const cJSON *peak = cJSON_GetObjectItemCaseSensitive(passes, "peak");
+    if (peak != NULL && !cJSON_IsNull(peak)) {
+        if (!whole(peak, 1, PLAN_PASSES_MAX, &out->peak)) {
+            return refuse(error, base, "/peak", "peak is the number of a pass");
+        }
+    }
+    *given = true;
+    return URSATZ_OK;
+}
+
+/* ------------------------------------------------------------- resolution */
+
+typedef struct {
+    bool melody, bass;
+    uint64_t voices; /* bit v: inner voice v */
+} Target;
+
+static bool refused(ApiPassesRefusal *refusal, const PassesRequest *request, size_t row, const char *format, const char *name) {
+    snprintf(refusal->path, sizeof(refusal->path), "%.48s/passes/lines/%zu/line", request->base, row);
+    snprintf(refusal->message, sizeof(refusal->message), format, name);
+    return false;
+}
+
+static bool target_of(const PassesRequest *request, size_t row, const Plan *loop, Target *out, ApiPassesRefusal *refusal) {
+    const char *line = request->rows[row].line;
+    const PlanLines *table = plan_lines(loop);
+    memset(out, 0, sizeof(*out));
+    int voice = 0;
+    char tail = 0;
+    if (strcmp(line, "melody") == 0) {
+        out->melody = true;
+    } else if (strcmp(line, "bass") == 0) {
+        out->bass = true;
+    } else if (sscanf(line, "inner-%d%c", &voice, &tail) == 1) {
+        bool named = voice <= 8;
+        for (size_t i = 0; table != NULL && i < table->count; i++) {
+            named = named || table->lines[i].voice == voice;
+        }
+        if (!named) {
+            return refused(refusal, request, row, "the loop has no line '%s'", line);
+        }
+        out->voices = (uint64_t)1 << voice;
+    } else {
+        for (size_t i = 0; table != NULL && i < table->count; i++) {
+            if (strcmp(table->lines[i].role, line) == 0) {
+                out->voices |= (uint64_t)1 << table->lines[i].voice;
+            }
+        }
+        if (strcmp(line, "chords") == 0 || strcmp(line, "accompaniment") == 0) {
+            out->voices |= 0x1FEu; /* the accompaniment's voices 1 to 8 */
+        }
+        if (out->voices == 0) {
+            return refused(refusal, request, row, "the loop has no %s line", line);
+        }
+    }
+    return true;
+}
+
+static bool is_drums(const PlanLines *table, const Target *target) {
+    for (size_t i = 0; table != NULL && i < table->count; i++) {
+        if ((target->voices & ((uint64_t)1 << table->lines[i].voice)) != 0 && strcmp(table->lines[i].role, "drums") == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void clear(PlanPassArrangement *arrangement, const Target *target) {
+    if (target->melody) {
+        arrangement->melody_rest = false;
+        arrangement->melody_octave = 0;
+    }
+    if (target->bass) {
+        arrangement->bass_rest = false;
+        arrangement->bass_octave = 0;
+    }
+    arrangement->rest &= ~target->voices;
+    arrangement->up &= ~target->voices;
+    arrangement->down &= ~target->voices;
+}
+
+static void rest(PlanPassArrangement *arrangement, const Target *target) {
+    arrangement->melody_rest = arrangement->melody_rest || target->melody;
+    arrangement->bass_rest = arrangement->bass_rest || target->bass;
+    arrangement->rest |= target->voices;
+}
+
+static void move(PlanPassArrangement *arrangement, const Target *target, int octave) {
+    if (target->melody) {
+        arrangement->melody_octave = octave;
+    }
+    if (target->bass) {
+        arrangement->bass_octave = octave;
+    }
+    if (octave > 0) {
+        arrangement->up |= target->voices;
+    } else if (octave < 0) {
+        arrangement->down |= target->voices;
+    }
+}
+
+PieceResult api_passes_resolve(const PassesRequest *request, const Plan *loop, PlanPasses *loop_out, PlanPasses *ending_out,
+                               ApiPassesRefusal *refusal) {
+    memset(loop_out, 0, sizeof(*loop_out));
+    memset(ending_out, 0, sizeof(*ending_out));
+    memset(refusal, 0, sizeof(*refusal));
+    loop_out->count = request->count;
+    for (int pass = 0; request->has_dynamics && pass < request->count; pass++) {
+        loop_out->rows[pass].dynamic = request->dynamics[pass];
+    }
+    for (size_t r = 0; r < request->row_count; r++) {
+        const ApiPassesRow *row = &request->rows[r];
+        Target target;
+        if (!target_of(request, r, loop, &target, refusal)) {
+            return PIECE_ERR_BAD_REQUEST;
+        }
+        if (row->has_octave && is_drums(plan_lines(loop), &target)) {
+            refused(refusal, request, r, "'%s' is drums, which have no octave", row->line);
+            return PIECE_ERR_BAD_REQUEST;
+        }
+        /* a later row for the same line replaces the earlier one */
+        clear(&loop_out->intro, &target);
+        clear(&loop_out->ending, &target);
+        if (!row->intro) {
+            rest(&loop_out->intro, &target);
+        }
+        if (!row->ending) {
+            rest(&loop_out->ending, &target);
+        }
+        for (int pass = 0; pass < request->count; pass++) {
+            clear(&loop_out->rows[pass], &target);
+            if (row->has_plays && (row->plays & (1u << pass)) == 0) {
+                rest(&loop_out->rows[pass], &target);
+            }
+            if (row->has_octave) {
+                move(&loop_out->rows[pass], &target, row->octave[pass]);
+            }
+        }
+    }
+    ending_out->count = 1;
+    ending_out->intro = loop_out->intro;
+    ending_out->rows[0] = loop_out->rows[request->count - 1];
+    ending_out->ending = loop_out->ending;
+    return PIECE_OK;
+}

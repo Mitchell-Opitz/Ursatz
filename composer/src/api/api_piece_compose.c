@@ -217,6 +217,19 @@ static PieceResult set_choices(const PieceSpec *request, PieceMade *piece) {
             return PIECE_ERR_ALLOC;
         }
     }
+    if (request->has_passes) {
+        /* the passes (R-845) resolve against the loop's lines: the loop gets them, the ending version its own from them */
+        PlanPasses loop;
+        PlanPasses ending;
+        PieceResult resolved = api_passes_resolve(&request->passes, piece->versions[0].plan, &loop, &ending, &piece->passes_refusal);
+        if (resolved != PIECE_OK) {
+            return resolved;
+        }
+        if (plan_set_passes(piece->versions[0].plan, &loop) != PLAN_OK ||
+            (piece->version_count == 2 && piece->versions[1].plan != NULL && plan_set_passes(piece->versions[1].plan, &ending) != PLAN_OK)) {
+            return PIECE_ERR_ALLOC;
+        }
+    }
     return PIECE_OK;
 }
 
@@ -288,7 +301,7 @@ PieceResult api_piece_compose(PieceSpec *request, bool check, unsigned long seed
         result = api_piece_compose_ending(request, check, seed, piece);
     }
     plan_destroy(bare);
-    if (result == PIECE_OK && (request->has_scoring || request->has_keyboard)) {
+    if (result == PIECE_OK && (request->has_scoring || request->has_keyboard || request->has_passes)) {
         result = set_choices(request, piece);
     }
     return result;

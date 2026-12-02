@@ -1,0 +1,65 @@
+#ifndef URSATZ_COMPOSER_API_PASSES_H
+#define URSATZ_COMPOSER_API_PASSES_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <cJSON.h>
+
+#include <plan/plan.h>
+#include <plan/plan_passes.h>
+#include <ursatz_composer/composer_api.h>
+#include <ursatz_composer/piece.h>
+
+/*
+ * The passes of a game loop (R-845, docs/passes.md): the piece request's `passes`, read, then resolved against the lines of the composed loop
+ * into the plan member the performance reads (library/plan/plan_passes.h).
+ */
+
+#define API_PASSES_ROWS_MAX 32
+#define API_PASSES_LINE_MAX 40
+
+/* One row of `lines`: a line (an id, or a role for every line of that role) and what it does in each pass. */
+typedef struct {
+    char line[API_PASSES_LINE_MAX];
+    bool has_plays;
+    unsigned plays; /* bit p - 1: plays in pass p; read when has_plays */
+    bool intro, ending; /* plays in the intro, in the ending (default true) */
+    bool has_octave;
+    int octave[PLAN_PASSES_MAX]; /* -1, 0 or 1 by pass */
+} ApiPassesRow;
+
+typedef struct {
+    int count; /* 2 to PLAN_PASSES_MAX */
+    bool has_dynamics;
+    int dynamics[PLAN_PASSES_MAX]; /* 1 pp to 6 ff */
+    size_t row_count;
+    ApiPassesRow rows[API_PASSES_ROWS_MAX];
+    char energy[8]; /* "rise", "hold", "fall", "peak" or "" (read here, used by the energy curve) */
+    int peak;       /* the pass of energy "peak"; 0 for none */
+    char base[48];  /* the request's JSON Pointer, which a refusal's path starts with */
+} PassesRequest;
+
+/* Where and why a request's passes were refused once the loop's lines were known. */
+typedef struct {
+    char path[96];
+    char message[200];
+} ApiPassesRefusal;
+
+/*
+ * Reads the piece request member `passes` of `root` (base is the request's JSON Pointer): absent or null is not given. A sized form refuses
+ * it ("passes play a game loop's body"); refusals are at "<base>/passes/...".
+ */
+UrsatzStatus api_read_passes(const cJSON *root, const char *base, bool sized, PassesRequest *out, bool *given, UrsatzError *error);
+
+/*
+ * Resolves the request against the lines of `loop` (its lines table, the melody and the bass; a role names every line of the table with it,
+ * the roles chords and accompaniment also the voices 1 to 8) into the loop's passes and the passes of the ending version built from it: count
+ * 1, its row the loop's last, the loop's intro and ending. PIECE_ERR_BAD_REQUEST, with the reason in *refusal, for a line the loop does not
+ * have or an octave on drums.
+ */
+PieceResult api_passes_resolve(const PassesRequest *request, const Plan *loop, PlanPasses *loop_out, PlanPasses *ending_out,
+                               ApiPassesRefusal *refusal);
+
+#endif

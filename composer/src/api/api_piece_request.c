@@ -624,6 +624,11 @@ static UrsatzStatus read_brief(PieceSpec *request, const cJSON *root, const char
             snprintf(error->path, sizeof error->path, "%s", prefixed);
             return lined;
         }
+        /* the passes of the loop (R-845); its refusals are at "<base>/passes/..." */
+        UrsatzStatus passed = api_read_passes(root, base, !request->form->request_sections, &request->passes, &request->has_passes, error);
+        if (passed != URSATZ_OK) {
+            return passed;
+        }
     }
     if (voicing) {
         snprintf(path, sizeof path, "%s/voicing", base);
