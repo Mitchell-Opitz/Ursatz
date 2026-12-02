@@ -1087,7 +1087,7 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
         }
         for (size_t t = 0; status == URSATZ_OK && t < state.run.made; t++) {
             /* the lines are written on each theme's plan after its composition, so the compose run and the critic hear the theme as composed */
-            PlanResult written = lines_write(state.run.themes[t].plan, &state.lines, &chords, state.run.themes[t].seed, &line_reports[t]);
+            PlanResult written = lines_write(state.run.themes[t].plan, &state.lines, &chords, state.run.themes[t].seed, (Rational){0, 1}, (Rational){0, 1}, &line_reports[t]);
             if (written != PLAN_OK) {
                 status = written == PLAN_ERR_ALLOC ? api_fail_alloc(&out->error)
                                                    : api_fail(&out->error, URSATZ_ERR_INTERNAL, "/lines", "cannot write the lines of the theme");

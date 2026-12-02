@@ -113,7 +113,7 @@ long long lines_bar_of(const LinesContext *context, Rational at);
  * the bass layer figures the bass lane. `layers` are 1 to LINES_LAYERS_MAX distinct layers, `reports` one for each. `context` is a read of the plan before.
  */
 PlanResult layers_write(Plan *plan, const LinesContext *context, const ComposerChords *chords, const LinesLayer *layers, size_t layer_count,
-                        FillRng *rng, LinesLayerReport *reports);
+                        FillRng *rng, LinesLayerReport *reports, Rational from, Rational to);
 
 /*
  * The drums (R-823, drums.c): the groove `groove_id` (a K11 groove of the plan's meter, read from the snapshot of `chords`) written over each section that is

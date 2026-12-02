@@ -69,7 +69,8 @@ static PlanResult add_table_row(Plan *plan, int voice, const char *role, const c
     return plan_set_lines(plan, &table);
 }
 
-PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerChords *chords, unsigned long seed, LinesReport *report) {
+PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerChords *chords, unsigned long seed, Rational from, Rational to,
+                       LinesReport *report) {
     if (report != NULL) {
         memset(report, 0, sizeof(*report));
     }
@@ -77,7 +78,7 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
         return plan == NULL ? PLAN_ERR_NULL : PLAN_OK;
     }
     LinesContext context;
-    if (!lines_read(plan, chords, (Rational){0, 1}, (Rational){0, 1}, &context)) {
+    if (!lines_read(plan, chords, from, to, &context)) {
         return PLAN_ERR_BAD_PAYLOAD; /* a plan with no melody, section or meter has nothing to write against */
     }
     LinesReport local;
@@ -88,9 +89,9 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
     if (request->layer_count > 0) {
         /* The layers go first: the harmony line and the counter-melody are written against the bass they figure. */
         local.layer_count = request->layer_count;
-        result = layers_write(plan, &context, chords, request->layers, request->layer_count, &rng, local.layers);
+        result = layers_write(plan, &context, chords, request->layers, request->layer_count, &rng, local.layers, from, to);
         lines_context_free(&context);
-        if (result == PLAN_OK && !lines_read(plan, chords, (Rational){0, 1}, (Rational){0, 1}, &context)) {
+        if (result == PLAN_OK && !lines_read(plan, chords, from, to, &context)) {
             result = PLAN_ERR_BAD_PAYLOAD;
         }
         if (result != PLAN_OK) {
