@@ -26,8 +26,8 @@ A description is used for one of four things, and the use decides which members 
 |---|---|---|
 | `SECTION_USE_FORM` | `name`, `letter`, `role` (a form role), `bars` or `beats` (not both), `cadence`, and `beginning` with `ending` exactly when the role is not liquidation, retransition or coda | no `id`, `pickup`, `first_cadence`, `connective_written`, `free_phrase`, `harmony`, `region` or `function` (the role gives the function); keys are `home` or a region of the form |
 | `SECTION_USE_PLAN` | nothing | no `name`, `motive`, `bars`, `beats`, `pickup` or `region`; keys of any kind; `connect` with the move and smoothness a connecting phrase used |
-| `SECTION_USE_REQUEST` | `id`, `role` (intro, body, turnaround or ending), `bars` or `beats` | `id`, `role`, `letter`, `bars`, `beats`, `pickup`, `cadence`, `function` (transition or coda), `connect` (a connecting phrase: `move` and `smoothness`, an intro or body section with no `harmony`), `accents` (1 to 8 onsets in a bar, R-798), `region` (home, a tonic and material, or a relation) and `harmony` |
-| `SECTION_USE_OVERLAY` | `name` | `name`, `region` and `harmony` |
+| `SECTION_USE_REQUEST` | `id`, `role` (intro, body, turnaround or ending), `bars` or `beats` | `id`, `role`, `letter`, `bars`, `beats`, `pickup`, `cadence`, `function` (transition or coda), `connect` (a connecting phrase: `move` and `smoothness`, an intro or body section with no `harmony`), `accents` (1 to 8 onsets in a bar, R-798), `dynamic` (pp, p, mp, mf, f or ff, R-844), `region` (home, a tonic and material, or a relation) and `harmony` |
+| `SECTION_USE_OVERLAY` | `name` | `name`, `region`, `harmony` and `dynamic` |
 
 ## The rules
 

@@ -4,7 +4,7 @@ The Composer versions and what each changed. Back to the [docs index](README.md)
 
 ## Unreleased (phase P76)
 
-API 4.17 (R-840, P76 B4): a piece request takes `lines` as a theme request does ([lines.md](lines.md)). The harmony line, counter-melody, layers and drums are written after the loop is composed, per key run and not in the seam, in the loop and, from the loop without them, in the ending version; the response has `lines`, the loop's report. A form with sizes and a compound form write the lines in each part. A regenerate keeps the other sections' lines, a regenerate of a section with layers is refused (`/request/lines/layers`) and variations of a request with lines are refused (`/request/lines`).
+API 4.17 (R-840, P76 B4): a piece request takes `lines` as a theme request does ([lines.md](lines.md)). The harmony line, counter-melody, layers and drums are written after the loop is composed, per key run and not in the seam, in the loop and, from the loop without them, in the ending version; the response has `lines`, the loop's report. A form with sizes and a compound form write the lines in each part. A regenerate keeps the other sections' lines, a regenerate of a section with layers is refused (`/request/lines/layers`) and variations of a request with lines are refused (`/request/lines`). B5 (R-844): a section takes `dynamic` (pp to ff, the level its notes are played at), the section rows carry it and the vocabulary lists `dynamics`.
 
 ## Unreleased (phase P75)
 
