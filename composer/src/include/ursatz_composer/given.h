@@ -130,6 +130,14 @@ GivenResult plan_give_section(Plan *plan, NodeId section, const Plan *source, No
 GivenResult plan_graft_section(Plan *plan, NodeId section, const Plan *source, NodeId source_section);
 
 /*
+ * plan_give_section with the copy filtered before it is written (R-845): the melody or bass span of a resting line and the inner voice
+ * spans of a resting voice are left out, and the notes of a line moved an octave are moved by 12 semitones (a pitch outside 0 to 127 is
+ * GIVEN_ERR_PLAN). The harmony stays. The same refusals; a NULL arrangement is GIVEN_ERR_NULL.
+ */
+GivenResult plan_give_section_arranged(Plan *plan, NodeId section, const Plan *source, NodeId source_section,
+                                       const PlanPassArrangement *arrangement);
+
+/*
  * The parts of span that no Given span of the lane and voice covers, in time order: *out receives up to capacity
  * spans, and the count in all is returned. A span nothing Given touches is its own single gap; a span covered wholly
  * has none. The operators that open targets (grow-theme) open them only over the gaps.

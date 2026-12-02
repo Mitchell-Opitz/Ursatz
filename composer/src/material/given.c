@@ -395,8 +395,48 @@ static GivenResult copy_fits(const Plan *plan, NodeId section, const ReturnCopy 
     return GIVEN_OK;
 }
 
-/* plan_give_section and plan_graft_section: the copy's spans take `state` (Given, or Realized for a graft). */
-static GivenResult give_section_as(Plan *plan, NodeId section, const Plan *source, NodeId source_section, PlanState state) {
+/* The pitch a note of a span takes in the arrangement: rests drop the span, an octave moves its notes by 12 semitones (R-845). */
+static GivenResult arrange_copy(ReturnCopy *copy, const PlanPassArrangement *arrangement) {
+    size_t kept = 0;
+    for (size_t i = 0; i < copy->span_count; i++) {
+        ReturnSpan *span = &copy->spans[i];
+        bool rest = false;
+        int octave = 0;
+        if (span->lane == PLAN_LANE_MELODY) {
+            rest = arrangement->melody_rest;
+            octave = arrangement->melody_octave;
+        } else if (span->lane == PLAN_LANE_BASS) {
+            rest = arrangement->bass_rest;
+            octave = arrangement->bass_octave;
+        } else if (span->lane == PLAN_LANE_INNER_VOICE && span->voice >= 1 && span->voice <= 63) {
+            uint64_t bit = (uint64_t)1 << span->voice;
+            rest = (arrangement->rest & bit) != 0;
+            octave = (arrangement->up & bit) != 0 ? 1 : (arrangement->down & bit) != 0 ? -1 : 0;
+        }
+        if (rest) {
+            free(span->notes);
+            free(span->constraints);
+            continue;
+        }
+        for (size_t n = 0; octave != 0 && n < span->note_count; n++) {
+            int moved = span->notes[n].midi + 12 * octave;
+            if (moved < 0 || moved > 127) {
+                return GIVEN_ERR_PLAN;
+            }
+            span->notes[n].midi = moved;
+        }
+        copy->spans[kept++] = *span;
+    }
+    copy->span_count = kept;
+    return GIVEN_OK;
+}
+
+/*
+ * plan_give_section, plan_graft_section and plan_give_section_arranged: the copy's spans take `state` (Given, or Realized for a graft);
+ * with an arrangement the copy is filtered before it is written.
+ */
+static GivenResult give_section_as(Plan *plan, NodeId section, const Plan *source, NodeId source_section, PlanState state,
+                                   const PlanPassArrangement *arrangement) {
     Placement placement;
     GivenResult result = read_placement(plan, section, 0, &placement);
     if (result != GIVEN_OK) {
@@ -441,7 +481,8 @@ static GivenResult give_section_as(Plan *plan, NodeId section, const Plan *sourc
     if (!return_copy_move(&copy, from.start, placement.section.start, shift)) {
         result = GIVEN_ERR_PLAN;
     } else {
-        result = copy_fits(plan, section, &copy);
+        result = arrangement ? arrange_copy(&copy, arrangement) : GIVEN_OK;
+        result = result == GIVEN_OK ? copy_fits(plan, section, &copy) : result;
     }
     if (result == GIVEN_OK && (return_copy_write(plan, section, &copy, PLAN_NOTE_FROM_NONE) != PLAN_OK ||
                                plan_node_set_state(plan, section, PLAN_STATE_REALIZED) != PLAN_OK)) {
@@ -452,11 +493,16 @@ static GivenResult give_section_as(Plan *plan, NodeId section, const Plan *sourc
 }
 
 GivenResult plan_give_section(Plan *plan, NodeId section, const Plan *source, NodeId source_section) {
-    return give_section_as(plan, section, source, source_section, PLAN_STATE_GIVEN);
+    return give_section_as(plan, section, source, source_section, PLAN_STATE_GIVEN, NULL);
 }
 
 GivenResult plan_graft_section(Plan *plan, NodeId section, const Plan *source, NodeId source_section) {
-    return give_section_as(plan, section, source, source_section, PLAN_STATE_REALIZED);
+    return give_section_as(plan, section, source, source_section, PLAN_STATE_REALIZED, NULL);
+}
+
+GivenResult plan_give_section_arranged(Plan *plan, NodeId section, const Plan *source, NodeId source_section,
+                                       const PlanPassArrangement *arrangement) {
+    return arrangement ? give_section_as(plan, section, source, source_section, PLAN_STATE_GIVEN, arrangement) : GIVEN_ERR_NULL;
 }
 
 /* ------------------------------------------------------------- the gaps */
