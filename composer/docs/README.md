@@ -17,6 +17,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [export.md](export.md): writing a plan as MIDI or MusicXML.
 - [theme-request.md](theme-request.md): the JSON request of the `theme` command and API entry.
 - [lines.md](lines.md): the lines pass: the harmony line, its report and the voice blocks (API 4.15).
+- [passes.md](passes.md): the passes of a game loop: the level, resting lines and octaves of each pass, the loop markers and the response (API 4.17).
 - [arrangement.md](arrangement.md): which parts play the lines: an ensemble or a part list, and export's `part`, `parts` and `realization` (API 4.15).
 - [keyboard.md](keyboard.md): the sustain pedal and the two hands of a piano part at render (the plan's `keyboard`), the request member `keyboard` and the `playability` report (P75, API 4.16).
 - [harmony-lab.md](harmony-lab.md): the harmony lab (P70): the reading grid for given chords on beats and half beats (API 4.10).
