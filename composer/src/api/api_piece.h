@@ -248,6 +248,13 @@ cJSON *api_piece_plan_object(const KnowledgeSnapshot *knowledge, const Plan *pla
  */
 cJSON *api_passes_json(const PieceSpec *request, const PieceMade *piece);
 
+/*
+ * Adds the intensity of the loop's passes to the `passes` object api_passes_json built (R-846 (3), (4)): "intensity" ({numerator, denominator}, or null for a
+ * span with no notes or a measure the weights refuse) on the intro, the ending, each row and each of a row's "sections" ({"id", "intensity"}), the top-level
+ * "energy" and "holds" (the rows' intensities follow it). `voices` is the mask of the inner voices the loop has. False on failure.
+ */
+bool api_passes_add_intensity(const PieceSpec *request, const Plan *loop, uint64_t voices, cJSON *passes);
+
 /* The failure of a piece no seed composed: what the last try ran into. */
 UrsatzStatus api_piece_fail_compose(const PieceSpec *request, PieceResult result, const PieceMade *last,
                                       unsigned long first_seed, unsigned long last_seed, UrsatzError *error);

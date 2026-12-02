@@ -9,6 +9,7 @@ add_library(ursatz_composer_engine STATIC
     api/api_keyboard.c
     api/api_lines.c
     api/api_passes.c
+    api/api_passes_intensity.c
     api/api_motive_request.c
     api/api_motive.c
     api/api_variants.c

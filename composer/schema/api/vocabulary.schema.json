@@ -34,6 +34,7 @@
     "connect_moves",
     "connect_smoothness",
     "dynamics",
+    "passes_energies",
     "piece_intos",
     "fill_kinds",
     "pitch_class_names",
@@ -409,6 +410,14 @@
         "$ref": "#/$defs/namedLabel"
       },
       "description": "The levels of a section's dynamic (R-844): pp, p, mp, mf, f and ff, with their names."
+    },
+    "passes_energies": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "$ref": "#/$defs/namedLabel"
+      },
+      "description": "The energies of a game loop's passes (R-846): rise, hold, fall and peak, with their names."
     },
     "piece_intos": {
       "type": "array",

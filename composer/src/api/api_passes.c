@@ -582,6 +582,7 @@ cJSON *api_passes_json(const PieceSpec *request, const PieceMade *piece) {
     rows = ok ? NULL : rows;
     ok = ok && cJSON_AddItemToObject(object, "ending", ending);
     ending = ok ? NULL : ending;
+    ok = ok && api_passes_add_intensity(request, loop, lines.voices, object);
     if (!ok) {
         cJSON_Delete(intro);
         cJSON_Delete(rows);

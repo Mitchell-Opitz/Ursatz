@@ -287,39 +287,191 @@
     "passes": {
       "type": "object",
       "description": "Present when the request gave `passes` (R-845, API 4.17): how the loop version's body is played in each pass. Lines are ids (melody, bass, inner-<voice>); positions are in the time of `loop`.",
-      "required": ["count", "intro", "rows", "ending"],
+      "required": [
+        "count",
+        "energy",
+        "holds",
+        "intro",
+        "rows",
+        "ending"
+      ],
       "additionalProperties": false,
       "properties": {
-        "count": {"type": "integer", "minimum": 1, "maximum": 4},
-        "intro": {"$ref": "#/$defs/passesStep"},
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "intro": {
+          "$ref": "#/$defs/passesStep"
+        },
         "rows": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["pass", "start", "end", "text", "length_text", "plays", "rests", "octave"],
+            "required": [
+              "pass",
+              "start",
+              "end",
+              "text",
+              "length_text",
+              "plays",
+              "rests",
+              "octave",
+              "intensity",
+              "sections"
+            ],
             "additionalProperties": false,
             "properties": {
-              "pass": {"type": "integer", "minimum": 1, "maximum": 4},
-              "start": {"type": "string", "pattern": "^[0-9]+/[0-9]+$"},
-              "end": {"type": "string", "pattern": "^[0-9]+/[0-9]+$"},
-              "text": {"type": "string"},
-              "length_text": {"type": "string"},
-              "dynamic": {"enum": ["pp", "p", "mp", "mf", "f", "ff"]},
-              "plays": {"type": "array", "items": {"type": "string"}},
-              "rests": {"type": "array", "items": {"type": "string"}},
+              "pass": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^[0-9]+/[0-9]+$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^[0-9]+/[0-9]+$"
+              },
+              "text": {
+                "type": "string"
+              },
+              "length_text": {
+                "type": "string"
+              },
+              "dynamic": {
+                "enum": [
+                  "pp",
+                  "p",
+                  "mp",
+                  "mf",
+                  "f",
+                  "ff"
+                ]
+              },
+              "plays": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rests": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "octave": {
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["line", "by"],
+                  "required": [
+                    "line",
+                    "by"
+                  ],
                   "additionalProperties": false,
-                  "properties": {"line": {"type": "string"}, "by": {"enum": [-1, 1]}}
+                  "properties": {
+                    "line": {
+                      "type": "string"
+                    },
+                    "by": {
+                      "enum": [
+                        -1,
+                        1
+                      ]
+                    }
+                  }
                 }
+              },
+              "intensity": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "numerator",
+                      "denominator"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "numerator": {
+                        "type": "integer"
+                      },
+                      "denominator": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                ],
+                "description": "The intensity of the span (DIMENSION_INTENSITY over the performed notes with the preferences' intensity weights, R-846), a ratio; null when the span has no notes or the weights refuse it."
+              },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "intensity"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "intensity": {
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "numerator",
+                            "denominator"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "numerator": {
+                              "type": "integer"
+                            },
+                            "denominator": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        }
+                      ],
+                      "description": "The intensity of the span (DIMENSION_INTENSITY over the performed notes with the preferences' intensity weights, R-846), a ratio; null when the span has no notes or the weights refuse it."
+                    }
+                  }
+                },
+                "description": "The intensity of each section the pass plays (R-846)."
               }
             }
           }
         },
-        "ending": {"$ref": "#/$defs/passesStep"}
+        "ending": {
+          "$ref": "#/$defs/passesStep"
+        },
+        "energy": {
+          "enum": [
+            "rise",
+            "hold",
+            "fall",
+            "peak"
+          ],
+          "description": "The energy the passes follow (R-846): the request's, rise by default."
+        },
+        "holds": {
+          "type": "boolean",
+          "description": "Whether the rows' intensities follow the energy: rise strictly, fall strictly, are equal (hold), or rise strictly to the peak and fall strictly after it. False when a row has no intensity."
+        }
       }
     },
     "lines": {
@@ -451,11 +603,53 @@
     "passesStep": {
       "type": "object",
       "description": "The intro or the ending of the passes: its dynamic when it sets one, and the lines that rest.",
-      "required": ["rests"],
+      "required": [
+        "rests",
+        "intensity"
+      ],
       "additionalProperties": false,
       "properties": {
-        "dynamic": {"enum": ["pp", "p", "mp", "mf", "f", "ff"]},
-        "rests": {"type": "array", "items": {"type": "string"}}
+        "dynamic": {
+          "enum": [
+            "pp",
+            "p",
+            "mp",
+            "mf",
+            "f",
+            "ff"
+          ]
+        },
+        "rests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "intensity": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "numerator",
+                "denominator"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "numerator": {
+                  "type": "integer"
+                },
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          ],
+          "description": "The intensity of the span (DIMENSION_INTENSITY over the performed notes with the preferences' intensity weights, R-846), a ratio; null when the span has no notes or the weights refuse it."
+        }
       }
     },
     "plan": {
