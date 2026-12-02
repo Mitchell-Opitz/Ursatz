@@ -47,7 +47,7 @@ check(PassesModel.passesRequest(state).peak === undefined, "another energy write
 check(PassesModel.problem({ ...state, energy: "sideways" }, known) === "Choose an energy.", "an energy the vocabulary lacks is a problem");
 
 /* A request gives a panel that writes the same passes. */
-const request = { passes: { count: 3, energy: "rise", dynamics: ["mp", "mf", "f"], lines: [{ line: "drums", plays: [2, 3] }, { line: "melody", octave: [0, 0, 1], ending: false }] } };
+const request = { passes: { count: 3, energy: "rise", dynamics: ["mp", "mf", "f"], lines: [{ line: "drums", plays: [2, 3] }, { line: "melody", ending: false, octave: [0, 0, 1] }] } };
 const back = PassesModel.passesState(request);
 check(same(PassesModel.passesRequest(back), request.passes), "the passes of a request give a panel that writes the same passes");
 check(back.rows.length === 2 && same(back.rows[0].plays, [false, true, true]) && back.rows[1].ending === false && back.rows[1].intro === true, "the rows hold what the request says and the defaults for the rest");

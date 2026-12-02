@@ -661,4 +661,34 @@ const commandedBack = P.bodyFromState(P.stateFromBody(commanded, "pce-12"));
 check(same(commandedBack.request.keyboard, { hands: "fit", pedal: "chords" }) && same(commandedBack.request.arrangement, { ensemble: "omt.instrument.solo-piano" }), "the keyboard and the arrangement of a request survive a save of the form");
 check(P.bodyFromState(P.stateFromBody(P.bodyFromState(filled()), "pce-12")).request.keyboard === undefined && P.bodyFromState(P.stateFromBody(P.bodyFromState(filled()), "pce-12")).request.arrangement === undefined, "a request without them gains none");
 
+/* R-849: the lines and the passes of a request survive a save of the form, like the arrangement and the keyboard. */
+const withPasses = P.requestBodyOf([], {
+  structure: { key: "D", mode: "minor", meter: "4/4", sections: [{ id: "a", part: "body", letter: "A", beats: 32, pickup: "0", cadence: null, fill: { kind: "empty" } }] },
+  lines: { harmony: { side: "below" } },
+  passes: { count: 3, energy: "rise" },
+});
+check(same(withPasses.request.lines, { harmony: { side: "below" } }) && same(withPasses.request.passes, { count: 3, energy: "rise" }), "a piece with lines and passes writes both into the request");
+const keptBack = P.bodyFromState(P.stateFromBody(withPasses, "pce-13"));
+check(same(keptBack.request.lines, { harmony: { side: "below" } }) && same(keptBack.request.passes, { count: 3, energy: "rise" }), "the lines and the passes of a request survive a save of the form");
+const keptPlain = P.bodyFromState(P.stateFromBody(P.bodyFromState(filled()), "pce-13"));
+check(keptPlain.request.lines === undefined && keptPlain.request.passes === undefined, "a request without them gains none");
+
+/* R-844, R-849: a section's dynamic. The select lists None, then the vocabulary's levels by name; the request has the word, and a word the vocabulary lacks is dropped. */
+check(P.sectionDynamics()[0].value === "" && P.sectionDynamics()[0].label === "None" && P.sectionDynamics().slice(1).map((entry) => entry.value).join() === "pp,p,mp,mf,f,ff" && P.sectionDynamics()[5].label === "Forte", "the Dynamic select offers None and the six levels");
+const loud = filled();
+loud.sections[1].dynamic = "f";
+const loudBody = P.bodyFromState(loud);
+check(loudBody.request.sections[1].dynamic === "f" && loudBody.request.sections[0].dynamic === undefined, "a section with a dynamic writes it and the others write none");
+check(P.stateFromBody(loudBody, "pce-14").sections[1].dynamic === "f" && P.stateFromBody(loudBody, "pce-14").sections[0].dynamic === "" && same(P.bodyFromState(P.stateFromBody(loudBody, "pce-14")), loudBody), "the dynamic round trips through the form state");
+loud.sections[1].dynamic = "loud";
+check(P.bodyFromState(loud).request.sections[1].dynamic === undefined, "a word that is not a level is not written");
+check(P.newSection(filled(), "body").dynamic === "", "a new section has no dynamic");
+
+/* R-845, R-849: the loop playback ends the body where the last pass does, and the ending version plays its own body once. */
+const passesSummary = JSON.parse(JSON.stringify(summary));
+passesSummary.loop = { start: "2/1", end: "44/1", body_end: "42/1", text: "bar 3 to bar 45", length_text: "42 bars" };
+check(same(P.resultView({ summary: passesSummary }).playLoop, { start: 2, end: 44, bodyEnd: 42, endingFrom: 14 }), "a loop with passes ends the body at body_end and says where the ending version's body ends");
+passesSummary.loop.body_end = "14/1";
+check(same(P.resultView({ summary: passesSummary }).playLoop, { start: 2, end: 44, bodyEnd: 14 }), "when the two places are the same only body_end is given");
+
 finish();

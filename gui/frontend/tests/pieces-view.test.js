@@ -271,5 +271,16 @@ motifSelect.dispatchEvent({ type: "input" });
 check(blueprintEditor.state.sections[0].fill.kind === "blueprint" && blueprintEditor.state.sections[0].fill.blueprint === null && blueprintEditor.state.sections[0].fill.item_id === "mot-1", "a motif fill changed to Blueprint has no blueprint yet and keeps its motif");
 
 
+/* R-849: a section has a Dynamic select (None, then the six levels), and choosing one sets the section's dynamic. */
+const dynamicSelect = selectWith(editor.el, "Fortissimo");
+check(dynamicSelect !== undefined && Array.from(dynamicSelect.options).map((option) => option.value).join() === ",pp,p,mp,mf,f,ff", "a section has a Dynamic select that lists None and the six levels");
+dynamicSelect.value = "ff";
+dynamicSelect.dispatchEvent({ type: "input" });
+check(editor.state.sections.some((entry) => entry.dynamic === "ff"), "choosing a level sets the section's dynamic");
+dynamicSelect.value = "";
+dynamicSelect.dispatchEvent({ type: "input" });
+check(editor.state.sections.every((entry) => !entry.dynamic), "None clears it");
+
+
 finish();
 process.exit(process.exitCode || 0);
