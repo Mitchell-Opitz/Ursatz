@@ -9,6 +9,7 @@
 
 #include "cJSON.h"
 #include "theory/harmony/harmony_cadence_kinds.h"
+#include "theory/markings/dynamics_rules.h"
 
 #define COUNT_OF(array) (sizeof(array) / sizeof((array)[0]))
 
@@ -677,6 +678,16 @@ static bool read_accents(Reader *r, const cJSON *item, SectionDescription *d) {
     return true;
 }
 
+/* A level word: pp, p, mp, mf, f or ff (R-844). */
+static bool read_dynamic(Reader *r, const cJSON *item, SectionDescription *d) {
+    int level = cJSON_IsString(item) ? standard_markings_dynamic_level(item->valuestring) : 0;
+    if (level == 0) {
+        return fail(r, "/dynamic", "dynamic must be pp, p, mp, mf, f or ff");
+    }
+    d->dynamic = level;
+    return true;
+}
+
 static bool read_independent(Reader *r, const cJSON *item, SectionDescription *d) {
     return read_bool(r, item, "/independent", &d->function.independent);
 }
@@ -1079,6 +1090,11 @@ static cJSON *w_accents(const SectionDescription *d, SectionUse use) {
     return list;
 }
 
+static cJSON *w_dynamic(const SectionDescription *d, SectionUse use) {
+    (void)use;
+    return w_string(standard_markings_dynamic_word(d->dynamic));
+}
+
 static cJSON *w_independent(const SectionDescription *d, SectionUse use) {
     (void)d;
     (void)use;
@@ -1170,6 +1186,7 @@ static bool p_figure(const SectionDescription *d) { return d->has_figure; }
 static bool p_function(const SectionDescription *d) { return d->has_function; }
 static bool p_connect(const SectionDescription *d) { return d->has_connect; }
 static bool p_accents(const SectionDescription *d) { return d->accent_count != 0; }
+static bool p_dynamic(const SectionDescription *d) { return d->dynamic != 0; }
 static bool p_independent(const SectionDescription *d) { return d->function.independent; }
 static bool p_lyric(const SectionDescription *d) { return d->function.lyric; }
 static bool p_free_phrase(const SectionDescription *d) { return d->free_phrase; }
@@ -1208,6 +1225,7 @@ const Member section_json_members[] = {
     {"function", USE_P | USE_R, p_function, read_function, w_function},
     {"connect", USE_P | USE_R, p_connect, read_connect, w_connect},
     {"accents", USE_P | USE_R, p_accents, read_accents, w_accents},
+    {"dynamic", USE_P | USE_R | USE_O, p_dynamic, read_dynamic, w_dynamic},
     {"independent", USE_F | USE_P, p_independent, read_independent, w_independent},
     {"lyric", USE_F | USE_P, p_lyric, read_lyric, w_lyric},
     {"free_phrase", USE_P, p_free_phrase, read_free_phrase, w_free_phrase},

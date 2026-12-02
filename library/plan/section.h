@@ -329,6 +329,7 @@ typedef struct {
     SectionConnect connect;
     size_t accent_count; /* the onsets within a bar the section's notes are accented on (R-798), 0 for none */
     Rational accents[SECTION_ACCENTS_MAX];
+    int dynamic; /* 0 none, 1 pp to 6 ff: the level the section's notes are played at (R-844) */
 } SectionDescription;
 
 /* What a description is used for; it decides which members it needs and which it may hold. */
