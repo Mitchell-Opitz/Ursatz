@@ -338,6 +338,7 @@ function newSection(state, part) {
     connect: null,
     accents: [],
     accompaniment: "",
+    dynamic: "",
   };
 }
 
@@ -627,6 +628,21 @@ function sectionAccompaniments() {
   return [{ value: "", label: "The piece's" }, ...Vocab.list("accompaniment_patterns")];
 }
 
+/* A section's own dynamic (R-844, R-849): the state holds "" (none) or one of the vocabulary's words, the request the word. */
+function dynamicFromState(value) {
+  const word = text(value);
+  return word !== "" && Vocab.values("dynamics").includes(word) ? word : null;
+}
+
+function dynamicFromBody(value) {
+  return dynamicFromState(value) || "";
+}
+
+/* The choices of a section's Dynamic select: none first (value empty), then the vocabulary's levels. */
+function sectionDynamics() {
+  return [{ value: "", label: "None" }, ...Vocab.list("dynamics")];
+}
+
 /* The overlays of a sized form as the body keeps them: {name, region?, harmony?, accompaniment?, fill?} for each that has something. */
 function overlaysFromState(overlays) {
   const seen = new Set();
@@ -640,6 +656,7 @@ function overlaysFromState(overlays) {
     const region = regionFromState(overlay.region);
     const harmony = harmonyFromState(overlay.harmony);
     const accompaniment = accompanimentFromState(overlay.accompaniment);
+    const dynamic = dynamicFromState(overlay.dynamic);
     const fill = fillFromState(overlay.fill, true);
     if (region !== null) {
       entry.region = region;
@@ -649,6 +666,9 @@ function overlaysFromState(overlays) {
     }
     if (accompaniment !== null) {
       entry.accompaniment = accompaniment;
+    }
+    if (dynamic !== null) {
+      entry.dynamic = dynamic;
     }
     if (fill.kind !== "empty") {
       entry.fill = fill;
@@ -669,6 +689,7 @@ function overlaysFromBody(sections) {
       region: regionFromBody(entry.region),
       harmony: harmonyFromBody(entry.harmony),
       accompaniment: accompanimentFromBody(entry.accompaniment),
+      dynamic: dynamicFromBody(entry.dynamic),
       fill: fillFromBody(entry.fill),
     }));
 }
@@ -710,6 +731,11 @@ function sectionFromState(section, meter) {
   const accompaniment = accompanimentFromState(section.accompaniment);
   if (accompaniment !== null) {
     out.accompaniment = accompaniment;
+  }
+  /* A section without a dynamic has no member, so a piece saved before P76 is unchanged (R-844). */
+  const dynamic = dynamicFromState(section.dynamic);
+  if (dynamic !== null) {
+    out.dynamic = dynamic;
   }
   return out;
 }
@@ -800,7 +826,7 @@ function requestBodyOf(uses, piece) {
     const entry = {};
     if (sized) {
       entry.name = present(section.name) ? section.name : null;
-      copyMembers(section, entry, ["region", "harmony", "accompaniment"]);
+      copyMembers(section, entry, ["region", "harmony", "accompaniment", "dynamic"]);
       if (fill.kind !== "empty") {
         entry.fill = fill;
       }
@@ -811,7 +837,7 @@ function requestBodyOf(uses, piece) {
       entry.beats = present(section.beats) ? section.beats : null;
       entry.pickup = typeof section.pickup === "string" ? section.pickup : "0";
       entry.cadence = present(section.cadence) ? section.cadence : null;
-      copyMembers(section, entry, ["function", "region", "harmony", "connect", "accents", "accompaniment"]);
+      copyMembers(section, entry, ["function", "region", "harmony", "connect", "accents", "accompaniment", "dynamic"]);
       entry.fill = fill;
     }
     sections.push(entry);
@@ -986,6 +1012,7 @@ function stateFromBody(body, id) {
       connect: connectFromBody(section.connect),
       accents: accentsFromBody(section.accents),
       accompaniment: accompanimentFromBody(section.accompaniment),
+      dynamic: dynamicFromBody(section.dynamic),
     }));
   if (piece.motive && typeof piece.motive === "object" && text(piece.motive.item_id)) {
     state.motive = { item_id: piece.motive.item_id, version: Number(piece.motive.version) };
@@ -1673,6 +1700,7 @@ const api = {
   regionFromState,
   harmonyFromState,
   sectionAccompaniments,
+  sectionDynamics,
   barBeats,
   newSection,
   addSection,

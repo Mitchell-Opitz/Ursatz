@@ -1134,6 +1134,8 @@ export function buildPieceEditor(ctx) {
         : null;
     /* The section's own accompaniment (R-834): a pattern in place of the piece's. */
     const accompaniment = themeField(controls, "Accompaniment", themeSelect(PiecesModel.sectionAccompaniments(), section.accompaniment || ""));
+    /* The level its notes are played at (R-844): none, or one of the vocabulary's. */
+    const dynamic = themeField(controls, "Dynamic", themeSelect(PiecesModel.sectionDynamics(), section.dynamic || ""));
     sectionFields["section.letter"] = letter;
     sectionFields["section.beats"] = bars;
     sectionFields["section.pickup"] = pickup;
@@ -1152,6 +1154,7 @@ export function buildPieceEditor(ctx) {
       section.cadence = cadence.value || null;
       section.function = functionSelect ? functionSelect.value : "";
       section.accompaniment = accompaniment.value;
+      section.dynamic = dynamic.value;
       showDefaultCadence();
       drawStrip();
       drawInto();
@@ -1162,7 +1165,7 @@ export function buildPieceEditor(ctx) {
       extra.value = String(beats % per);
       syncSection();
     }
-    for (const control of [letter, bars, extra, pickup, cadence, accompaniment, ...(functionSelect ? [functionSelect] : [])]) {
+    for (const control of [letter, bars, extra, pickup, cadence, accompaniment, dynamic, ...(functionSelect ? [functionSelect] : [])]) {
       control.addEventListener("input", syncSection);
     }
     controls.append(lengthEl, list);
@@ -1363,7 +1366,7 @@ export function buildPieceEditor(ctx) {
       const name = String(planned.name || planned.letter || at);
       let overlay = state.overlays.find((entry) => entry.name === name);
       if (!overlay) {
-        overlay = { name, region: PiecesModel.emptyRegion(), harmony: PiecesModel.emptyHarmony(), accompaniment: "", fill: PiecesModel.emptyFill() };
+        overlay = { name, region: PiecesModel.emptyRegion(), harmony: PiecesModel.emptyHarmony(), accompaniment: "", dynamic: "", fill: PiecesModel.emptyFill() };
         state.overlays.push(overlay);
       }
       const details = element("details", "piece-fill");
@@ -1380,6 +1383,10 @@ export function buildPieceEditor(ctx) {
         const overlayAccompaniment = themeField(details, "Accompaniment", themeSelect(PiecesModel.sectionAccompaniments(), overlay.accompaniment || ""));
         overlayAccompaniment.addEventListener("input", () => {
           overlay.accompaniment = overlayAccompaniment.value;
+        });
+        const overlayDynamic = themeField(details, "Dynamic", themeSelect(PiecesModel.sectionDynamics(), overlay.dynamic || ""));
+        overlayDynamic.addEventListener("input", () => {
+          overlay.dynamic = overlayDynamic.value;
         });
         const fillBody = element("div");
         const kind = themeField(details, "Fill with", themeSelect(PiecesModel.FILL_KINDS, overlay.fill.kind));
