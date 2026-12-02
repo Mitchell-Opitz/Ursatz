@@ -210,6 +210,12 @@ static bool how_uses(cJSON *how, const Record *record, const Record *parent) {
         places = ok ? NULL : places;
     }
     cJSON_Delete(places);
+    /* a theme that has been composed says how it developed its motive: the developments of its first theme, as the compose result keeps them */
+    const cJSON *summary = member_of(member_of(record->body, "result"), "summary");
+    const cJSON *developments = member_of(cJSON_GetArrayItem(member_of(summary, "themes"), 0), "developments");
+    if (ok && is_type(record, "theme") && cJSON_IsArray(developments)) {
+        ok = add_copy(how, "developments", developments);
+    }
     return ok;
 }
 
