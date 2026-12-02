@@ -7,6 +7,7 @@ import VariantTree from "../models/variant-tree.js";
 import { buildUsesSection, buildVersionsList, markUpdatedUses, materialsState, materialsViewActive, openLinkedItem, sendMaterialsRequest } from "./materials-common.js";
 import { buildSubjectsField } from "./subjects-view.js";
 import { buildPieceEditor, buildPieceResult, pieceVersionView } from "./pieces-view.js";
+import { renderProjectView } from "./project-view.js";
 import { shell } from "./shell-context.js";
 import { queryResult } from "../core/api.js";
 import { buildMotifEditor, buildMotifSaveControls } from "./motif-detail-view.js";
@@ -15,6 +16,8 @@ import { buildMotifEditor, buildMotifSaveControls } from "./motif-detail-view.js
 export function refreshMaterialsView() {
   if (materialsViewActive()) {
     renderMaterialsView(materialsState.type);
+  } else if (shell().activeToolId() === "project") {
+    renderProjectView();
   }
 }
 
