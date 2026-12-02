@@ -16,6 +16,7 @@ Every doc of the Ursatz GUI, one line each. Back to the [README](../README.md). 
 - [views/motifs.md](views/motifs.md): the Materials views and the Motif editor.
 - [views/themes-and-pieces.md](views/themes-and-pieces.md): the Themes view, the Pieces view and item references.
 - [views/piece-sections.md](views/piece-sections.md): a section's region, harmony, dynamic and the overlays of a sized form.
+- [views/project.md](views/project.md): the Project page: the tracks and the motifs they share.
 - [views/passes.md](views/passes.md): the Passes panel of the Work page: count, energy, dynamics, line rows, the report.
 - [views/analysis-and-score.md](views/analysis-and-score.md): Subjects, Motive links, the Analysis view, the Score, its layers and the Inspector.
 - [views/patterns.md](views/patterns.md): the Patterns page: the accompaniment patterns with their layer and character, Hear one under a progression, extract one from a library piece and keep it.
