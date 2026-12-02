@@ -591,6 +591,17 @@
         "preferences": {
           "$ref": "https://github.com/Mitchell-Opitz/Ursatz/composer/schema/api/preferences.schema.json",
           "description": "The settings of this section alone (API 4.13, R-801): the melody and development groups, applied over the piece's; any other group is refused."
+        },
+        "dynamic": {
+          "enum": [
+            "pp",
+            "p",
+            "mp",
+            "mf",
+            "f",
+            "ff"
+          ],
+          "description": "The level the section's notes are played at: pp, p, mp, mf, f or ff (R-844). The MIDI file's velocities and the MusicXML's dynamics follow it."
         }
       },
       "anyOf": [
@@ -698,6 +709,17 @@
               }
             }
           ]
+        },
+        "dynamic": {
+          "enum": [
+            "pp",
+            "p",
+            "mp",
+            "mf",
+            "f",
+            "ff"
+          ],
+          "description": "The level the section's notes are played at: pp, p, mp, mf, f or ff (R-844). The MIDI file's velocities and the MusicXML's dynamics follow it."
         }
       }
     },

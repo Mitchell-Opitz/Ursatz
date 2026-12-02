@@ -109,6 +109,7 @@ typedef struct {
     PlanNoteId *note_sources;         /* owned; parallel to events: that note's source, 0 for none */
     PlanNoteOperation *note_operations; /* owned; parallel to events: how it was made from its source */
     bool *accents;                    /* owned; parallel to events: the note is inside an accented section and starts on one of its accents (R-798); NULL when no section is accented */
+    int *dynamics;                    /* owned; parallel to events: the level 1 (pp) to 6 (ff) of the innermost section with a dynamic that holds the note's onset, 0 for none (R-844); NULL when no section has a dynamic */
     RenderedPart *parts;              /* owned; only parts that have notes */
     size_t part_count;
     MeterMap *meter_map;              /* owned; NULL when no meter span was rendered */

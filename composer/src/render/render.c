@@ -59,6 +59,7 @@ void rendered_plan_destroy(RenderedPlan *rendered) {
     free(rendered->note_sources);
     free(rendered->note_operations);
     free(rendered->accents);
+    free(rendered->dynamics);
     free(rendered->parts);
     meter_map_destroy(rendered->meter_map);
     free(rendered->keys);
@@ -449,6 +450,45 @@ static PlanRenderResult mark_accents(const Plan *plan, const NoteSource *notes, 
         }
     }
     return PLAN_RENDER_OK;
+}
+
+/*
+ * The level of every note (R-844): the dynamic of the innermost section that holds its onset, the one with the shortest span when sections nest (the
+ * later one when their spans are as long). `out->dynamics` is made only when a section has a dynamic.
+ */
+static PlanRenderResult mark_dynamics(const Plan *plan, const NoteSource *notes, size_t note_count, RenderedPlan *out) {
+    Rational *shortest = NULL; /* the span length that set a note's level, made with the first section that has a dynamic */
+    PlanRenderResult result = PLAN_RENDER_OK;
+    for (NodeId node = 1; result == PLAN_RENDER_OK && node <= plan_node_count(plan); node++) {
+        if (!plan_has_node(plan, node) || plan_node_kind(plan, node) != PLAN_NODE_SECTION) {
+            continue;
+        }
+        const SectionDescription *section = plan_node_section(plan, node);
+        PlanSpan span = plan_node_span(plan, node);
+        Rational end, length;
+        if (!section || section->dynamic == 0 || plan_span_end(span, &end) != PLAN_OK || rational_sub(end, span.start, &length) != RATIONAL_OK) {
+            continue;
+        }
+        if (!out->dynamics) {
+            out->dynamics = calloc(note_count, sizeof(int));
+            shortest = calloc(note_count, sizeof(Rational));
+            if (!out->dynamics || !shortest) {
+                result = PLAN_RENDER_ERR_ALLOC;
+                break;
+            }
+        }
+        for (size_t i = 0; i < note_count; i++) {
+            if (rational_cmp(notes[i].onset, span.start) < 0 || rational_cmp(notes[i].onset, end) >= 0) {
+                continue;
+            }
+            if (out->dynamics[i] == 0 || rational_cmp(length, shortest[i]) <= 0) {
+                out->dynamics[i] = section->dynamic;
+                shortest[i] = length;
+            }
+        }
+    }
+    free(shortest);
+    return result;
 }
 
 static int compare_notes(const void *left, const void *right) {
@@ -894,6 +934,9 @@ static PlanRenderResult render_into(const Plan *plan, const PlanSpan *range, Ren
 
     if (result == PLAN_RENDER_OK && note_count > 0) {
         result = mark_accents(plan, notes, note_count, meter_spans, meter_count, out);
+    }
+    if (result == PLAN_RENDER_OK && note_count > 0) {
+        result = mark_dynamics(plan, notes, note_count, out);
     }
     tuning_system_destroy(tuning);
     free(notes);

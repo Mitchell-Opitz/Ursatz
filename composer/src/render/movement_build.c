@@ -162,6 +162,7 @@ static PlanExportResult build_line(const RenderedPlan *rendered, size_t part, Li
         note.duration = *note_event_duration(event);
         note.midi = (int)pitch_numeric_value_position_numerator(rendered->pitch_values[i]);
         note.accent = rendered->accents != NULL && rendered->accents[i];
+        note.dynamic = rendered->dynamics != NULL ? rendered->dynamics[i] : 0;
         const PitchSpelling *spelling = note_event_optional_pitch_spelling(event);
         if (spelling) {
             note.spelled = true;

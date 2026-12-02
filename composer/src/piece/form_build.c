@@ -580,6 +580,14 @@ PieceResult form_build_plan(const FormSpec *form, const PieceRequest *request, P
         const ComposerChords *chords = request->knowledge != NULL && composer_chords_init(&tones, request->knowledge, NULL, 0) ? &tones : NULL;
         result = piece_give_harmony_in(plan, chords, sections[i], &overlay->description.harmony, &request->meter, section_key, NULL, 0);
     }
+    /* The level an overlay asks for (R-844) is in the plan's section: the render plays its notes at it. */
+    for (size_t i = 0; result == PIECE_OK && i < size->section_count; i++) {
+        if (overlay_of[i] && overlay_of[i]->description.dynamic != 0) {
+            SectionDescription leveled = *plan_section_or_empty(plan, sections[i]);
+            leveled.dynamic = overlay_of[i]->description.dynamic;
+            result = piece_result_of_plan(plan_node_set_section(plan, sections[i], &leveled));
+        }
+    }
     /* A composed theme given to a section (R-610): its pairing and cadences, then its realized lanes moved and transposed to the section. */
     for (size_t i = 0; result == PIECE_OK && i < size->section_count; i++) {
         const PieceSection *overlay = overlay_of[i];
