@@ -11,7 +11,7 @@
 
 #include "theme_body.h"
 
-static char g_project[64], g_knight[64], g_theme[64], g_plain[64];
+static char g_project[64], g_knight[64], g_theme[64], g_plain[64], g_piece[64];
 
 static bool create(const char *type, const char *name, const char *body, char *id, size_t size) {
     WorkshopReply reply;
@@ -49,7 +49,11 @@ static bool build(void) {
         memmove(none + 35, none + 20, strlen(none + 20) + 1);
         memcpy(none, "\"accompaniment\":{\"pattern\":\"block\"}", 35);
     }
-    return create("theme", "Theme", body, g_theme, sizeof g_theme) && create("theme", "Plain", body, g_plain, sizeof g_plain);
+    static const char *const kPieceBody =
+        "{\"uses\":[],\"request\":{\"key\":\"D\",\"mode\":\"major\",\"meter\":\"4/4\",\"sections\":[{\"id\":\"s0\",\"part\":\"body\",\"beats\":8,\"pickup\":\"0\","
+        "\"cadence\":null,\"fill\":null}]}}";
+    return create("theme", "Theme", body, g_theme, sizeof g_theme) && create("theme", "Plain", body, g_plain, sizeof g_plain) &&
+           create("piece", "Loop", kPieceBody, g_piece, sizeof g_piece);
 }
 
 /* Composes the theme at a seed against a version; the version number it made, or -1. */
@@ -257,6 +261,35 @@ static void test_commands(void) {
     cJSON_Delete(keep);
 }
 
+/* lines.set and lines.passes (P76 B8, R-847) on a piece: each writes a version whose request has the member and no result; the command without the param clears. */
+static void test_piece(void) {
+    WorkshopReply reply;
+    UrsatzError error;
+    check(command("lines.set", g_piece, "{\"lines\":{\"drums\":{\"pattern\":\"rock\"}}}", 1, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 2,
+          "lines.set on a piece writes version 2");
+    workshop_reply_destroy(&reply);
+    cJSON *keep = NULL;
+    const cJSON *body = version_body(g_piece, 2, &keep);
+    check(body && member(member(body, "request"), "lines") && !member(body, "result"), "version 2 has the lines and no result");
+    cJSON_Delete(keep);
+    check(command("lines.passes", g_piece, "{\"passes\":{\"count\":3,\"energy\":\"rise\"}}", 2, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 3,
+          "lines.passes on a piece writes version 3");
+    workshop_reply_destroy(&reply);
+    body = version_body(g_piece, 3, &keep);
+    const cJSON *passes = body ? member(member(body, "request"), "passes") : NULL;
+    check(passes && num(passes, "count") == 3 && strcmp(str(passes, "energy"), "rise") == 0 && member(member(body, "request"), "lines"), "version 3 has the passes and keeps the lines");
+    cJSON_Delete(keep);
+    check(command("lines.passes", g_piece, "{}", 3, &reply, &error) == URSATZ_OK && num(reply.json, "version") == 4, "lines.passes without passes writes version 4");
+    workshop_reply_destroy(&reply);
+    body = version_body(g_piece, 4, &keep);
+    check(body && !member(member(body, "request"), "passes") && member(member(body, "request"), "lines"), "version 4 has no passes and keeps the lines");
+    cJSON_Delete(keep);
+    UrsatzStatus status = command("lines.passes", g_plain, "{\"passes\":{\"count\":3}}", 1, &reply, &error);
+    check(status == URSATZ_ERR_REQUEST && strcmp(error.path, "/target") == 0 && strstr(error.message, "game loop piece") != NULL, "lines.passes on a theme is refused");
+    status = command("lines.passes", g_knight, "{\"passes\":{\"count\":3}}", 1, &reply, &error);
+    check(status == URSATZ_ERR_REQUEST && strcmp(error.path, "/target") == 0, "lines.passes on a motif is refused");
+}
+
 static void test_refusals(void) {
     WorkshopReply reply;
     UrsatzError error;
@@ -289,6 +322,7 @@ int main(void) {
         return 1;
     }
     test_commands();
+    test_piece();
     test_refusals();
     harness_close();
     return test_finish("workshop_lines_commands");

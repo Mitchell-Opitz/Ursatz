@@ -731,6 +731,29 @@ static void test_errors(void) {
     assert(!test_file_exists("no_such_dir/plan.json"));
 }
 
+/* The text output of a game loop with passes (P76 B8, R-847): the energy line and a line a pass, after the loop line. */
+static void test_passes_text(void) {
+    char *text = test_must_read_file(FIXTURE("loop/knight-example.json"), NULL);
+    char *end = strrchr(text, '}');
+    assert(end);
+    *end = '\0';
+    FILE *file = fopen("passes_request.json", "w");
+    assert(file);
+    fprintf(file,
+            "%s, \"lines\": {\"harmony\": {\"side\": \"below\"}, \"drums\": {\"groove\": \"omt.pattern.rock-beat\"}}, "
+            "\"passes\": {\"count\": 3, \"energy\": \"rise\"}}\n",
+            text);
+    fclose(file);
+    free(text);
+    char *shown = piece_output("passes_request.json --seed 1");
+    assert(strstr(shown, "\nenergy rise, holds\n"));
+    assert(count_of(shown, "\npass ") == 3);
+    assert(strstr(shown, "\npass 1: mp, plays melody, bass") && strstr(shown, "\npass 3: f, plays melody, bass"));
+    assert(strstr(shown, "inner-31") && strstr(shown, ", intensity 0."));
+    assert(strstr(shown, "\nloop from ") < strstr(shown, "\nenergy "));
+    free(shown);
+}
+
 int main(void) {
     test_done_when();
     test_theme_fill();
@@ -740,6 +763,7 @@ int main(void) {
     test_variations();
     test_harmonize_theme();
     test_uneven_body();
+    test_passes_text();
     test_errors();
     expect_construction_refusals();
     printf("test_piece_cli: ok\n");
