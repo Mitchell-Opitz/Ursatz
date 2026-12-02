@@ -615,6 +615,15 @@ static UrsatzStatus read_brief(PieceSpec *request, const cJSON *root, const char
             snprintf(error->path, sizeof error->path, "%s", prefixed);
             return keyed;
         }
+        /* the lines written over the piece (R-840); its refusals are at "<base>/lines/..." */
+        UrsatzStatus lined = api_read_lines(root, request->knowledge, request->meter_text != NULL ? request->meter_text : "4/4", &request->lines,
+                                            &request->has_lines, error);
+        if (lined != URSATZ_OK) {
+            char prefixed[sizeof error->path];
+            snprintf(prefixed, sizeof prefixed, "%s%.200s", base, error->path);
+            snprintf(error->path, sizeof error->path, "%s", prefixed);
+            return lined;
+        }
     }
     if (voicing) {
         snprintf(path, sizeof path, "%s/voicing", base);

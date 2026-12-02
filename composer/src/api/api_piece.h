@@ -17,6 +17,7 @@
 #include <ursatz_composer/grow_form.h>
 #include <plan/plan_lanes.h>
 #include <ursatz_composer/motive.h>
+#include <ursatz_composer/lines.h>
 #include <ursatz_composer/piece.h>
 #include <ursatz_composer/piece_perform.h>
 #include <ursatz_composer/style.h>
@@ -97,6 +98,8 @@ typedef struct {
     bool has_scoring;
     PlanKeyboard keyboard; /* the request's "keyboard" (R-833), set on every plan the piece writes */
     bool has_keyboard;
+    LinesRequest lines; /* the request's "lines" (R-840), written on the game loop and its ending */
+    bool has_lines;
     const UrsatzJob *job;
     const KnowledgeSnapshot *knowledge; /* the call context's; set by api_piece_read_request, must outlive the request */
     const CommonPracticeMaterials *materials; /* its common-practice materials, resolved once for the call; as long-lived */
