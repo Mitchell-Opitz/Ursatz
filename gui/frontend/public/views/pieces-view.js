@@ -730,7 +730,7 @@ export function buildPieceResult(ctx) {
       musicxml: `${version.name}.musicxml`,
       subtitle: `piece · v${ctx.version} · ${version.name} version`,
       loop: looping ? { start: view.playLoop.start, end: view.playLoop.end } : null,
-      ending: ending ? { playback: ending.name, musicxml: `${ending.name}.musicxml`, bodyEnd: view.playLoop.bodyEnd } : null,
+      ending: ending ? { playback: ending.name, musicxml: `${ending.name}.musicxml`, bodyEnd: view.playLoop.bodyEnd, from: view.playLoop.endingFrom } : null,
     });
     for (const button of tabs.children) {
       button.classList.toggle("selected", button.dataset.which === version.name);

@@ -1543,7 +1543,7 @@ function loopVersion(form) {
 }
 
 /* What loop playback needs, in whole notes: the loop region and where the last body section ends (the ending takes
- * over there: the last section whose role is a loop role other than the last), or null when the form has no loop, the
+ * over there: the loop's `body_end` when the loop has passes, else the last section whose role is a loop role other than the last), or null when the form has no loop, the
  * summary has none or no body section. */
 function playbackLoop(summary, form) {
   const s = summary && typeof summary === "object" ? summary : {};
@@ -1558,14 +1558,28 @@ function playbackLoop(summary, form) {
   }
   const bodyRoles = (Array.isArray(f.loop_roles) ? f.loop_roles : []).slice(0, -1);
   const unit = beatUnit(s.meter);
-  let bodyEnd = null;
-  for (const section of version.sections) {
-    const at = wholeNotes(section.start);
-    if (bodyRoles.includes(section.part) && at !== null && Number.isFinite(section.beats)) {
-      bodyEnd = Math.max(bodyEnd === null ? 0 : bodyEnd, at + section.beats / unit);
+  const bodyEndOf = (sections) => {
+    let found = null;
+    for (const section of sections) {
+      const at = wholeNotes(section.start);
+      if (bodyRoles.includes(section.part) && at !== null && Number.isFinite(section.beats)) {
+        found = Math.max(found === null ? 0 : found, at + section.beats / unit);
+      }
     }
+    return found;
+  };
+  let bodyEnd = bodyEndOf(version.sections);
+  /* A loop with passes says where the last pass's body ends: the ending takes over there (R-845, R-849). The ending version plays the body once, so the
+   * ending starts at its own body's end: `endingFrom`, written only when it is not the same place. */
+  const marked = loop ? wholeNotes(loop.body_end) : null;
+  bodyEnd = marked !== null ? marked : bodyEnd;
+  const after = (Array.isArray(f.versions) ? f.versions : []).find((entry) => entry.after === name);
+  const endingVersion = after && s.versions[after.value] && Array.isArray(s.versions[after.value].sections) ? s.versions[after.value] : null;
+  const endingFrom = endingVersion ? bodyEndOf(endingVersion.sections) : null;
+  if (bodyEnd === null) {
+    return null;
   }
-  return bodyEnd === null ? null : { start, end, bodyEnd };
+  return endingFrom !== null && Math.abs(endingFrom - bodyEnd) > 1e-9 ? { start, end, bodyEnd, endingFrom } : { start, end, bodyEnd };
 }
 
 /* The versions of a summary in the form's order, then any other: [{name, label, loop, after, view}]. */
