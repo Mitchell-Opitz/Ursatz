@@ -77,7 +77,7 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
         return plan == NULL ? PLAN_ERR_NULL : PLAN_OK;
     }
     LinesContext context;
-    if (!lines_read(plan, chords, &context)) {
+    if (!lines_read(plan, chords, (Rational){0, 1}, (Rational){0, 1}, &context)) {
         return PLAN_ERR_BAD_PAYLOAD; /* a plan with no melody, section or meter has nothing to write against */
     }
     LinesReport local;
@@ -90,7 +90,7 @@ PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerCh
         local.layer_count = request->layer_count;
         result = layers_write(plan, &context, chords, request->layers, request->layer_count, &rng, local.layers);
         lines_context_free(&context);
-        if (result == PLAN_OK && !lines_read(plan, chords, &context)) {
+        if (result == PLAN_OK && !lines_read(plan, chords, (Rational){0, 1}, (Rational){0, 1}, &context)) {
             result = PLAN_ERR_BAD_PAYLOAD;
         }
         if (result != PLAN_OK) {
