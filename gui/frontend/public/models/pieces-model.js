@@ -631,16 +631,16 @@ function sectionAccompaniments() {
 /* A section's own dynamic (R-844, R-849): the state holds "" (none) or one of the vocabulary's words, the request the word. */
 function dynamicFromState(value) {
   const word = text(value);
-  return word !== "" && Vocab.values("dynamics").includes(word) ? word : null;
+  return word !== "" && Vocab.list("dynamics").some((entry) => entry.name === word) ? word : null;
 }
 
 function dynamicFromBody(value) {
   return dynamicFromState(value) || "";
 }
 
-/* The choices of a section's Dynamic select: none first (value empty), then the vocabulary's levels. */
+/* The choices of a section's Dynamic select: none first (value empty), then the vocabulary's levels (listed by name). */
 function sectionDynamics() {
-  return [{ value: "", label: "None" }, ...Vocab.list("dynamics")];
+  return [{ value: "", label: "None" }, ...Vocab.list("dynamics").map((entry) => ({ value: entry.name, label: entry.label }))];
 }
 
 /* The overlays of a sized form as the body keeps them: {name, region?, harmony?, accompaniment?, fill?} for each that has something. */

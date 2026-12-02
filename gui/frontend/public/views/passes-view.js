@@ -82,10 +82,9 @@ function buildReport(passes) {
 export function mountPassesPanel(host, ctx) {
   const body = (ctx.data && ctx.data.body) || {};
   const request = body.request && typeof body.request === "object" ? body.request : body;
-  const known = {
-    dynamics: Vocabulary.list("dynamics"),
-    energies: Vocabulary.list("passes_energies"),
-  };
+  /* The vocabulary lists the dynamics and the energies by name. */
+  const named = (list) => Vocabulary.list(list).map((entry) => ({ value: entry.name, label: entry.label }));
+  const known = { dynamics: named("dynamics"), energies: named("passes_energies") };
   const words = { dynamics: known.dynamics.map((entry) => String(entry.value)), energies: known.energies.map((entry) => String(entry.value)) };
   const page = { passes: PassesModel.passesState(request), lines: [], busy: false };
   /* The version's result: its body's (the piece page holds it), else its result.json. */
