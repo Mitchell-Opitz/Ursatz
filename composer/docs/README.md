@@ -57,6 +57,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [critic.md](critic.md): the critic: the melody line of a candidate, the ten evaluators of her listening notes and the score (R-719, R-755).
 - [preferences-blueprint.md](preferences-blueprint.md): the blueprint group of the settings document: the weights of the blueprint generator and the blueprint motif strategy (R-750).
 - [preferences-texture.md](preferences-texture.md): the texture group of the settings document: `waive`, the voicing checks not held (P73, R-793).
+- [preferences-intensity.md](preferences-intensity.md): the intensity group of the settings document: the weights of the intensity report of a loop's passes (P76, R-846).
 - [preferences-motif.md](preferences-motif.md): the motif group of the settings document: every setting of the segments motive generator.
 - [accompaniment.md](accompaniment.md): the accompaniment operator.
 - [connecting-phrases.md](connecting-phrases.md): connecting moves.

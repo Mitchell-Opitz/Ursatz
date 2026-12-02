@@ -105,7 +105,7 @@ Moved to [critic.md](critic.md#the-critic-group-r-722): `rank`, `candidates`, `k
 
 ## The key and rule tables (R-672)
 
-`composer_preferences_keys` lists every setting by its dotted key, for an application that edits settings one at a time ("melody.weights.melodic"). There is one row per leaf of the default document, in document order (a weighted list's entries and a list of words are leaves of their own, a list of words being one leaf), the two keys `melody.waive` and `melody.reverse` after `melody.register`, and `motif.plan`, the one setting the default document does not hold, after `motif.color_note`: 177 rows (the 30 of the `blueprint` group, then `texture.waive`, last). The color note settings are in [modes.md](modes.md#the-color-note), `harmony.mixture` in [modes.md](modes.md#modal-mixture). A row has the `key`, its `type` (`integer` from `min` to `max`, `boolean`, `ratio` with the denominator limit in `max`, `words` with the words it may hold, or `plan`) and whether it is `hard`.
+`composer_preferences_keys` lists every setting by its dotted key, for an application that edits settings one at a time ("melody.weights.melodic"). There is one row per leaf of the default document, in document order (a weighted list's entries and a list of words are leaves of their own, a list of words being one leaf), the two keys `melody.waive` and `melody.reverse` after `melody.register`, and `motif.plan`, the one setting the default document does not hold, after `motif.color_note`: 194 rows (the 30 of the `blueprint` group, then `texture.waive`, then the five `intensity.weights.<name>`, last). The color note settings are in [modes.md](modes.md#the-color-note), `harmony.mixture` in [modes.md](modes.md#modal-mixture). A row has the `key`, its `type` (`integer` from `min` to `max`, `boolean`, `ratio` with the denominator limit in `max`, `words` with the words it may hold, or `plan`) and whether it is `hard`.
 
 A **hard** setting changes what a request may ask for or what a candidate may be: `melody.range.low`, `melody.range.high`, `melody.nct_types`, `melody.rhythm_repeat_bars`, `melody.waive`, `motif.leap.low`, `motif.leap.high`, `motif.leaps_per_motif`, `melody.cadence_long`, `motif.skips_per_motif`, `motif.contrast_fidelity_min`, `motif.plan` and every `development.fidelity_minimum.*` (R-671). Every other setting is **soft**: a preference a listener can move.
 
@@ -113,7 +113,7 @@ A **hard** setting changes what a request may ask for or what a candidate may be
 
 ## The motif group
 
-The settings of the segments motive generator are in [preferences-motif.md](preferences-motif.md). The `texture` group (P73, `waive`: the voicing checks not held) is in [preferences-texture.md](preferences-texture.md).
+The settings of the segments motive generator are in [preferences-motif.md](preferences-motif.md). The `texture` group (P73, `waive`: the voicing checks not held) is in [preferences-texture.md](preferences-texture.md). The `intensity` group (P76, `weights`) is in [preferences-intensity.md](preferences-intensity.md).
 
 ## The development group
 
