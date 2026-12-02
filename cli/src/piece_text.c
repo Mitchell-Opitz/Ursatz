@@ -1,5 +1,6 @@
 #include "piece_text.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -75,6 +76,30 @@ static void print_version_text(const char *label, const cJSON *version) {
     }
 }
 
+/* The energy line and one line a pass of a game loop's `passes` (R-847): the level, the lines that play and the intensity (the numerator over the denominator, "-" when null). */
+static void print_passes(const cJSON *passes) {
+    const cJSON *holds = cJSON_GetObjectItemCaseSensitive(passes, "holds");
+    printf("energy %s, %s\n", common_json_string(passes, "energy"), cJSON_IsTrue(holds) ? "holds" : "does not hold");
+    const cJSON *row = NULL;
+    cJSON_ArrayForEach(row, cJSON_GetObjectItemCaseSensitive(passes, "rows")) {
+        const char *dynamic = common_json_string(row, "dynamic");
+        printf("pass %.0f: %s, plays ", number_of(row, "pass"), dynamic[0] != '\0' ? dynamic : "-");
+        const cJSON *line = NULL;
+        bool first = true;
+        cJSON_ArrayForEach(line, cJSON_GetObjectItemCaseSensitive(row, "plays")) {
+            printf("%s%s", first ? "" : ", ", cJSON_IsString(line) ? line->valuestring : "");
+            first = false;
+        }
+        const cJSON *intensity = cJSON_GetObjectItemCaseSensitive(row, "intensity");
+        const double denominator = number_of(intensity, "denominator");
+        if (cJSON_IsObject(intensity) && denominator > 0) {
+            printf(", intensity %.2f\n", number_of(intensity, "numerator") / denominator);
+        } else {
+            printf(", intensity -\n");
+        }
+    }
+}
+
 void cli_print_piece_text(const cJSON *document, const char *const *files, size_t file_count) {
     printf("piece in %s, meter %s, seed %.0f\n", common_json_string(document, "key"), common_json_string(document, "meter"), number_of(document, "seed"));
     cli_print_brief_json(cJSON_GetObjectItemCaseSensitive(document, "brief"));
@@ -94,6 +119,10 @@ void cli_print_piece_text(const cJSON *document, const char *const *files, size_
         printf(" to ");
         print_time(common_json_string(loop, "end"));
         printf(" (whole notes)\n");
+    }
+    const cJSON *passes = cJSON_GetObjectItemCaseSensitive(document, "passes");
+    if (cJSON_IsObject(passes)) {
+        print_passes(passes);
     }
     const cJSON *versions = cJSON_GetObjectItemCaseSensitive(document, "versions");
     const cJSON *version = NULL;
