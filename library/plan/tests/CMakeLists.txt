@@ -33,3 +33,6 @@ endif()
 
 # The lines and the scoring of a plan (R-818, R-819): set, checks, plan files, clone.
 ursatz_test(plan_lines SOURCES test_plan_lines.c LIBS ursatz_plan VALGRIND)
+
+# The passes of a loop (R-845): set, checks, plan files, clone.
+ursatz_test(plan_passes SOURCES test_plan_passes.c LIBS ursatz_plan VALGRIND)
