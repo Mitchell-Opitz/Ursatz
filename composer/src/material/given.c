@@ -395,7 +395,8 @@ static GivenResult copy_fits(const Plan *plan, NodeId section, const ReturnCopy 
     return GIVEN_OK;
 }
 
-GivenResult plan_give_section(Plan *plan, NodeId section, const Plan *source, NodeId source_section) {
+/* plan_give_section and plan_graft_section: the copy's spans take `state` (Given, or Realized for a graft). */
+static GivenResult give_section_as(Plan *plan, NodeId section, const Plan *source, NodeId source_section, PlanState state) {
     Placement placement;
     GivenResult result = read_placement(plan, section, 0, &placement);
     if (result != GIVEN_OK) {
@@ -434,7 +435,7 @@ GivenResult plan_give_section(Plan *plan, NodeId section, const Plan *source, No
     }
     for (size_t i = 0; i < copy.span_count; i++) {
         copy.spans[i].owner = RETURN_SECTION;
-        copy.spans[i].state = PLAN_STATE_GIVEN;
+        copy.spans[i].state = state;
         drop_motive_refs(copy.spans[i].constraints, &copy.spans[i].constraint_count);
     }
     if (!return_copy_move(&copy, from.start, placement.section.start, shift)) {
@@ -448,6 +449,14 @@ GivenResult plan_give_section(Plan *plan, NodeId section, const Plan *source, No
     }
     return_copy_destroy(&copy);
     return result;
+}
+
+GivenResult plan_give_section(Plan *plan, NodeId section, const Plan *source, NodeId source_section) {
+    return give_section_as(plan, section, source, source_section, PLAN_STATE_GIVEN);
+}
+
+GivenResult plan_graft_section(Plan *plan, NodeId section, const Plan *source, NodeId source_section) {
+    return give_section_as(plan, section, source, source_section, PLAN_STATE_REALIZED);
 }
 
 /* ------------------------------------------------------------- the gaps */
