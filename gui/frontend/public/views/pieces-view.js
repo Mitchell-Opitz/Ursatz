@@ -9,6 +9,7 @@ import { shell } from "./shell-context.js";
 import { buildSettingsSection } from "./settings-panel.js";
 import { queryResult } from "../core/api.js";
 import { mountLinesPanel } from "./lines-view.js";
+import { mountPassesPanel } from "./passes-view.js";
 
 /* The Pieces view's editor (P17, R-169, R-174): the header, the structure strip and the section editor of a piece,
  * mounted in the piece detail of materials-view.js. Pure parts are in pieces-model.js; the field builders
@@ -747,6 +748,10 @@ export function buildPieceResult(ctx) {
   /* The current version takes the lines, the instruments and the piano choices (R-824, R-837, R-849), and the findings of its result. */
   if (ctx.statusEl && ctx.saved) {
     mountLinesPanel(section, { id: ctx.id, item: { id: ctx.id, current_version: ctx.version }, data: { body: ctx.piece }, rerender: ctx.saved });
+  }
+  /* A game loop's passes (R-845, R-849): how many times the body plays, the energy and the lines each pass plays. A sized form has none. */
+  if (editable) {
+    mountPassesPanel(section, { id: ctx.id, item: { id: ctx.id, current_version: ctx.version }, data: { body: ctx.piece }, rerender: ctx.saved });
   }
   if (ctx.statusEl && ctx.saved) {
     section.appendChild(buildPieceActions(ctx, state, view.versions.length > 0 ? view.versions[0].view.rows : []));
