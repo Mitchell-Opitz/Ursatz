@@ -137,6 +137,7 @@ WORKSHOP_HANDLER(workshop_q_item_variation_playback);
 WORKSHOP_HANDLER(workshop_q_item_op_checks);
 WORKSHOP_HANDLER(workshop_q_item_variant_tree);
 WORKSHOP_HANDLER(workshop_q_item_family);
+WORKSHOP_HANDLER(workshop_q_project_motifs);
 WORKSHOP_HANDLER(workshop_q_item_validate);
 WORKSHOP_HANDLER(workshop_q_item_variants);
 WORKSHOP_HANDLER(workshop_q_item_each_op);

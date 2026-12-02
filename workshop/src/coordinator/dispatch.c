@@ -56,6 +56,7 @@ static const QueryEntry kQueries[] = {
     {"job.list", workshop_q_job_list},
     {"project.list", workshop_q_project_list},
     {"project.get", workshop_q_project_get},
+    {"project.motifs", workshop_q_project_motifs},
     {"item.list", workshop_q_item_list},
     {"item.get", workshop_q_item_get},
     {"item.version", workshop_q_item_version},

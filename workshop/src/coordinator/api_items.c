@@ -366,6 +366,17 @@ WORKSHOP_HANDLER(workshop_q_item_family) {
     return result == URSATZ_OK ? workshop_reply_tree(reply, family, error) : material_failure(error, result);
 }
 
+/* The motifs the tracks of a project share, with their families (R-848): {project_id, tracks, motifs}. */
+WORKSHOP_HANDLER(workshop_q_project_motifs) {
+    const char *id = NULL;
+    if (!workshop_param_require_string(call->params, "project_id", &id, error)) {
+        return URSATZ_ERR_REQUEST;
+    }
+    cJSON *motifs = NULL;
+    UrsatzStatus result = workshop_material_project_motifs(id, &motifs);
+    return result == URSATZ_OK ? workshop_reply_tree(reply, motifs, error) : material_failure(error, result);
+}
+
 /* Candidates from the item's current degrees; nothing is saved. params id and the request members (chain, count, seed, functions,
  * distance); the reply is the job. */
 static UrsatzStatus variants_job(const WorkshopCall *call, WorkshopReply *reply, UrsatzError *error, WorkshopVariantsOp op) {
