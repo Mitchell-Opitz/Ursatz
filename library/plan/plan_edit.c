@@ -156,6 +156,9 @@ PlanResult plan_clone(const Plan *plan, Plan **out) {
     if (result == PLAN_OK && plan->keyboard) {
         result = plan_set_keyboard(copy, plan->keyboard);
     }
+    if (result == PLAN_OK && plan->passes) {
+        result = plan_set_passes(copy, plan->passes);
+    }
     if (result == PLAN_OK) {
         result = lane_spans_clone(plan, copy, node_map);
     }

@@ -240,6 +240,8 @@ static bool motive_span(const GrowThemeRequest *request, const Motive *motive, D
         notes[i].onset = motive->notes[i].onset;
         notes[i].duration = motive->notes[i].duration;
         notes[i].pitch = motive_pitch(motive, i);
+        notes[i].dynamic = 0;
+        notes[i].percussion = false;
     }
     bool compound = request->meter.beat_unit == 8 && request->meter.beats_per_bar >= 6 && request->meter.beats_per_bar % 3 == 0;
     memset(out, 0, sizeof(*out));

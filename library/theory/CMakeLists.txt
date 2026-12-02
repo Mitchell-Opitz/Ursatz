@@ -14,6 +14,7 @@ add_library(ursatz_theory
     rules/rule_table.c
     knowledge/instrument.c
     knowledge/knowledge_form.c
+    knowledge/knowledge_arrangement.c
     knowledge/knowledge_pattern.c
     knowledge/knowledge_rule.c
     knowledge/knowledge_schema.c

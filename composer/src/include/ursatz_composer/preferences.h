@@ -55,6 +55,16 @@ typedef struct {
     unsigned waive;
 } TexturePreferences;
 
+/*
+ * The intensity group (P76 B7, R-846): the weights of the dimensions a loop's intensity is measured by (library/analysis/dimension): register, density,
+ * brightness, tension and dynamics, each 0 to COMPOSER_PREFERENCES_WEIGHT_MAX, in the order of the Dimension enum. A piece reads it; a theme reads none.
+ */
+#define COMPOSER_INTENSITY_WEIGHTS 5
+
+typedef struct {
+    unsigned weights[COMPOSER_INTENSITY_WEIGHTS]; /* 1, 1, 0, 0, 1 by default */
+} IntensitySettings;
+
 typedef struct {
     MelodyFillParams melody;
     MotiveRandomPreferences motif;
@@ -68,6 +78,7 @@ typedef struct {
     HarmonyPreferences harmony;      /* the harmony group (P69): mixture off */
     BlueprintPreferences blueprint;  /* the blueprint group (P69c, R-750): the weights of the blueprint generator */
     TexturePreferences texture;      /* the texture group (P73 B9): the voicing checks waived, none by default */
+    IntensitySettings intensity;     /* the intensity group (P76 B7): the weights of the loop's intensity */
 } ComposerPreferences;
 
 /*

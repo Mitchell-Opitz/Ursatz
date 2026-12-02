@@ -14,6 +14,7 @@
 #include "model/time/note_value.h"
 #include "model/time/tempo_map.h"
 #include "model/time/time_signature.h"
+#include "theory/markings/dynamics_rules.h"
 
 /* ------------------------------------------------------------------------------------------------ reading */
 
@@ -162,6 +163,19 @@ static bool read_accent_member(Reader *r, const cJSON *object, const char *path,
     const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, "accent");
     *out = false;
     return item == NULL || common_json_require_bool(&r->json, object, path, "accent", out);
+}
+
+/* The optional `dynamic` member of a note: 0 when absent, else the level of pp, p, mp, mf, f or ff (R-842). */
+static bool read_dynamic_member(Reader *r, const cJSON *object, const char *path, int *out) {
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, "dynamic");
+    *out = 0;
+    if (item == NULL) {
+        return true;
+    }
+    char at[REALIZATION_JSON_PATH_MAX];
+    common_json_child_path(at, REALIZATION_JSON_PATH_MAX, path, "dynamic");
+    *out = cJSON_IsString(item) ? standard_markings_dynamic_level(item->valuestring) : 0;
+    return *out != 0 || common_json_bad(&r->json, at, "\"dynamic\" must be pp, p, mp, mf, f or ff");
 }
 
 static bool read_derivation_member(Reader *r, const cJSON *object, const char *path, NoteDerivation *out) {
@@ -518,7 +532,8 @@ static bool read_line(Reader *r, const cJSON *item, const char *path, Movement *
             !read_time_member(r, note, note_at, "onset", false, NULL, &value.onset) ||
             !read_duration_member(r, note, note_at, "duration", &value.duration) || !read_int_member(r, note, note_at, "midi", 0, 127, &value.midi) ||
             !read_spelling_member(r, note, note_at, &value.spelled, &value.letter, &value.accidental) ||
-            !read_derivation_member(r, note, note_at, &value.derivation) || !read_accent_member(r, note, note_at, &value.accent)) {
+            !read_derivation_member(r, note, note_at, &value.derivation) || !read_accent_member(r, note, note_at, &value.accent) ||
+            !read_dynamic_member(r, note, note_at, &value.dynamic)) {
             ok = false;
             break;
         }
@@ -623,6 +638,7 @@ static bool read_part(Reader *r, const cJSON *item, const char *path, Movement *
             !read_spelling_member(r, note, note_at, &value.spelled, &value.letter, &value.accidental) ||
             !read_int_member(r, note, note_at, "staff", 1, 4, &value.staff) || !read_int_member(r, note, note_at, "voice", 1, 1000, &value.voice) ||
             !read_derivation_member(r, note, note_at, &value.derivation) || !read_accent_member(r, note, note_at, &value.accent) ||
+            !read_dynamic_member(r, note, note_at, &value.dynamic) ||
             !common_json_require_bool(&r->json, note, note_at, "edited", &value.edited) ||
             !common_json_require_bool(&r->json, note, note_at, "detached", &value.detached) || !common_json_require_bool(&r->json, note, note_at, "review", &value.review)) {
             ok = false;

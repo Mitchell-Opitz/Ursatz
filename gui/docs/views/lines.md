@@ -17,6 +17,10 @@ The Theme tab of a composed theme ends with the panel, below the score (`views/l
 
 The grooves, ensembles and instruments are the entries `knowledge.find` answers (kind `pattern` and subtype `groove`, kind `instrument` and subtype `ensemble`, kind `instrument`), the layer patterns are `knowledge.patterns`. The panel holds no id of its own. It starts from the `lines`, `arrangement` and `keyboard` of the version's request (`body.request`).
 
+## On the piece page
+
+The result of the current version of a piece on the Work page has the same panel (R-849, `mountLinesPanel`), in place of the Piano panel it had. It starts from the `lines`, `arrangement` and `keyboard` of the version's request, and Apply sends the same commands (`lines.set` is allowed on a piece). Saving the piece's form keeps the three members. A version that is read only has no panel.
+
 ## Apply
 
 Apply sends, in order, `lines.set` (the lines on; nothing on clears them), `lines.arrange` (the ensemble or parts; one piano clears the arrangement), `lines.keyboard` (the piano group; unticked clears the member) and `item.compose` with `seed` the seed of the version the panel started from (read from its `result.json`), so the melody stays. Each command is made against the version the one before made. A refusal (for example a 4/4 groove on a 3/4 theme) is said under the controls with its path and nothing more is sent; success draws the page again with the new version.

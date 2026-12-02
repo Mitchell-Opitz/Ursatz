@@ -158,7 +158,7 @@ function createTransport(options) {
   const onEnding = options.onEnding || (() => {});
   const mainTimeline = options.timeline;
   let timeline = mainTimeline; /* the ending's timeline once the switch is made */
-  let ending = null; /* {timeline, bodyEnd, at, next} while a switch is pending */
+  let ending = null; /* {timeline, bodyEnd, from, at, next} while a switch is pending */
   let scheduledTo = 0; /* piece seconds the scheduler has looked ahead to */
 
   let state = "stopped";
@@ -208,7 +208,7 @@ function createTransport(options) {
 
   function position() {
     if (state === "playing" && ending !== null && currentSeconds() >= ending.at - EPSILON) {
-      const seconds = secondsAt(ending.timeline, ending.bodyEnd) + currentSeconds() - ending.at;
+      const seconds = secondsAt(ending.timeline, ending.from) + currentSeconds() - ending.at;
       return positionAt(ending.timeline, seconds);
     }
     return state === "playing" ? positionAt(timeline, wrapSeconds(currentSeconds())) : heldPosition;
@@ -245,19 +245,19 @@ function createTransport(options) {
       return false;
     }
     ending.at = at;
-    ending.next = firstIndexAtOrAfter(ending.timeline.notes, ending.bodyEnd);
+    ending.next = firstIndexAtOrAfter(ending.timeline.notes, ending.from);
     return true;
   }
 
   /* The ending's notes start on the clock where the body's end is. */
   function endingNoteSeconds(note) {
-    return ending.at + secondsAt(ending.timeline, note.on) - secondsAt(ending.timeline, ending.bodyEnd);
+    return ending.at + secondsAt(ending.timeline, note.on) - secondsAt(ending.timeline, ending.from);
   }
 
   function swapToEnding() {
     const taken = ending;
     anchorClock += (taken.at - anchorSeconds) / rate;
-    anchorSeconds = secondsAt(taken.timeline, taken.bodyEnd);
+    anchorSeconds = secondsAt(taken.timeline, taken.from);
     timeline = taken.timeline;
     next = taken.next;
     shift = 0;
@@ -423,16 +423,17 @@ function createTransport(options) {
   }
 
   /* Makes the current play finish with `endingTimeline`: the pass goes on to
-   * `bodyEnd` (a position in whole notes, the same in both timelines), then
-   * the ending's notes from there play to its end and playback stops. Before
+   * `bodyEnd` (a position in whole notes of the playing timeline), then the
+   * ending's notes from `from` (a position of the ending's timeline, `bodyEnd`
+   * when it is the same place) play to its end and playback stops. Before
    * `bodyEnd` of this pass the switch waits for it; past it, the next pass's.
    * Returns false when nothing is playing, a range is playing, the ending has
    * begun, or no pass is left to switch in. */
-  function playEnding(endingTimeline, bodyEnd) {
+  function playEnding(endingTimeline, bodyEnd, from = bodyEnd) {
     if ((state !== "playing" && state !== "paused") || playTo !== null || timeline !== mainTimeline) {
       return false;
     }
-    ending = { timeline: endingTimeline, bodyEnd, at: 0, next: 0 };
+    ending = { timeline: endingTimeline, bodyEnd, from, at: 0, next: 0 };
     if (state === "playing") {
       armEnding();
       tick();

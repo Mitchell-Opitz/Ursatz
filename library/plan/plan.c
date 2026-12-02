@@ -101,6 +101,7 @@ void plan_destroy(Plan *plan) {
     free(plan->lines);
     free(plan->scoring);
     free(plan->keyboard);
+    free(plan->passes);
     free(plan);
 }
 

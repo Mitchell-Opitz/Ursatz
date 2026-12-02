@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "theory/markings/dynamics_rules.h"
 #include "theory/style/style_labels.h"
 #include <ursatz_composer/composer_api.h>
 #include <plan/plan_constraint.h>
@@ -341,6 +342,30 @@ static bool add_named(cJSON *list, const char *name, const char *label) {
     return true;
 }
 
+static bool add_dynamics(cJSON *root) {
+    static const char *const LABELS[] = {"Pianissimo", "Piano", "Mezzo piano", "Mezzo forte", "Forte", "Fortissimo"};
+    cJSON *dynamics = add_list(root, "dynamics");
+    for (int level = 1; dynamics && level <= 6; level++) {
+        if (!add_named(dynamics, standard_markings_dynamic_word(level), LABELS[level - 1])) {
+            return false;
+        }
+    }
+    return dynamics != NULL;
+}
+
+/* The energies of a loop's passes (R-846). */
+static bool add_passes_energies(cJSON *root) {
+    static const char *const NAMES[] = {"rise", "hold", "fall", "peak"};
+    static const char *const LABELS[] = {"Rise", "Hold", "Fall", "Peak"};
+    cJSON *energies = add_list(root, "passes_energies");
+    for (int i = 0; energies && i < 4; i++) {
+        if (!add_named(energies, NAMES[i], LABELS[i])) {
+            return false;
+        }
+    }
+    return energies != NULL;
+}
+
 static bool add_connect_lists(cJSON *root) {
     static const char *const MOVE_LABELS[] = {"Pivot chord", "Common tone", "Chromatic", "Direct"};
     static const char *const SMOOTHNESS_LABELS[] = {"Smooth", "Abrupt"};
@@ -393,7 +418,8 @@ static bool add_library_lists(cJSON *root) {
     cJSON *strategies = add_list(root, "random_motive_strategies");
     cJSON *roles = add_list(root, "roles");
     cJSON *parts = add_list(root, "piece_parts");
-    if (!forms || !strategies || !roles || !parts || !add_piece_functions(root) || !add_connect_lists(root)) {
+    if (!forms || !strategies || !roles || !parts || !add_piece_functions(root) || !add_connect_lists(root) || !add_dynamics(root) ||
+        !add_passes_energies(root)) {
         return false;
     }
     cJSON *fills = add_list(root, "fill_kinds");

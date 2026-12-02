@@ -71,6 +71,18 @@
       },
       "additionalProperties": false
     },
+    "passes": {
+      "type": "object",
+      "required": ["count", "intro", "rows", "ending"],
+      "description": "How the loop's body is played over its passes (R-845): the intro once, `rows` (one for each pass), the ending once.",
+      "properties": {
+        "count": { "type": "integer", "minimum": 1, "maximum": 4 },
+        "intro": { "$ref": "#/$defs/passArrangement" },
+        "rows": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/passArrangement" } },
+        "ending": { "$ref": "#/$defs/passArrangement" }
+      },
+      "additionalProperties": false
+    },
     "scoring": {
       "type": "object",
       "description": "Which performer part plays which line (R-819): an ensemble template or a list of parts, and assignments.",
@@ -112,6 +124,22 @@
     }
   },
   "$defs": {
+    "passLine": {
+      "type": "string",
+      "pattern": "^(melody|bass|inner-([1-9]|[1-5][0-9]|6[0-3]))$",
+      "description": "A line: the melody, the bass or an inner voice 1 to 63."
+    },
+    "passArrangement": {
+      "type": "object",
+      "description": "How one step of the performance plays: its level, the lines that rest and the lines moved an octave.",
+      "properties": {
+        "dynamic": { "enum": ["pp", "p", "mp", "mf", "f", "ff"] },
+        "rest": { "type": "array", "items": { "$ref": "#/$defs/passLine" } },
+        "up": { "type": "array", "items": { "$ref": "#/$defs/passLine" } },
+        "down": { "type": "array", "items": { "$ref": "#/$defs/passLine" } }
+      },
+      "additionalProperties": false
+    },
     "rational": {
       "type": "object",
       "required": ["num", "den"],

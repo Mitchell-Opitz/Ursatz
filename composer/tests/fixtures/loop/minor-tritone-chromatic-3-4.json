@@ -1,0 +1,70 @@
+{
+ "schema": "ursatz-piece-request",
+ "schema_version": 1,
+ "key": "A",
+ "material": "minor",
+ "meter": "3/4",
+ "motive": null,
+ "sections": [
+  {
+   "id": "a",
+   "role": "body",
+   "letter": "A",
+   "bars": 8,
+   "fill": {
+    "kind": "motif",
+    "motive": {
+     "degrees": "1:q 3:e 2:e 1:q",
+     "pickup": "0",
+     "role": "melodic"
+    },
+    "into": "sentence"
+   }
+  },
+  {
+   "id": "t",
+   "role": "body",
+   "letter": "T",
+   "bars": 4,
+   "region": {
+    "tonic": "Eb",
+    "material": "minor"
+   },
+   "connect": {
+    "move": "chromatic",
+    "smoothness": "smooth"
+   }
+  },
+  {
+   "id": "c",
+   "role": "body",
+   "letter": "C",
+   "bars": 8,
+   "region": {
+    "tonic": "Eb",
+    "material": "minor"
+   },
+   "fill": {
+    "kind": "motif",
+    "into": "sentence"
+   }
+  },
+  {
+   "id": "r",
+   "role": "body",
+   "letter": "R",
+   "bars": 4,
+   "region": "home",
+   "connect": {
+    "move": "chromatic",
+    "smoothness": "smooth"
+   }
+  },
+  {
+   "id": "e",
+   "role": "ending",
+   "letter": "E",
+   "bars": 4
+  }
+ ]
+}

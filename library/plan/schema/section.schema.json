@@ -217,6 +217,16 @@
             ]
           },
           "description": "The onsets within a bar the section's notes are accented on, ascending from 0 (R-798): a whole number or a fraction string such as \"3/2\"."
+        },
+        "dynamic": {
+          "enum": [
+            "pp",
+            "p",
+            "mp",
+            "mf",
+            "f",
+            "ff"
+          ]
         }
       },
       "allOf": [
@@ -949,7 +959,8 @@
               }
             }
           ]
-        }
+        },
+        "dynamic": false
       },
       "oneOf": [
         {

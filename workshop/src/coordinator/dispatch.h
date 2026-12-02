@@ -137,6 +137,7 @@ WORKSHOP_HANDLER(workshop_q_item_variation_playback);
 WORKSHOP_HANDLER(workshop_q_item_op_checks);
 WORKSHOP_HANDLER(workshop_q_item_variant_tree);
 WORKSHOP_HANDLER(workshop_q_item_family);
+WORKSHOP_HANDLER(workshop_q_project_motifs);
 WORKSHOP_HANDLER(workshop_q_item_validate);
 WORKSHOP_HANDLER(workshop_q_item_variants);
 WORKSHOP_HANDLER(workshop_q_item_each_op);
@@ -229,6 +230,7 @@ WORKSHOP_HANDLER(workshop_c_lines_set);
 WORKSHOP_HANDLER(workshop_c_lines_arrange);
 WORKSHOP_HANDLER(workshop_c_lines_keyboard);
 WORKSHOP_HANDLER(workshop_c_lines_assign);
+WORKSHOP_HANDLER(workshop_c_lines_passes);
 WORKSHOP_HANDLER(workshop_c_job_cancel);
 
 /* projects, items, subjects commands (api_commands_items.c) */

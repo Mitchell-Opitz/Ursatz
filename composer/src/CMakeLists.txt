@@ -8,6 +8,8 @@ add_library(ursatz_composer_engine STATIC
     api/api_arrangement.c
     api/api_keyboard.c
     api/api_lines.c
+    api/api_passes.c
+    api/api_passes_intensity.c
     api/api_motive_request.c
     api/api_motive.c
     api/api_variants.c
@@ -31,6 +33,7 @@ add_library(ursatz_composer_engine STATIC
     api/api_piece_sections.c
     api/api_piece.c
     api/api_piece_compose.c
+    api/api_piece_lines.c
     api/api_piece_json.c
     api/api_piece_output.c
     api/api_piece_regenerate.c
@@ -135,6 +138,7 @@ add_library(ursatz_composer_engine STATIC
     preferences/preferences_development.c
     preferences/preferences_critic.c
     preferences/preferences_harmony.c
+    preferences/preferences_intensity.c
     preferences/preferences_texture.c
     preferences/preferences_blueprint.c
     preferences/preferences_preset.c

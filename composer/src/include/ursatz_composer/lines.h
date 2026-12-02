@@ -96,9 +96,12 @@ typedef struct {
 
 /*
  * Writes the lines `request` asks for on `plan`, with the chords of the call (its knowledge snapshot reads the chord types) and a seed for
- * the writers that draw. The plan's `lines` table gets a row for each line written. Nothing asked: the plan is untouched and the report is
- * zero. PLAN_ERR_ALLOC, or a plan error when a span cannot be written.
+ * the writers that draw. The plan's `lines` table gets a row for each line written (a voice already in the table has its row replaced). Only
+ * the sections, melody spans and accompaniment spans starting at or after `from`, and before `to` when `to` is not 0, are written over (both
+ * zero: the whole plan, as a theme's are). Nothing asked: the plan is untouched and the report is zero. PLAN_ERR_ALLOC, or a plan error
+ * when a span cannot be written.
  */
-PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerChords *chords, unsigned long seed, LinesReport *report);
+PlanResult lines_write(Plan *plan, const LinesRequest *request, const ComposerChords *chords, unsigned long seed, Rational from, Rational to,
+                       LinesReport *report);
 
 #endif

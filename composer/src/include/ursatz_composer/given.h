@@ -123,6 +123,21 @@ GivenResult plan_give_inner_voice(Plan *plan, NodeId section, size_t bar, int vo
 GivenResult plan_give_section(Plan *plan, NodeId section, const Plan *source, NodeId source_section);
 
 /*
+ * plan_give_section with the copy's spans Realized, not Given (R-840): a section composed in another plan grafted into this one, its
+ * lanes then belonging to the stage that wrote them, as the ending a piece composes from the loop before its lines is grafted into the
+ * loop with them. The same refusals.
+ */
+GivenResult plan_graft_section(Plan *plan, NodeId section, const Plan *source, NodeId source_section);
+
+/*
+ * plan_give_section with the copy filtered before it is written (R-845): the melody or bass span of a resting line and the inner voice
+ * spans of a resting voice are left out, and the notes of a line moved an octave are moved by 12 semitones (a pitch outside 0 to 127 is
+ * GIVEN_ERR_PLAN). The harmony stays. The same refusals; a NULL arrangement is GIVEN_ERR_NULL.
+ */
+GivenResult plan_give_section_arranged(Plan *plan, NodeId section, const Plan *source, NodeId source_section,
+                                       const PlanPassArrangement *arrangement);
+
+/*
  * The parts of span that no Given span of the lane and voice covers, in time order: *out receives up to capacity
  * spans, and the count in all is returned. A span nothing Given touches is its own single gap; a span covered wholly
  * has none. The operators that open targets (grow-theme) open them only over the gaps.

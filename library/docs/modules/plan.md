@@ -26,8 +26,8 @@ A description is used for one of four things, and the use decides which members 
 |---|---|---|
 | `SECTION_USE_FORM` | `name`, `letter`, `role` (a form role), `bars` or `beats` (not both), `cadence`, and `beginning` with `ending` exactly when the role is not liquidation, retransition or coda | no `id`, `pickup`, `first_cadence`, `connective_written`, `free_phrase`, `harmony`, `region` or `function` (the role gives the function); keys are `home` or a region of the form |
 | `SECTION_USE_PLAN` | nothing | no `name`, `motive`, `bars`, `beats`, `pickup` or `region`; keys of any kind; `connect` with the move and smoothness a connecting phrase used |
-| `SECTION_USE_REQUEST` | `id`, `role` (intro, body, turnaround or ending), `bars` or `beats` | `id`, `role`, `letter`, `bars`, `beats`, `pickup`, `cadence`, `function` (transition or coda), `connect` (a connecting phrase: `move` and `smoothness`, an intro or body section with no `harmony`), `accents` (1 to 8 onsets in a bar, R-798), `region` (home, a tonic and material, or a relation) and `harmony` |
-| `SECTION_USE_OVERLAY` | `name` | `name`, `region` and `harmony` |
+| `SECTION_USE_REQUEST` | `id`, `role` (intro, body, turnaround or ending), `bars` or `beats` | `id`, `role`, `letter`, `bars`, `beats`, `pickup`, `cadence`, `function` (transition or coda), `connect` (a connecting phrase: `move` and `smoothness`, an intro or body section with no `harmony`), `accents` (1 to 8 onsets in a bar, R-798), `dynamic` (pp, p, mp, mf, f or ff, R-844), `region` (home, a tonic and material, or a relation) and `harmony` |
+| `SECTION_USE_OVERLAY` | `name` | `name`, `region`, `harmony` and `dynamic` |
 
 ## The rules
 
@@ -48,6 +48,8 @@ A cadence is a kind name (`perfect-authentic`, `medial-caesura`, kept as written
 A harmony span's payload is the numeral, its function and, for a borrowed chord (R-729), `borrowed_from`: the material the chord is taken from (`PlanHarmony.borrowed_from`, a snapshot-owned `PitchMaterial`, NULL for none). The file writes its id only when set and reads it by id, refusing an unknown one at `.../payload/borrowed_from`; the format stays 6.
 
 The Composer writes the plan; the Analyzer's reading becomes one later in P62 (B14). The plan holds no program of its own: a caller stamps what it writes (`plan_to_json(plan, &producer, &error)`) and a reader that needs a program's rules passes hooks (`plan_from_json(knowledge, text, hooks, &plan, &error)`; NULL hooks support every material and migrate nothing). `plan_clone` renumbers the live nodes and lane spans from 1, as writing and reading a plan does; `plan_copy_into` replaces a plan's contents with a clone (what a retry of a failed composing round restores). Spans and nodes are edited through the public functions of the headers; only the group's files include `plan_internal.h`.
+
+The passes of a game loop (P76, R-845): `plan_set_passes(plan, &passes)` sets them whole (NULL clears; a count outside 1 to 4, a level outside 0 to 6, an octave outside -1 to 1, or an inner voice both up and down is `PLAN_ERR_BAD_PAYLOAD` and nothing changes), `plan_passes(plan)` reads them (NULL when none). `PlanPasses` holds a `count` and a `PlanPassArrangement` for the intro, each pass and the ending: a `dynamic` (0 none, 1 pp to 6 ff), the melody and bass lanes resting or moved an octave, and masks of the inner voices that rest, move up or move down. The file writes a `passes` member after `keyboard`, only when set: `{"count", "intro", "rows", "ending"}`, each arrangement `{"dynamic"?, "rest", "up", "down"}` with the line ids `melody`, `bass` and `inner-<voice>`; `plan_clone` copies it and the format stays 6. The Composer performs a plan with passes (`piece_perform_passes`); the plan itself plays nothing.
 
 ## Deferred
 

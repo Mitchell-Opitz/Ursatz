@@ -266,7 +266,7 @@ static UrsatzStatus put_structure(cJSON *section, const cJSON *params, UrsatzErr
 }
 
 /* The members of `params` the section.set command writes, in the order it lists them. */
-static const char *const kSetMembers[] = {"role", "letter", "function", "cadence", "pickup", "fill", "region", "harmony", "accompaniment", "move", "smoothness", "accents", "blueprint", "motive"};
+static const char *const kSetMembers[] = {"role", "letter", "function", "cadence", "dynamic", "pickup", "fill", "region", "harmony", "accompaniment", "move", "smoothness", "accents", "blueprint", "motive"};
 
 static bool set_members(cJSON *section, const cJSON *params, bool loop, char *list, size_t size) {
     bool ok = true;
@@ -287,7 +287,7 @@ static bool set_members(cJSON *section, const cJSON *params, bool loop, char *li
             ok = put_string(section, cJSON_GetObjectItemCaseSensitive(section, "part") ? "part" : "role", value->valuestring);
         } else if (strcmp(name, "letter") == 0 || strcmp(name, "pickup") == 0) {
             ok = cJSON_IsString(value) ? put_string(section, name, value->valuestring) : put(section, name, value);
-        } else if (strcmp(name, "function") == 0 || strcmp(name, "cadence") == 0) {
+        } else if (strcmp(name, "function") == 0 || strcmp(name, "cadence") == 0 || strcmp(name, "dynamic") == 0) {
             if (strcmp(value->valuestring, "none") == 0) {
                 cJSON_DeleteItemFromObjectCaseSensitive(section, name);
             } else {

@@ -151,6 +151,7 @@ static cJSON *document_json(const Plan *plan, const PlanProducer *producer) {
     const PlanLines *lines = plan_lines(plan);
     const PlanScoring *scoring = plan_scoring(plan);
     const PlanKeyboard *keyboard = plan_keyboard(plan);
+    const PlanPasses *passes = plan_passes(plan);
     bool ok = plan_json_add(document, "format", cJSON_CreateString(PLAN_FORMAT_NAME)) &&
               plan_json_add(document, "format_version", json_number(URSATZ_PLAN_FORMAT_VERSION)) &&
               plan_json_add(document, "next_note_id", json_number((double)plan_next_note_id(plan))) &&
@@ -164,7 +165,8 @@ static cJSON *document_json(const Plan *plan, const PlanProducer *producer) {
               plan_json_add(document, "texture", plan_json_lane_array_json(plan, (1u << PLAN_LANE_BASS) | (1u << PLAN_LANE_INNER_VOICE))) &&
               (!lines || plan_json_add(document, "lines", plan_json_lines_json(lines))) &&
               (!scoring || plan_json_add(document, "scoring", plan_json_scoring_json(scoring))) &&
-              (!keyboard || plan_json_add(document, "keyboard", plan_json_keyboard_json(keyboard)));
+              (!keyboard || plan_json_add(document, "keyboard", plan_json_keyboard_json(keyboard))) &&
+              (!passes || plan_json_add(document, "passes", plan_json_passes_json(passes)));
     if (!ok) {
         cJSON_Delete(document);
         return NULL;

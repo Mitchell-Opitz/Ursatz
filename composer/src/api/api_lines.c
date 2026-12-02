@@ -229,3 +229,61 @@ UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowl
     *given = true;
     return URSATZ_OK;
 }
+
+/* One report of lines as the response writes it: {"harmony": {notes, thirds, sixths, held, chord, rests}} for each line that was asked for (a theme's entry, a piece's). NULL on failure. */
+cJSON *api_lines_report_json(const LinesReport *report) {
+    cJSON *item = cJSON_CreateObject();
+    bool ok = item != NULL;
+    if (ok && report->has_harmony) {
+        const LinesHarmonyReport *h = &report->harmony;
+        cJSON *harmony = cJSON_CreateObject();
+        ok = harmony && cJSON_AddNumberToObject(harmony, "notes", (double)h->notes) && cJSON_AddNumberToObject(harmony, "thirds", (double)h->thirds) &&
+             cJSON_AddNumberToObject(harmony, "sixths", (double)h->sixths) && cJSON_AddNumberToObject(harmony, "held", (double)h->held) &&
+             cJSON_AddNumberToObject(harmony, "chord", (double)h->chord) && cJSON_AddNumberToObject(harmony, "rests", (double)h->rests) &&
+             cJSON_AddItemToObject(item, "harmony", harmony);
+        if (!ok) {
+            cJSON_Delete(harmony);
+        }
+    }
+    if (ok && report->has_counter) {
+        const LinesCounterReport *c = &report->counter;
+        cJSON *counter = cJSON_CreateObject();
+        ok = counter && cJSON_AddNumberToObject(counter, "onsets", (double)c->onsets) && cJSON_AddNumberToObject(counter, "notes", (double)c->notes) &&
+             cJSON_AddNumberToObject(counter, "rests", (double)c->rests) && cJSON_AddItemToObject(item, "counter_melody", counter);
+        if (!ok) {
+            cJSON_Delete(counter);
+        }
+    }
+    if (ok && report->layer_count > 0) {
+        static const char *const NAMES[] = {"chords", "bass", "arpeggio", "pad"};
+        cJSON *layers = cJSON_CreateArray();
+        ok = layers && cJSON_AddItemToObject(item, "layers", layers);
+        if (!ok) {
+            cJSON_Delete(layers);
+        }
+        for (size_t l = 0; ok && l < report->layer_count; l++) {
+            const LinesLayerReport *r = &report->layers[l];
+            cJSON *one = cJSON_CreateObject();
+            ok = one && cJSON_AddStringToObject(one, "id", r->id) && cJSON_AddStringToObject(one, "layer", NAMES[r->layer]) &&
+                 cJSON_AddNumberToObject(one, "spans", (double)r->spans) && cJSON_AddNumberToObject(one, "empty", (double)r->empty) &&
+                 cJSON_AddItemToArray(layers, one);
+            if (!ok) {
+                cJSON_Delete(one);
+            }
+        }
+    }
+    if (ok && report->has_drums) {
+        const LinesDrumsReport *d = &report->drums;
+        cJSON *drums = cJSON_CreateObject();
+        ok = drums && cJSON_AddStringToObject(drums, "groove", d->groove) && cJSON_AddNumberToObject(drums, "bars", (double)d->bars) &&
+             cJSON_AddNumberToObject(drums, "notes", (double)d->notes) && cJSON_AddItemToObject(item, "drums", drums);
+        if (!ok) {
+            cJSON_Delete(drums);
+        }
+    }
+    if (!ok) {
+        cJSON_Delete(item);
+        return NULL;
+    }
+    return item;
+}

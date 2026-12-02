@@ -444,7 +444,7 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
 }
 
 /*
- * The request's `preferences` (R-801): the melody, development, harmony and texture groups a theme takes, for the whole piece. A piece composes one candidate and
+ * The request's `preferences` (R-801): the melody, development, harmony and texture groups a theme takes, for the whole piece, and the intensity group (R-846). A piece composes one candidate and
  * has no critic or blueprint generator: those groups are refused at /request/preferences/<group>.
  */
 static UrsatzStatus read_piece_preferences(PieceSpec *request, const cJSON *root, const char *base, UrsatzError *error) {
@@ -614,6 +614,20 @@ static UrsatzStatus read_brief(PieceSpec *request, const cJSON *root, const char
             snprintf(prefixed, sizeof prefixed, "%s%.200s", base, error->path);
             snprintf(error->path, sizeof error->path, "%s", prefixed);
             return keyed;
+        }
+        /* the lines written over the piece (R-840); its refusals are at "<base>/lines/..." */
+        UrsatzStatus lined = api_read_lines(root, request->knowledge, request->meter_text != NULL ? request->meter_text : "4/4", &request->lines,
+                                            &request->has_lines, error);
+        if (lined != URSATZ_OK) {
+            char prefixed[sizeof error->path];
+            snprintf(prefixed, sizeof prefixed, "%s%.200s", base, error->path);
+            snprintf(error->path, sizeof error->path, "%s", prefixed);
+            return lined;
+        }
+        /* the passes of the loop (R-845); its refusals are at "<base>/passes/..." */
+        UrsatzStatus passed = api_read_passes(root, base, !request->form->request_sections, &request->passes, &request->has_passes, error);
+        if (passed != URSATZ_OK) {
+            return passed;
         }
     }
     if (voicing) {

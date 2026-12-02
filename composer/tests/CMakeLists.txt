@@ -786,6 +786,33 @@ foreach(part knight hornet waltz compound band)
 endforeach()
 ursatz_test(test_lines_sweep_smoke TARGET test_lines_sweep ARGS smoke)
 
+# Gate 2 of P76 (R-851): the lines of the ten game loops of fixtures/loop at seeds 1 to 5, the regenerate of one section with lines, and the passes with every energy, a test for each.
+# Slow: see test_loop_sweep.c; the smoke test runs the knight loop with harmony, drums and passes at seed 1.
+ursatz_test_executable(test_loop_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+foreach(part lines regenerate passes)
+    ursatz_test(test_loop_sweep_${part} TARGET test_loop_sweep ARGS ${part} LABELS slow TIMEOUT 1800)
+endforeach()
+ursatz_test(test_loop_sweep_smoke TARGET test_loop_sweep ARGS smoke)
+
+# The lines of a piece (R-840): the knight loop with harmony and drums, layers, sized forms, a regenerate and its refusals.
+# It writes a piece request and response (kind piece) for test_api_schema.
+ursatz_test(test_piece_lines LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES FIXTURES_SETUP api_responses_written RESOURCE_LOCK api_piece_lines_files)
+
+# The dynamic of a section (R-844): the knight loop at mp and f, the accented notes, the refusal, an overlay of a form with sizes and the vocabulary.
+ursatz_test(test_section_dynamics LIBS ursatz_composer_engine composer_test_support cjson
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+
+# The passes of a game loop (R-845): the knight loop three times, the markers, the drums, the harmony line, the octave, the response, the plan file and the refusals.
+ursatz_test(test_loop_passes LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+
+# The energy of a game loop's passes (R-846): the shapes, the intensity of each pass, its weights, the refusals and the vocabulary.
+ursatz_test(test_loop_energy LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+
 # Gate 2 of P75 (R-838): the piano playability of pieces and themes: every case composed with keyboard {} and rendered without keyboard, with {fit, chords} and with
 # {fit, pattern}, no playability finding after the fit, the melody and bass kept, the notes changed within the floors, the pedal as R-829 says. Slow: see test_piano_sweep.c;
 # the smoke test runs the rounded binary and the theme in block chords at seed 1.
@@ -935,7 +962,7 @@ endif()
 # schema/api/<kind>.schema.json (needs python3 with jsonschema).
 if(URSATZ_JSONSCHEMA_PYTHON)
     set(API_FILE_LOCKS api_core_files api_motive_files api_variants_files api_combine_files api_theme_files api_piece_files api_parts_files
-        api_plan_workflow_files api_material_files api_vocabulary_files api_critique_files api_palette_files api_lab_files api_arrangement_files api_lines_files api_counter_files api_layers_files api_drums_files api_keyboard_files)
+        api_plan_workflow_files api_material_files api_vocabulary_files api_critique_files api_palette_files api_lab_files api_arrangement_files api_lines_files api_counter_files api_layers_files api_drums_files api_keyboard_files api_piece_lines_files)
     ursatz_test(test_api_schema COMMAND ${CMAKE_COMMAND} -DPYTHON=${URSATZ_JSONSCHEMA_PYTHON}
                      -DVALIDATOR=${CMAKE_SOURCE_DIR}/tests/support/validate_schema.py
                      -DKINDS=versions,export,motive,variant_operations,variants,recognize,combine,random_motive,theme,piece,piece_variations,plan,fill,lock,regenerate,variations,progression,counterpoint,develop,grow,vocabulary,forms,validate,critique,palette

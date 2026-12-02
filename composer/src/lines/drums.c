@@ -101,10 +101,19 @@ PlanResult drums_write(Plan *plan, const LinesContext *context, const ComposerCh
     }
     free(notes);
     for (size_t d = 0; result == PLAN_OK && d < drums; d++) {
-        if (table.count == PLAN_LINES_MAX) {
-            return PLAN_ERR_BAD_PAYLOAD;
+        size_t at = table.count;
+        for (size_t i = 0; i < table.count; i++) {
+            if (table.lines[i].voice == LINES_VOICE_DRUMS + (int)d) {
+                at = i; /* the voice has a row already (a range written over): replace it */
+            }
         }
-        PlanLine *line = &table.lines[table.count++];
+        if (at == table.count) {
+            if (table.count == PLAN_LINES_MAX) {
+                return PLAN_ERR_BAD_PAYLOAD;
+            }
+            table.count++;
+        }
+        PlanLine *line = &table.lines[at];
         line->voice = LINES_VOICE_DRUMS + (int)d;
         snprintf(line->role, sizeof(line->role), "drums");
         const PercussionKey *drum = percussion_map_key(keys[d]);

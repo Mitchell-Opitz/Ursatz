@@ -510,6 +510,7 @@ static PieceResult add_request_section(Plan *plan, const PieceRequest *request, 
     /* The accents the section asks for are in its plan section: the accompaniment, the bass and the marks read them there (R-798). */
     description.accent_count = section->description.accent_count;
     memcpy(description.accents, section->description.accents, sizeof(description.accents));
+    description.dynamic = section->description.dynamic; /* the render plays the section's notes at its level (R-844) */
     snprintf(description.letter, sizeof(description.letter), "%s", section->description.letter);
     description.has_role = true;
     description.role = (SectionRole)(SECTION_ROLE_INTRO + (int)piece_section_part(section));

@@ -194,10 +194,19 @@ static PlanResult add_layer_rows(Plan *plan, PatternLayer layer, const PatternEn
             continue;
         }
         ordinal++;
-        if (table.count == PLAN_LINES_MAX) {
-            return PLAN_ERR_BAD_PAYLOAD;
+        size_t at = table.count;
+        for (size_t i = 0; i < table.count; i++) {
+            if (table.lines[i].voice == voice) {
+                at = i; /* the voice has a row already (a range written over): replace it */
+            }
         }
-        PlanLine *line = &table.lines[table.count++];
+        if (at == table.count) {
+            if (table.count == PLAN_LINES_MAX) {
+                return PLAN_ERR_BAD_PAYLOAD;
+            }
+            table.count++;
+        }
+        PlanLine *line = &table.lines[at];
         line->voice = voice;
         snprintf(line->role, sizeof(line->role), "%s", role_of(layer));
         if (ordinal == 1) {
@@ -210,7 +219,7 @@ static PlanResult add_layer_rows(Plan *plan, PatternLayer layer, const PatternEn
 }
 
 PlanResult layers_write(Plan *plan, const LinesContext *context, const ComposerChords *chords, const LinesLayer *layers, size_t layer_count,
-                        FillRng *rng, LinesLayerReport *reports) {
+                        FillRng *rng, LinesLayerReport *reports, Rational from, Rational to) {
     PlanSpan whole = plan_node_span(plan, plan_root(plan));
     size_t found = plan_lane_find(plan, PLAN_LANE_INNER_VOICE, CHORDS_BASE, whole, NULL, 0);
     LaneSpanId *ids = found > 0 ? (LaneSpanId *)malloc(found * sizeof(LaneSpanId)) : NULL;
@@ -224,8 +233,10 @@ PlanResult layers_write(Plan *plan, const LinesContext *context, const ComposerC
     size_t span_count = 0;
     for (size_t i = 0; i < found; i++) {
         NodeId owner = plan_lane_span_owner(plan, ids[i]);
-        if (has_accompaniment_constraint(plan, ids[i]) && !in_material(plan, owner)) {
-            spans[span_count++] = (AccompSpan){owner, plan_lane_span_span(plan, ids[i])};
+        PlanSpan range = plan_lane_span_span(plan, ids[i]);
+        bool in_range = rational_cmp(range.start, from) >= 0 && (to.num == 0 || rational_cmp(range.start, to) < 0);
+        if (has_accompaniment_constraint(plan, ids[i]) && !in_material(plan, owner) && in_range) {
+            spans[span_count++] = (AccompSpan){owner, range};
         }
     }
     free(ids);

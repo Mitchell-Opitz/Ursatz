@@ -7,6 +7,8 @@
 
 #include <ursatz_test.h>
 
+#include "theme_body.h"
+
 static const char *const kKnight = "C4:e Eb4:e G4:e Eb4:e C4:q G4:q";
 static const char *const kHornet = "G4:q Ab4:e G4:e F4:q Eb4:q D4:e Eb4:e F4:e D4:e Bb3:h";
 
@@ -37,13 +39,17 @@ static bool create(const char *type, const char *name, const char *project, cons
     return ok;
 }
 
-static bool create_motif(const char *name, const char *notes, const char *derived, char *id, size_t size) {
+static bool create_motif_in(const char *project, const char *name, const char *notes, const char *derived, char *id, size_t size) {
     char body[2048];
     snprintf(body, sizeof body,
              "{\"uses\":[],\"motif\":{\"role\":\"melodic\",\"form\":\"full\",\"notes\":\"%s\",\"meter\":\"4/4\",\"key\":\"C minor\",\"pickup\":\"0\","
              "\"features\":[],\"analysis\":null,%s}}",
              notes, derived ? derived : "\"derived\":null");
-    return create("motif", name, g_project, body, id, size);
+    return create("motif", name, project, body, id, size);
+}
+
+static bool create_motif(const char *name, const char *notes, const char *derived, char *id, size_t size) {
+    return create_motif_in(g_project, name, notes, derived, id, size);
 }
 
 static char *theme_body(const char *first, const char *second) {
@@ -234,6 +240,103 @@ static void test_refusals(void) {
     check(query("item.family", "{}", &reply, &error) == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/item_id") == 0, "item_id is required");
 }
 
+/* The motifs of a project (P76 B9, R-848): a project holding a motif, a variant of it and a second motif, a theme from the first with developments, a piece
+ * whose section c is filled by that theme and section d by the second motif, and a theme using a motif of the first project. */
+static void test_project_motifs(void) {
+    WorkshopReply reply;
+    UrsatzError error;
+    char params[2048], third[64], variant[64], second[64], theme[64], piece[64], far_theme[64];
+    check(command("project.create", NULL, "{\"name\":\"Motifs\"}", -1, &reply, &error) == URSATZ_OK, "a third project is made");
+    char project[64];
+    snprintf(project, sizeof project, "%s", str(member(reply.json, "project"), "id"));
+    workshop_reply_destroy(&reply);
+    check(create_motif_in(project, "Third", kKnight, NULL, third, sizeof third) && create_motif_in(project, "Second", kHornet, NULL, second, sizeof second) &&
+              create_motif_in(project, "Third inverted", kKnight, quoted_derived(third, ""), variant, sizeof variant),
+          "two motifs and a variant of the first are saved");
+    char body[2048];
+    theme_body_text(body, sizeof body, third, third, -1);
+    check(create("theme", "Third theme", project, body, theme, sizeof theme), "a theme uses the first motif");
+    check(command("item.compose", theme, "{\"seed\":1}", 1, &reply, &error) == URSATZ_OK, "the theme is composed");
+    cJSON *job = finish_job(&reply);
+    workshop_reply_destroy(&reply);
+    check(job && strcmp(str(job, "state"), "done") == 0, "the compose job is done");
+    cJSON_Delete(job);
+    snprintf(params, sizeof params, "{\"id\":\"%s\",\"version\":2}", theme);
+    check(query("item.version", params, &reply, &error) == URSATZ_OK, "the composed version is read");
+    const cJSON *result = member(member(reply.json, "body"), "result");
+    const cJSON *summary = member(result, "summary");
+    const cJSON *composed_developments = member(cJSON_GetArrayItem(member(summary, "themes"), 0), "developments");
+    char *developments_text = cJSON_PrintUnformatted(composed_developments);
+    check(cJSON_IsArray(composed_developments) && cJSON_GetArraySize(composed_developments) > 0, "the compose result has developments");
+    workshop_reply_destroy(&reply);
+    snprintf(params, sizeof params,
+             "{\"uses\":[],\"request\":{\"schema\":\"ursatz-piece-request\",\"schema_version\":2,\"form\":\"game-loop\",\"key\":\"C\",\"material\":\"major\","
+             "\"meter\":\"4/4\",\"motive\":null,\"seed\":1,\"sections\":["
+             "{\"id\":\"c\",\"role\":\"body\",\"letter\":\"C\",\"bars\":8,\"fill\":{\"kind\":\"theme\",\"plan\":{\"$item\":{\"item_id\":\"%s\",\"version\":2}}}},"
+             "{\"id\":\"d\",\"role\":\"body\",\"letter\":\"D\",\"bars\":8,\"fill\":{\"kind\":\"motif\",\"motive\":{\"$item\":{\"item_id\":\"%s\",\"version\":1}}}}]}}",
+             theme, second);
+    check(create("piece", "Third piece", project, params, piece, sizeof piece), "a piece fills section c with the theme and section d with the second motif");
+    check(create("theme", "Far theme two", g_other, theme_body(g_hornet, NULL), far_theme, sizeof far_theme), "a theme of another project uses the Hornet");
+    snprintf(params, sizeof params, "{\"uses\":[],\"request\":{\"schema\":\"ursatz-theme-request\",\"schema_version\":2,\"key\":\"C\",\"into\":\"sentence\","
+             "\"motives\":[{\"id\":\"M1\",\"$item\":{\"item_id\":\"%s\",\"version\":1}}],\"slots\":{\"basic\":\"M1\"}}}", g_hornet);
+    char borrowing[64];
+    check(create("theme", "Borrowing theme", project, params, borrowing, sizeof borrowing), "a theme of the project uses the Hornet of the first project");
+
+    /* item.family: the piece is under the theme, with its section; the theme carries its developments */
+    snprintf(params, sizeof params, "{\"item_id\":\"%s\"}", third);
+    check(query("item.family", params, &reply, &error) == URSATZ_OK, "item.family of the third motif answers");
+    const cJSON *member_theme = member_by_id(reply.json, theme);
+    const cJSON *developments = member(member(member_theme, "how"), "developments");
+    char *how_text = developments ? cJSON_PrintUnformatted(developments) : NULL;
+    check(member_theme && how_text && strcmp(how_text, developments_text) == 0 && cJSON_GetArraySize(member(member(member_theme, "how"), "where")) == 2,
+          "the theme carries how.developments as its compose result has them");
+    free(how_text);
+    free(developments_text);
+    const cJSON *member_piece = member_by_id(reply.json, piece);
+    check(member_piece && strcmp(str(member_piece, "parent"), theme) == 0 && place_is(member_piece, "c") && !member(member(member_piece, "how"), "developments"),
+          "the piece fills section c with the theme: the section is in where, and a piece has no developments");
+    workshop_reply_destroy(&reply);
+
+    /* project.motifs */
+    snprintf(params, sizeof params, "{\"project_id\":\"%s\"}", project);
+    check(query("project.motifs", params, &reply, &error) == URSATZ_OK && strcmp(str(reply.json, "project_id"), project) == 0, "project.motifs answers");
+    const cJSON *tracks = member(reply.json, "tracks");
+    int theme_tracks = 0, piece_tracks = 0;
+    const cJSON *track;
+    cJSON_ArrayForEach(track, tracks) {
+        theme_tracks += strcmp(str(track, "type"), "theme") == 0;
+        piece_tracks += strcmp(str(track, "type"), "piece") == 0;
+        check(str(track, "item_id")[0] != '\0' && str(track, "name")[0] != '\0' && num(track, "version") >= 1, "a track has its id, name and version");
+    }
+    check(cJSON_GetArraySize(tracks) == 3 && theme_tracks == 2 && piece_tracks == 1, "there are three tracks: two themes and the piece");
+    const cJSON *motifs = member(reply.json, "motifs");
+    check(cJSON_GetArraySize(motifs) == 3, "the third motif, the second and the Hornet of the first project have a family each");
+    const cJSON *first = cJSON_GetArrayItem(motifs, 0);
+    const cJSON *third_family = NULL, *second_family = NULL, *hornet_family = NULL;
+    const cJSON *family;
+    cJSON_ArrayForEach(family, motifs) {
+        const char *root = str(member(family, "root"), "item_id");
+        third_family = strcmp(root, third) == 0 ? family : third_family;
+        second_family = strcmp(root, second) == 0 ? family : second_family;
+        hornet_family = strcmp(root, g_hornet) == 0 ? family : hornet_family;
+    }
+    check(first && third_family && second_family && hornet_family, "each root is named once");
+    check(third_family && strcmp(str(member(third_family, "root"), "name"), "Third") == 0 && strcmp(str(member(third_family, "root"), "project_id"), project) == 0 &&
+              cJSON_GetArraySize(member(third_family, "members")) == 4 && member_by_id(third_family, variant) != NULL && member_by_id(third_family, theme) != NULL &&
+              member_by_id(third_family, piece) != NULL && place_is(member_by_id(third_family, piece), "c"),
+          "the third motif's family holds the variant, the theme and the piece under it, in section c");
+    check(second_family && cJSON_GetArraySize(member(second_family, "members")) == 2 && member_by_id(second_family, piece) != NULL &&
+              place_is(member_by_id(second_family, piece), "d") && strcmp(str(member_by_id(second_family, piece), "parent"), second) == 0,
+          "the piece is also listed under the second motif, in section d");
+    check(hornet_family && strcmp(str(member(hornet_family, "root"), "project_id"), g_project) == 0 && cJSON_GetArraySize(member(hornet_family, "members")) == 1 &&
+              member_by_id(hornet_family, borrowing) != NULL && member_by_id(hornet_family, far_theme) == NULL && member_by_id(hornet_family, g_joined) == NULL,
+          "a motif of another project used by a track joins with its root's project, and only this project's members are kept");
+    workshop_reply_destroy(&reply);
+
+    check(query("project.motifs", "{\"project_id\":\"prj-missing\"}", &reply, &error) == URSATZ_ERR_NOT_FOUND, "an unknown project is not found");
+    check(query("project.motifs", "{}", &reply, &error) == URSATZ_ERR_REQUEST && strcmp(error.path, "/params/project_id") == 0, "project_id is required");
+}
+
 int main(void) {
     if (!harness_open(18989)) {
         return 1;
@@ -242,6 +345,7 @@ int main(void) {
     test_knight();
     test_other_roots();
     test_refusals();
+    test_project_motifs();
     harness_close();
     return test_finish("workshop_family");
 }

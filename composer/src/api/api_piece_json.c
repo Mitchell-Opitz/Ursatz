@@ -16,6 +16,7 @@
 #include <ursatz_composer/piece_reopen.h>
 #include <plan/plan_json.h>
 #include <plan/plan_state.h>
+#include <theory/markings/dynamics_rules.h>
 #include <ursatz_composer/regenerate.h>
 #include <ursatz_composer/render.h>
 
@@ -332,6 +333,11 @@ static cJSON *section_preferences_json(const ComposerPreferences *preferences) {
 }
 
 /* A row of a form whose sections the request gives: {id, part, function, letter, start, beats, cadence, heard, [in_scope], fill, source, [construction_text]}. */
+/* "dynamic": the word of the level a section plays at, when it has one (R-844). */
+static bool add_dynamic_json(cJSON *entry, int level) {
+    return level == 0 || cJSON_AddStringToObject(entry, "dynamic", standard_markings_dynamic_word(level));
+}
+
 static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
     cJSON *entry = cJSON_CreateObject();
     bool ok = entry && cJSON_AddStringToObject(entry, "id", row->section->description.id) &&
@@ -350,6 +356,7 @@ static cJSON *loop_row_json(const PieceSpec *request, const ApiPieceRow *row) {
                api_add(entry, "preferences", section_preferences_json(request->section_preferences[row->section_index]))) &&
               (!row->has_connect || add_connect_json(entry, row)) &&
               (row->section->description.accent_count == 0 || add_accents_json(entry, row)) &&
+              add_dynamic_json(entry, row->section->description.dynamic) &&
               ((!(row->section->fill == PIECE_FILL_BLUEPRINT && row->section->blueprint) && !row->has_connect) || add_blueprint_json(entry, request, row)) &&
               add_construction_text(entry, row) &&
               add_time_texts(entry, request, row, (double)row->section->description.beats);
@@ -611,6 +618,7 @@ static cJSON *size_row_json(const PieceSpec *request, const ApiPieceRow *row) {
               api_add(entry, "brightness", row->plan ? api_piece_brightness_json(row->plan, row->node) : cJSON_CreateNull()) &&
               api_add(entry, "repeat_of", string_or_null(row->repeat_of)) && api_add(entry, "upbeat", upbeat_json(row)) &&
               api_add(entry, "connective", row->connective < 0 ? cJSON_CreateNull() : cJSON_CreateBool(row->connective > 0)) &&
+              add_dynamic_json(entry, row->plan && plan_node_section(row->plan, row->node) ? plan_node_section(row->plan, row->node)->dynamic : 0) &&
               add_construction_text(entry, row) && add_time_texts(entry, request, row, api_piece_span_beats(request, row->length));
     if (!ok) {
         cJSON_Delete(entry);

@@ -2,6 +2,7 @@
 #define URSATZ_COMPOSER_API_PIECE_H
 
 #include <ursatz_composer/preferences.h>
+#include "api_passes.h"
 #include "harmony/connect_move.h"
 #include <stdbool.h>
 #include <stddef.h>
@@ -17,6 +18,7 @@
 #include <ursatz_composer/grow_form.h>
 #include <plan/plan_lanes.h>
 #include <ursatz_composer/motive.h>
+#include <ursatz_composer/lines.h>
 #include <ursatz_composer/piece.h>
 #include <ursatz_composer/piece_perform.h>
 #include <ursatz_composer/style.h>
@@ -97,6 +99,10 @@ typedef struct {
     bool has_scoring;
     PlanKeyboard keyboard; /* the request's "keyboard" (R-833), set on every plan the piece writes */
     bool has_keyboard;
+    LinesRequest lines; /* the request's "lines" (R-840), written on the game loop and its ending */
+    bool has_lines;
+    PassesRequest passes; /* the request's "passes" (R-845), resolved onto the loop and its ending */
+    bool has_passes;
     const UrsatzJob *job;
     const KnowledgeSnapshot *knowledge; /* the call context's; set by api_piece_read_request, must outlive the request */
     const CommonPracticeMaterials *materials; /* its common-practice materials, resolved once for the call; as long-lived */
@@ -159,6 +165,9 @@ typedef struct {
     size_t version_count;
     unsigned long seed;
     PieceParts parts; /* a compound form: its parts composed (versions[0].parts points here) */
+    LinesReport lines_report; /* what the lines written over the loop (or the form's first plan) reported (R-840) */
+    bool has_lines_report;
+    ApiPassesRefusal passes_refusal; /* why the request's passes were refused against the loop's lines (R-845), path empty for none */
 } PieceMade;
 
 void api_piece_version_destroy(PieceVersion *version);
@@ -199,12 +208,28 @@ UrsatzStatus api_piece_regenerate_loop(const PieceSpec *request, const PieceEdit
 /* The ending version built from the loop plan with seed + 20 (compose_run on the plan piece_build_ending makes). */
 PieceResult api_piece_compose_ending(const PieceSpec *request, bool check, unsigned long seed, PieceMade *piece);
 
+/* One plan composed with the request's config: the first version, or the ending built from it (compose_run, then `composed` is set). */
+PieceResult api_piece_compose_version(const PieceSpec *request, bool check, unsigned long seed, PieceVersion *version);
+
+/*
+ * The lines of the request (R-840, api_piece_lines.c). api_piece_write_lines writes them over `plan` from `from` to `to` (both zero: the
+ * whole plan; see lines_write) and reports into `report` when it is not NULL; PIECE_ERR_BAD_REQUEST for a plan error, PIECE_ERR_ALLOC.
+ * api_piece_strip_lines removes the lane spans of the line voices (the layers 11 to 28, the harmony line 31, the counter-melody 32, the
+ * drums 41 to 48) that start within `within`, only the drums with `drums_only`. api_piece_compose_ending_lines builds the ending version
+ * of a game loop that has lines: composed from `bare` (the loop before its lines, destroyed here), then built again from the loop with its
+ * lines, each ending section given the composed one with plan_graft_section, the loop's lines table set on it and the lines written from
+ * the first ending section on; it replaces versions[1].plan.
+ */
+PieceResult api_piece_write_lines(const PieceSpec *request, Plan *plan, unsigned long seed, Rational from, Rational to, LinesReport *report);
+PieceResult api_piece_strip_lines(Plan *plan, PlanSpan within, bool drums_only);
+PieceResult api_piece_compose_ending_lines(const PieceSpec *request, bool check, unsigned long seed, PieceMade *piece, Plan *bare);
+
 /* The version as the document has it: {"plan": null, "sections": [...], "score", "seam", "analyzer_check", "style_distance"}. */
 cJSON *api_piece_version_json(const PieceSpec *request, const PieceVersion *version);
 
-/* The loop's region: from the start of the first body section to the end of the last section of the loop. */
+/* The loop's region: from the start of the first body section to the end of the last section of the loop; in the performance when the plan has passes (R-845). */
 bool api_piece_loop_region(const Plan *plan, Rational *start, Rational *end);
-/* {"start": "2/1", "end": "14/1"} of the region of the plan, or NULL when it has none. */
+/* {"start": "2/1", "end": "14/1"} of the region of the plan, or NULL when it has none; a plan with passes adds "body_end" (the end of the last pass's last body section). */
 cJSON *api_piece_loop_json(const Plan *plan);
 
 /*
@@ -215,6 +240,20 @@ UrsatzStatus api_piece_musicxml(const KnowledgeSnapshot *knowledge, const PieceS
 
 /* The plan as a cJSON object, or NULL when it cannot be written. */
 cJSON *api_piece_plan_object(const KnowledgeSnapshot *knowledge, const Plan *plan);
+
+/*
+ * The response member `passes` of the loop version (R-845): {"count", "intro": {"dynamic"?, "rests"}, "rows": [{"pass", "start", "end", "text",
+ * "length_text", "dynamic"?, "plays", "rests", "octave": [{"line", "by"}]}], "ending": {...}}, the lines by id and the positions in the time of
+ * the result's `loop`. NULL when the loop has no passes or on failure.
+ */
+cJSON *api_passes_json(const PieceSpec *request, const PieceMade *piece);
+
+/*
+ * Adds the intensity of the loop's passes to the `passes` object api_passes_json built (R-846 (3), (4)): "intensity" ({numerator, denominator}, or null for a
+ * span with no notes or a measure the weights refuse) on the intro, the ending, each row and each of a row's "sections" ({"id", "intensity"}), the top-level
+ * "energy" and "holds" (the rows' intensities follow it). `voices` is the mask of the inner voices the loop has. False on failure.
+ */
+bool api_passes_add_intensity(const PieceSpec *request, const Plan *loop, uint64_t voices, cJSON *passes);
 
 /* The failure of a piece no seed composed: what the last try ran into. */
 UrsatzStatus api_piece_fail_compose(const PieceSpec *request, PieceResult result, const PieceMade *last,

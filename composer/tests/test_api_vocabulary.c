@@ -189,6 +189,17 @@ static void test_lists(void) {
         }
     }
 
+    /* The levels of a section's dynamic (R-844). */
+    static const char *const DYNAMIC_NAMES[] = {"pp", "p", "mp", "mf", "f", "ff"};
+    static const char *const DYNAMIC_LABELS[] = {"Pianissimo", "Piano", "Mezzo piano", "Mezzo forte", "Forte", "Fortissimo"};
+    const cJSON *dynamics = list("dynamics");
+    assert(cJSON_GetArraySize(dynamics) == 6);
+    for (int d = 0; d < 6; d++) {
+        const cJSON *level = cJSON_GetArrayItem(dynamics, d);
+        assert(strcmp(cJSON_GetObjectItemCaseSensitive(level, "name")->valuestring, DYNAMIC_NAMES[d]) == 0);
+        assert(strcmp(cJSON_GetObjectItemCaseSensitive(level, "label")->valuestring, DYNAMIC_LABELS[d]) == 0);
+    }
+
     /* The limits the command line shows are the library's. */
     const cJSON *limits = cJSON_GetObjectItemCaseSensitive(vocabulary, "limits");
     assert(cJSON_IsObject(limits));
@@ -871,7 +882,7 @@ static void test_refusals(void) {
 }
 
 int main(void) {
-    assert(strcmp(composer_api_version(), "4.16") == 0);
+    assert(strcmp(composer_api_version(), "4.17") == 0);
     test_lists();
     test_round_trip();
     test_slot_rules();

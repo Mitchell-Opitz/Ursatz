@@ -988,60 +988,12 @@ static UrsatzStatus theme_prepare(ThemeState *state, const UrsatzJob *job, ApiOu
     return URSATZ_OK;
 }
 
-/* The response's "lines": one report a theme, {"harmony": {notes, thirds, sixths, held, chord, rests}} for each line the request asked for. */
+/* The response's "lines": one report a theme (api_lines_report_json). */
 static cJSON *lines_reports_json(const LinesReport *reports, size_t count) {
     cJSON *array = cJSON_CreateArray();
     for (size_t t = 0; array && t < count; t++) {
-        cJSON *item = cJSON_CreateObject();
-        bool ok = item != NULL;
-        if (ok && reports[t].has_harmony) {
-            const LinesHarmonyReport *h = &reports[t].harmony;
-            cJSON *harmony = cJSON_CreateObject();
-            ok = harmony && cJSON_AddNumberToObject(harmony, "notes", (double)h->notes) && cJSON_AddNumberToObject(harmony, "thirds", (double)h->thirds) &&
-                 cJSON_AddNumberToObject(harmony, "sixths", (double)h->sixths) && cJSON_AddNumberToObject(harmony, "held", (double)h->held) &&
-                 cJSON_AddNumberToObject(harmony, "chord", (double)h->chord) && cJSON_AddNumberToObject(harmony, "rests", (double)h->rests) &&
-                 cJSON_AddItemToObject(item, "harmony", harmony);
-            if (!ok) {
-                cJSON_Delete(harmony);
-            }
-        }
-        if (ok && reports[t].has_counter) {
-            const LinesCounterReport *c = &reports[t].counter;
-            cJSON *counter = cJSON_CreateObject();
-            ok = counter && cJSON_AddNumberToObject(counter, "onsets", (double)c->onsets) && cJSON_AddNumberToObject(counter, "notes", (double)c->notes) &&
-                 cJSON_AddNumberToObject(counter, "rests", (double)c->rests) && cJSON_AddItemToObject(item, "counter_melody", counter);
-            if (!ok) {
-                cJSON_Delete(counter);
-            }
-        }
-        if (ok && reports[t].layer_count > 0) {
-            static const char *const NAMES[] = {"chords", "bass", "arpeggio", "pad"};
-            cJSON *layers = cJSON_CreateArray();
-            ok = layers && cJSON_AddItemToObject(item, "layers", layers);
-            if (!ok) {
-                cJSON_Delete(layers);
-            }
-            for (size_t l = 0; ok && l < reports[t].layer_count; l++) {
-                const LinesLayerReport *r = &reports[t].layers[l];
-                cJSON *one = cJSON_CreateObject();
-                ok = one && cJSON_AddStringToObject(one, "id", r->id) && cJSON_AddStringToObject(one, "layer", NAMES[r->layer]) &&
-                     cJSON_AddNumberToObject(one, "spans", (double)r->spans) && cJSON_AddNumberToObject(one, "empty", (double)r->empty) &&
-                     cJSON_AddItemToArray(layers, one);
-                if (!ok) {
-                    cJSON_Delete(one);
-                }
-            }
-        }
-        if (ok && reports[t].has_drums) {
-            const LinesDrumsReport *d = &reports[t].drums;
-            cJSON *drums = cJSON_CreateObject();
-            ok = drums && cJSON_AddStringToObject(drums, "groove", d->groove) && cJSON_AddNumberToObject(drums, "bars", (double)d->bars) &&
-                 cJSON_AddNumberToObject(drums, "notes", (double)d->notes) && cJSON_AddItemToObject(item, "drums", drums);
-            if (!ok) {
-                cJSON_Delete(drums);
-            }
-        }
-        if (!ok || !cJSON_AddItemToArray(array, item)) {
+        cJSON *item = api_lines_report_json(&reports[t]);
+        if (!item || !cJSON_AddItemToArray(array, item)) {
             cJSON_Delete(item);
             cJSON_Delete(array);
             return NULL;
@@ -1087,7 +1039,7 @@ UrsatzStatus composer_api_theme(const ComposerContext *context, const char *requ
         }
         for (size_t t = 0; status == URSATZ_OK && t < state.run.made; t++) {
             /* the lines are written on each theme's plan after its composition, so the compose run and the critic hear the theme as composed */
-            PlanResult written = lines_write(state.run.themes[t].plan, &state.lines, &chords, state.run.themes[t].seed, &line_reports[t]);
+            PlanResult written = lines_write(state.run.themes[t].plan, &state.lines, &chords, state.run.themes[t].seed, (Rational){0, 1}, (Rational){0, 1}, &line_reports[t]);
             if (written != PLAN_OK) {
                 status = written == PLAN_ERR_ALLOC ? api_fail_alloc(&out->error)
                                                    : api_fail(&out->error, URSATZ_ERR_INTERNAL, "/lines", "cannot write the lines of the theme");

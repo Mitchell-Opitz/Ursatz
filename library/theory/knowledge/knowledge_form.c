@@ -88,8 +88,11 @@ static KnowledgeStatus read_contrast(Slot *slot, const cJSON *content, const cha
 KnowledgeStatus knowledge_form_read_function(Slot *slot, const cJSON *entry, const char *subtype, const char *path, char *message,
                                              size_t message_size) {
     const char *id = slot->entry.id;
+    if (subtype != NULL && strcmp(subtype, "arrangement-role") == 0) {
+        return knowledge_arrangement_read(slot, entry, path, message, message_size);
+    }
     if (subtype == NULL || strcmp(subtype, "formal-function") != 0) {
-        knowledge_fail(message, message_size, path, id, "subtype", subtype == NULL ? "missing" : "not formal-function");
+        knowledge_fail(message, message_size, path, id, "subtype", subtype == NULL ? "missing" : "not formal-function or arrangement-role");
         return KNOWLEDGE_ERR_FIELD;
     }
     const cJSON *content = knowledge_member(entry, "content");

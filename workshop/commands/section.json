@@ -358,6 +358,21 @@
           ]
         },
         {
+          "name": "dynamic",
+          "type": "enum",
+          "required": false,
+          "help": "The level its notes are played at, or none to remove it.",
+          "values": [
+            "pp",
+            "p",
+            "mp",
+            "mf",
+            "f",
+            "ff",
+            "none"
+          ]
+        },
+        {
           "name": "pickup",
           "type": "rational",
           "required": false,

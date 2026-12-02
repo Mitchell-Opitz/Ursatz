@@ -8,7 +8,8 @@ import { buildConstructionBlock, buildThemeAccompanimentSection, buildThemeBrief
 import { shell } from "./shell-context.js";
 import { buildSettingsSection } from "./settings-panel.js";
 import { queryResult } from "../core/api.js";
-import { mountPianoPanel } from "./lines-view.js";
+import { mountLinesPanel } from "./lines-view.js";
+import { mountPassesPanel } from "./passes-view.js";
 
 /* The Pieces view's editor (P17, R-169, R-174): the header, the structure strip and the section editor of a piece,
  * mounted in the piece detail of materials-view.js. Pure parts are in pieces-model.js; the field builders
@@ -729,7 +730,7 @@ export function buildPieceResult(ctx) {
       musicxml: `${version.name}.musicxml`,
       subtitle: `piece · v${ctx.version} · ${version.name} version`,
       loop: looping ? { start: view.playLoop.start, end: view.playLoop.end } : null,
-      ending: ending ? { playback: ending.name, musicxml: `${ending.name}.musicxml`, bodyEnd: view.playLoop.bodyEnd } : null,
+      ending: ending ? { playback: ending.name, musicxml: `${ending.name}.musicxml`, bodyEnd: view.playLoop.bodyEnd, from: view.playLoop.endingFrom } : null,
     });
     for (const button of tabs.children) {
       button.classList.toggle("selected", button.dataset.which === version.name);
@@ -744,9 +745,13 @@ export function buildPieceResult(ctx) {
   if (view.versions.length > 0) {
     showScore(view.versions[0]);
   }
-  /* The current version takes the piano choices (R-837): playable hands, the pedal, and the findings of its result. */
+  /* The current version takes the lines, the instruments and the piano choices (R-824, R-837, R-849), and the findings of its result. */
   if (ctx.statusEl && ctx.saved) {
-    mountPianoPanel(section, { id: ctx.id, item: { id: ctx.id, current_version: ctx.version }, data: { body: ctx.piece }, rerender: ctx.saved });
+    mountLinesPanel(section, { id: ctx.id, item: { id: ctx.id, current_version: ctx.version }, data: { body: ctx.piece }, rerender: ctx.saved });
+  }
+  /* A game loop's passes (R-845, R-849): how many times the body plays, the energy and the lines each pass plays. A sized form has none. */
+  if (editable) {
+    mountPassesPanel(section, { id: ctx.id, item: { id: ctx.id, current_version: ctx.version }, data: { body: ctx.piece }, rerender: ctx.saved });
   }
   if (ctx.statusEl && ctx.saved) {
     section.appendChild(buildPieceActions(ctx, state, view.versions.length > 0 ? view.versions[0].view.rows : []));
@@ -1134,6 +1139,8 @@ export function buildPieceEditor(ctx) {
         : null;
     /* The section's own accompaniment (R-834): a pattern in place of the piece's. */
     const accompaniment = themeField(controls, "Accompaniment", themeSelect(PiecesModel.sectionAccompaniments(), section.accompaniment || ""));
+    /* The level its notes are played at (R-844): none, or one of the vocabulary's. */
+    const dynamic = themeField(controls, "Dynamic", themeSelect(PiecesModel.sectionDynamics(), section.dynamic || ""));
     sectionFields["section.letter"] = letter;
     sectionFields["section.beats"] = bars;
     sectionFields["section.pickup"] = pickup;
@@ -1152,6 +1159,7 @@ export function buildPieceEditor(ctx) {
       section.cadence = cadence.value || null;
       section.function = functionSelect ? functionSelect.value : "";
       section.accompaniment = accompaniment.value;
+      section.dynamic = dynamic.value;
       showDefaultCadence();
       drawStrip();
       drawInto();
@@ -1162,7 +1170,7 @@ export function buildPieceEditor(ctx) {
       extra.value = String(beats % per);
       syncSection();
     }
-    for (const control of [letter, bars, extra, pickup, cadence, accompaniment, ...(functionSelect ? [functionSelect] : [])]) {
+    for (const control of [letter, bars, extra, pickup, cadence, accompaniment, dynamic, ...(functionSelect ? [functionSelect] : [])]) {
       control.addEventListener("input", syncSection);
     }
     controls.append(lengthEl, list);
@@ -1363,7 +1371,7 @@ export function buildPieceEditor(ctx) {
       const name = String(planned.name || planned.letter || at);
       let overlay = state.overlays.find((entry) => entry.name === name);
       if (!overlay) {
-        overlay = { name, region: PiecesModel.emptyRegion(), harmony: PiecesModel.emptyHarmony(), accompaniment: "", fill: PiecesModel.emptyFill() };
+        overlay = { name, region: PiecesModel.emptyRegion(), harmony: PiecesModel.emptyHarmony(), accompaniment: "", dynamic: "", fill: PiecesModel.emptyFill() };
         state.overlays.push(overlay);
       }
       const details = element("details", "piece-fill");
@@ -1380,6 +1388,10 @@ export function buildPieceEditor(ctx) {
         const overlayAccompaniment = themeField(details, "Accompaniment", themeSelect(PiecesModel.sectionAccompaniments(), overlay.accompaniment || ""));
         overlayAccompaniment.addEventListener("input", () => {
           overlay.accompaniment = overlayAccompaniment.value;
+        });
+        const overlayDynamic = themeField(details, "Dynamic", themeSelect(PiecesModel.sectionDynamics(), overlay.dynamic || ""));
+        overlayDynamic.addEventListener("input", () => {
+          overlay.dynamic = overlayDynamic.value;
         });
         const fillBody = element("div");
         const kind = themeField(details, "Fill with", themeSelect(PiecesModel.FILL_KINDS, overlay.fill.kind));

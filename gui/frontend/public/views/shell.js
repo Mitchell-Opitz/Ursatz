@@ -12,6 +12,7 @@ import { mountProjectPicker, refreshMaterialsView, renderMaterialsDetail, render
 import { openSubject, renderSubjectsView } from "./subjects-view.js";
 import { reloadMotiveLinkRuns, renderMotiveLinksView } from "./motive-links-view.js";
 import { refreshHarmonyLab, renderHarmonyLabView } from "./harmony-lab-view.js";
+import { renderProjectView } from "./project-view.js";
 import { refreshPatterns, renderPatternsView } from "./patterns-view.js";
 import { refreshPresets, renderPresetsView } from "./presets-view.js";
 import { setShell } from "./shell-context.js";
@@ -27,6 +28,7 @@ const TOOLS = [
   { id: "motifs", label: "Motifs", active: false, render: () => renderMaterialsView("motif") },
   { id: "themes", label: "Themes", active: false, render: () => renderMaterialsView("theme") },
   { id: "pieces", label: "Work", active: false, render: () => renderMaterialsView("piece") },
+  { id: "project", label: "Project", active: false, render: renderProjectView },
   { id: "harmony", label: "Harmony Lab", active: false, render: renderHarmonyLabView },
   { id: "patterns", label: "Patterns", active: false, render: renderPatternsView },
   { id: "presets", label: "Presets", active: false, render: renderPresetsView },
@@ -181,7 +183,7 @@ function startFollowingEvents() {
     }, 300));
   }
   const reloadLibrary = () => later("library", () => activeToolId() === "library" && loadLibraryPieces());
-  const reloadMaterials = () => later("materials", () => ["motifs", "themes", "pieces"].includes(activeToolId()) && refreshMaterialsView());
+  const reloadMaterials = () => later("materials", () => ["motifs", "themes", "pieces", "project"].includes(activeToolId()) && refreshMaterialsView());
   const reloadCollections = () => later("collections", () => activeToolId() === "corpus" && renderCorpusView());
   const reloadSubjects = () =>
     later("subjects", () => {

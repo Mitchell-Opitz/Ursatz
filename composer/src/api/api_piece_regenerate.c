@@ -14,6 +14,7 @@
 #include <ursatz_composer/form_return.h>
 #include <ursatz_composer/export.h>
 #include <ursatz_composer/piece_reopen.h>
+#include <plan/plan_edit.h>
 #include <plan/plan_json.h>
 #include <plan/plan_state.h>
 #include <ursatz_composer/regenerate.h>
@@ -242,6 +243,12 @@ UrsatzStatus api_piece_regenerate_loop(const PieceSpec *request, const PieceEdit
                                          PieceVersion *loop, PieceResult *result, UrsatzError *error) {
     memset(loop, 0, sizeof(*loop));
     *result = PIECE_OK;
+    if (request->has_lines && request->lines.layer_count > 0) {
+        *result = PIECE_ERR_BAD_REQUEST;
+        return api_fail(error, URSATZ_ERR_UNSATISFIABLE, "/request/lines/layers",
+                        "layers replace the accompaniment, so a section with layers cannot be written again: compose the piece again, or take "
+                        "the layers out first");
+    }
     if (!edit->section) {
         /* The plan is complete: nothing is composed, so the loop version has no outcome to report. */
         PlanJsonError plan_error;
@@ -265,6 +272,18 @@ UrsatzStatus api_piece_regenerate_loop(const PieceSpec *request, const PieceEdit
         *result = PIECE_ERR_BAD_REQUEST;
         return status;
     }
+    /* The lines (R-840): the drums are written again over the whole loop and the other lines over the section, so both are taken out first. */
+    PlanSpan section_span = {{0, 1}, {0, 1}};
+    if (request->has_lines) {
+        section_span = plan_node_span(plan, piece_section_find(plan, edit->section));
+        if (api_piece_strip_lines(plan, plan_node_span(plan, plan_root(plan)), true) != PIECE_OK ||
+            api_piece_strip_lines(plan, section_span, false) != PIECE_OK) {
+            free(targets);
+            plan_destroy(plan);
+            *result = PIECE_ERR_BAD_REQUEST;
+            return api_fail(error, URSATZ_ERR_INTERNAL, "/request/lines", "cannot take the lines out of the section");
+        }
+    }
     api_piece_config_blueprints(request, plan, blueprints, &settings, &config);
     RegenerateResult ran = plan_regenerate_all(plan, targets, count, &config, &loop->outcome);
     free(targets);
@@ -281,6 +300,21 @@ UrsatzStatus api_piece_regenerate_loop(const PieceSpec *request, const PieceEdit
         *result = PIECE_ERR_BAD_REQUEST;
         return api_refused(ran, what, error);
     }
+    if (request->has_lines) {
+        PieceSpec drums = *request;
+        drums.lines.has_harmony = false;
+        drums.lines.has_counter = false;
+        PieceSpec others = *request;
+        others.lines.has_drums = false;
+        Rational section_end = {0, 1};
+        plan_span_end(section_span, &section_end);
+        PieceResult written = drums.lines.has_drums ? api_piece_write_lines(&drums, plan, seed, (Rational){0, 1}, (Rational){0, 1}, NULL) : PIECE_OK;
+        written = written == PIECE_OK ? api_piece_write_lines(&others, plan, seed, section_span.start, section_end, NULL) : written;
+        if (written != PIECE_OK) {
+            *result = written;
+            return written == PIECE_ERR_ALLOC ? api_fail_alloc(error) : api_fail(error, URSATZ_ERR_INTERNAL, "/request/lines", "cannot write the lines of the section");
+        }
+    }
     return URSATZ_OK;
 }
 
@@ -292,7 +326,19 @@ UrsatzStatus api_piece_regenerate(const PieceSpec *request, const PieceEdit *edi
     piece->version_count = api_piece_version_count(request);
     UrsatzStatus status = api_piece_regenerate_loop(request, edit, check, seed, &piece->versions[0], result, error);
     if (status == URSATZ_OK && *result == PIECE_OK && piece->version_count == 2) {
-        *result = api_piece_compose_ending(request, check, seed, piece);
+        if (request->has_lines) {
+            /* the ending is composed from the regenerated loop with every line voice taken out, then built again with them (R-840) */
+            Plan *bare = NULL;
+            PlanSpan whole = plan_node_span(piece->versions[0].plan, plan_root(piece->versions[0].plan));
+            *result = plan_clone(piece->versions[0].plan, &bare) == PLAN_OK ? api_piece_strip_lines(bare, whole, false) : PIECE_ERR_ALLOC;
+            if (*result != PIECE_OK) {
+                plan_destroy(bare);
+                return status;
+            }
+            *result = api_piece_compose_ending_lines(request, check, seed, piece, bare); /* destroys bare */
+        } else {
+            *result = api_piece_compose_ending(request, check, seed, piece);
+        }
     }
     return status;
 }

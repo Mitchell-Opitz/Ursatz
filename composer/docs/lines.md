@@ -40,6 +40,16 @@ The lines table names each voice written: chords `{1.., "chords", <entry name>}`
 
 `drums` writes a K11 drum groove (`knowledge/pattern/omt.json`: `omt.pattern.rock-beat`, `four-on-the-floor`, `half-time`, `double-time`, `dembow`, `triple-backbeat`, `compound-rock-beat`) over each section that is not material: each bar gets the groove's rows, and the section's last bar the fill rows when the groove has them. Each `x` is a note of its drum's General MIDI key at the start of its grid unit, one unit long; every hit has the one velocity (accents and dynamics are Later). Each drum is an inner voice over the section (owned by the section node), numbered from 41 in key order of the drums of the entry (rows and fill): the rock beat is kick 41, snare 42, floor tom 43, closed hat 44, high tom 45. The lines table has `{41.., "drums", <drum name>}` for each. With no arrangement the drums are written as a part `drums` (the kit, on MIDI channel 10) beside the piano ([arrangement.md](arrangement.md)); with an ensemble the slot that lists `drums` plays them. The report has `"drums": {"groove", "bars", "notes"}`.
 
+## Lines in pieces (R-840)
+
+A piece request takes the same `lines` member ([piece-request.md](piece-request.md)); the response's `lines` is the loop version's report. The lines are written after the version is composed and before it is performed:
+
+- **Key runs.** The chords of a section are read for each run of harmony spans in one key, so a connecting phrase that changes key has its harmony line, counter-melody and layers written in the key of each half. The seam and the material after it are left as they are: no line is written in them.
+- **The ending.** The ending version is built from the loop as it was before its lines were written, composed, and given the lines again, so its intro and body lines are the loop's and its closing section has its own.
+- **Sizes and compound forms.** A form with sizes writes the lines on the version; a compound form writes them on each part with the part's own seed, and the plan the performance makes carries the parts' lines table.
+- **Regenerate.** Regenerating a section of a loop with lines strips the section's line voices and the drums of the whole loop, composes the section, writes the drums over the loop and the other lines over the section. The other sections' lines are unchanged. A loop whose lines have `layers` is refused (`/request/lines/layers`): "layers replace the accompaniment, so a section with layers cannot be written again: compose the piece again, or take the layers out first". The response of a regenerate has no `lines` report.
+- **Variations.** A request with lines is refused (`/request/lines`): variations of a section are made without lines.
+
 ## The report
 
 The response has `lines`, one entry for each theme: `{"harmony": {"notes", "thirds", "sixths", "held", "chord", "rests"}}`, the melody notes and how many were answered by a third, a sixth, a held note, a chord tone, or not at all. On the knight theme at seed 1 with the defaults it is 46 notes, 22 thirds, 16 sixths and 8 rests. The counter-melody adds `"counter_melody": {"onsets", "notes", "rests"}` (on the knight at seed 1: 40 onsets, 32 notes, 8 rests).

@@ -46,13 +46,17 @@ static DimensionResult check_span(const DimensionSpan *span) {
     return DIMENSION_OK;
 }
 
-/* The mean MIDI pitch: the sum over the count, exact. */
+/* The mean MIDI pitch of the pitched notes (a percussion note has none): the sum over the count, exact. A span with no pitched note is refused. */
 static DimensionResult measure_register(const DimensionSpan *span, Rational *out) {
     long long sum = 0;
+    long long pitched = 0;
     for (size_t i = 0; i < span->count; i++) {
-        sum += span->notes[i].pitch;
+        if (!span->notes[i].percussion) {
+            sum += span->notes[i].pitch;
+            pitched++;
+        }
     }
-    return from_rational(rational_make(sum, (long long)span->count, out));
+    return pitched == 0 ? DIMENSION_ERR_INVALID_INPUT : from_rational(rational_make(sum, pitched, out));
 }
 
 /* Notes per beat: the count over the span's length in beats. */
@@ -84,6 +88,9 @@ static DimensionResult measure_brightness(const DimensionSpan *span, Rational *o
         length[pc] = ZERO;
     }
     for (size_t i = 0; i < span->count; i++) {
+        if (span->notes[i].percussion) {
+            continue;
+        }
         int pc = ((span->notes[i].pitch - span->center) % 12 + 12) % 12;
         DimensionResult added = from_rational(rational_add(length[pc], span->notes[i].duration, &length[pc]));
         if (added != DIMENSION_OK) {
@@ -149,6 +156,9 @@ static DimensionResult measure_tension(const DimensionSpan *span, Rational *out)
     size_t cut_count = 0;
     DimensionResult result = DIMENSION_OK;
     for (size_t i = 0; result == DIMENSION_OK && i < span->count; i++) {
+        if (span->notes[i].percussion) {
+            continue;
+        }
         Rational end;
         result = from_rational(rational_add(span->notes[i].onset, span->notes[i].duration, &end));
         Rational edges[2] = {span->notes[i].onset, end};
@@ -170,6 +180,9 @@ static DimensionResult measure_tension(const DimensionSpan *span, Rational *out)
     for (size_t c = 0; result == DIMENSION_OK && c + 1 < cut_count; c++) {
         size_t sounding = 0;
         for (size_t i = 0; i < span->count; i++) {
+            if (span->notes[i].percussion) {
+                continue;
+            }
             Rational end;
             result = from_rational(rational_add(span->notes[i].onset, span->notes[i].duration, &end));
             if (result != DIMENSION_OK) {
@@ -211,12 +224,23 @@ static DimensionResult measure_tension(const DimensionSpan *span, Rational *out)
     return from_rational(rational_div(total, weight, out));
 }
 
+/* The mean level of the span's notes (R-843): 1 pp to 6 ff, an unmarked note counted 3 (mp, today's velocity). */
+static DimensionResult measure_dynamics(const DimensionSpan *span, Rational *out) {
+    long long sum = 0;
+    for (size_t i = 0; i < span->count; i++) {
+        sum += span->notes[i].dynamic == 0 ? 3 : span->notes[i].dynamic;
+    }
+    return from_rational(rational_make(sum, (long long)span->count, out));
+}
+
+static DimensionResult measure_intensity(const DimensionSpan *span, Rational *out);
+
 /* The name table of the dimensions (target architecture 5.3): a name and the function that measures it. */
 static const struct {
     const char *name;
     DimensionResult (*measure)(const DimensionSpan *span, Rational *out);
 } MEASURES[DIMENSION_COUNT] = {{"register", measure_register}, {"density", measure_density}, {"brightness", measure_brightness},
-    {"tension", measure_tension}};
+    {"tension", measure_tension}, {"dynamics", measure_dynamics}, {"intensity", measure_intensity}};
 
 const char *dimension_name(Dimension dimension) {
     return dimension >= 0 && dimension < DIMENSION_COUNT ? MEASURES[dimension].name : NULL;
@@ -231,6 +255,65 @@ DimensionResult dimension_measure(Dimension dimension, const DimensionSpan *span
     }
     DimensionResult result = check_span(span);
     return result == DIMENSION_OK ? MEASURES[dimension].measure(span, out) : result;
+}
+
+/*
+ * Intensity (R-843): the weighted mean of the shares of register, density, brightness, tension and dynamics, each share its measure made
+ * 0 to 1 against its own anchor and clamped (register (m - 36) / 48, density d / 8, brightness (b - 1) / 6, tension (t - 1) / 11,
+ * dynamics (l - 1) / 5). A dimension with weight 0 is not measured; one whose measure the span refuses (INVALID_INPUT) leaves both sums;
+ * no dimension kept, or a weight sum of 0, is refused. The weights are the span's (the intensity's own is not read), else the defaults.
+ */
+static DimensionResult measure_intensity(const DimensionSpan *span, Rational *out) {
+    static const unsigned DEFAULT_WEIGHTS[DIMENSION_COUNT] = DIMENSION_INTENSITY_DEFAULT_WEIGHTS;
+    static const long long FLOOR[DIMENSION_INTENSITY] = {36, 0, 1, 1, 1};
+    static const long long RANGE[DIMENSION_INTENSITY] = {48, 8, 6, 11, 5};
+    const unsigned *weights = span->weights != NULL ? span->weights : DEFAULT_WEIGHTS;
+    Rational total = ZERO;
+    Rational weight_sum = ZERO;
+    for (int dimension = 0; dimension < DIMENSION_INTENSITY; dimension++) {
+        if (weights[dimension] == 0) {
+            continue;
+        }
+        Rational measured;
+        DimensionResult result = MEASURES[dimension].measure(span, &measured);
+        if (result == DIMENSION_ERR_INVALID_INPUT) {
+            continue;
+        }
+        Rational floor_value;
+        Rational share;
+        Rational weight;
+        Rational part;
+        if (result == DIMENSION_OK) {
+            result = from_rational(rational_from_int(FLOOR[dimension], &floor_value));
+        }
+        if (result == DIMENSION_OK) {
+            result = from_rational(rational_sub(measured, floor_value, &share));
+        }
+        if (result == DIMENSION_OK) {
+            result = from_rational(rational_div(share, (Rational){RANGE[dimension], 1}, &share));
+        }
+        if (result != DIMENSION_OK) {
+            return result;
+        }
+        share = rational_cmp(share, ZERO) < 0 ? ZERO : rational_cmp(share, ONE) > 0 ? ONE : share;
+        result = from_rational(rational_from_int((long long)weights[dimension], &weight));
+        if (result == DIMENSION_OK) {
+            result = from_rational(rational_mul(share, weight, &part));
+        }
+        if (result == DIMENSION_OK) {
+            result = from_rational(rational_add(total, part, &total));
+        }
+        if (result == DIMENSION_OK) {
+            result = from_rational(rational_add(weight_sum, weight, &weight_sum));
+        }
+        if (result != DIMENSION_OK) {
+            return result;
+        }
+    }
+    if (rational_cmp(weight_sum, ZERO) <= 0) {
+        return DIMENSION_ERR_INVALID_INPUT;
+    }
+    return from_rational(rational_div(total, weight_sum, out));
 }
 
 /* |a - b| */

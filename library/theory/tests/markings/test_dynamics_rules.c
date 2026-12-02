@@ -85,6 +85,18 @@ static void test_dynamic_change(void) {
     assert(standard_markings_dynamic_change(NULL) == DYNAMIC_CHANGE_NONE);
 }
 
+static void test_levels(void) {
+    const char *words[] = {"pp", "p", "mp", "mf", "f", "ff"};
+    for (int i = 0; i < 6; i++) {
+        assert(standard_markings_dynamic_level(words[i]) == i + 1);
+        assert(strcmp(standard_markings_dynamic_word(i + 1), words[i]) == 0);
+    }
+    assert(standard_markings_dynamic_level("ppp") == 0 && standard_markings_dynamic_level("fff") == 0);
+    assert(standard_markings_dynamic_level("loud") == 0 && standard_markings_dynamic_level("") == 0 && standard_markings_dynamic_level("MF") == 0);
+    assert(standard_markings_dynamic_level(NULL) == 0);
+    assert(standard_markings_dynamic_word(0) == NULL && standard_markings_dynamic_word(7) == NULL && standard_markings_dynamic_word(-1) == NULL);
+}
+
 int main(void) {
     test_loudness_order();
     test_full_names_match_abbreviations();
@@ -92,6 +104,7 @@ int main(void) {
     test_mezzo_is_moderate();
     test_case_and_unrecognized();
     test_dynamic_change();
+    test_levels();
     printf("test_dynamics_rules (standard-markings): ok\n");
     return 0;
 }

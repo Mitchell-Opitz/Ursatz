@@ -179,10 +179,10 @@ static void defaults_round_trip(void) {
     text = cJSON_PrintUnformatted(cJSON_GetObjectItemCaseSensitive(document, "blueprint"));
     assert(text && strcmp(text, DEFAULT_BLUEPRINT) == 0);
     cJSON_free(text);
-    /* The whole document is the eight groups, in this order. */
+    /* The whole document is the nine groups, in this order. */
     text = cJSON_PrintUnformatted(document);
     char whole[8192];
-    snprintf(whole, sizeof(whole), "{\"melody\":%s,\"motif\":%s,\"development\":%s,\"candidates\":%s,\"critic\":%s,\"harmony\":%s,\"blueprint\":%s,\"texture\":{\"waive\":[]}}",
+    snprintf(whole, sizeof(whole), "{\"melody\":%s,\"motif\":%s,\"development\":%s,\"candidates\":%s,\"critic\":%s,\"harmony\":%s,\"blueprint\":%s,\"texture\":{\"waive\":[]},\"intensity\":{\"weights\":{\"register\":1,\"density\":1,\"brightness\":0,\"tension\":0,\"dynamics\":1}}}",
              DEFAULT_MELODY, DEFAULT_MOTIF, DEFAULT_DEVELOPMENT, DEFAULT_CANDIDATES, DEFAULT_CRITIC, DEFAULT_HARMONY, DEFAULT_BLUEPRINT);
     assert(text && strcmp(text, whole) == 0);
     cJSON_free(text);
@@ -653,6 +653,29 @@ static void waive_and_reverse(void) {
     assert(strstr(message, "is not a soft rule group: melodic, against_bass") && strstr(message, "leaps, register"));
 }
 
+/* The intensity group (P76 B7, R-846): weights of the five dimensions, 0 to 20, written in the order of the dimensions, a change from the defaults, refused with a path. */
+static void intensity_group(void) {
+    ComposerPreferences read;
+    ComposerPreferences again;
+    char path[COMPOSER_PREFERENCES_PATH_MAX];
+    char message[COMPOSER_PREFERENCES_MESSAGE_MAX];
+    assert(read_text("{\"intensity\":{\"weights\":{\"dynamics\":5,\"register\":0,\"tension\":20}}}", &read, path, message));
+    assert(read.intensity.weights[0] == 0 && read.intensity.weights[1] == 1 && read.intensity.weights[2] == 0 && read.intensity.weights[3] == 20 &&
+           read.intensity.weights[4] == 5);
+    assert(!test_preferences_are_default(&read));
+    cJSON *document = composer_preferences_write(&read);
+    assert(document && composer_preferences_read(document, &again, path, sizeof(path), message, sizeof(message)));
+    assert(memcmp(again.intensity.weights, read.intensity.weights, sizeof(read.intensity.weights)) == 0);
+    char *text = cJSON_PrintUnformatted(cJSON_GetObjectItemCaseSensitive(document, "intensity"));
+    assert(text && strcmp(text, "{\"weights\":{\"register\":0,\"density\":1,\"brightness\":0,\"tension\":20,\"dynamics\":5}}") == 0);
+    cJSON_free(text);
+    cJSON_Delete(document);
+    refused("{\"intensity\":{\"weights\":{\"dynamics\":21}}}", "/intensity/weights/dynamics");
+    refused("{\"intensity\":{\"weights\":{\"colour\":1}}}", "/intensity/weights/colour");
+    refused("{\"intensity\":{\"weights\":[1]}}", "/intensity/weights");
+    refused("{\"intensity\":{\"scale\":1}}", "/intensity/scale");
+}
+
 /* The texture group (P73 B9, R-793): waive reads the words of the voicing checks, writes them back in the order of the enum, is a change from the defaults,
    and is refused at its path with the words. */
 static void texture_group(void) {
@@ -800,6 +823,7 @@ int main(void) {
     key_and_rule_tables();
     waive_and_reverse();
     texture_group();
+    intensity_group();
     candidates_group();
     critic_group();
     blueprint_group();

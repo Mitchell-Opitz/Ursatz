@@ -447,7 +447,7 @@ export async function themeMountScore(host, id, version, title, options) {
       const served = await ApiRequest.apiRequest("GET", ThemesModel.versionPlaybackUrl(id, version, o.ending.playback));
       const playback = served.ok ? served.data : null;
       if (playback) {
-        ending = { musicxmlUrl: files(o.ending.musicxml), playback, bodyEnd: o.ending.bodyEnd };
+        ending = { musicxmlUrl: files(o.ending.musicxml), playback, bodyEnd: o.ending.bodyEnd, from: o.ending.from };
       }
     } catch (error) {
       ending = null;

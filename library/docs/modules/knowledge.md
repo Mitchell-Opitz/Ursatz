@@ -84,6 +84,8 @@ const FormalFunction *fragment = type->ideas[2].function;
 
 A harmony id that is no progression-type entry, a contrast target that is no formal function, a beginning or ending of idea level or an idea of any other level refuses the build with `KNOWLEDGE_ERR_FIELD` and `<file>: <id>: <field>: <problem>`. Grow does not read the entries until P67 B5 and B6; the test `test_theme_shape_entries` pins the Composer's table to them.
 
+An `ArrangementRole` (subtype `arrangement-role`, R-841) says which lines of a game loop rest in a section role (`intro`, `body`, `turnaround`, `ending`; core or auxiliary) and the pass (1 to 4) each line role enters in; `knowledge_snapshot_arrangement_role(snapshot, code)`, `_count` and `_at` read them (`knowledge_arrangement.c`). The four `ursatz.json` entries are the default arrangement; a role word is one of the twelve line roles, each once, and a role or pass outside them refuses the build.
+
 ### Slot expectations (K8, P69c B1, R-749)
 
 An idea of the sentence and the period carries an optional `expect` object (`ThemeTypeIdea.expect`, `present` false for the seven hybrids, which have none). Each list is per unit of the idea, so its length is the idea's `units`:

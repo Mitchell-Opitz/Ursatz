@@ -17,6 +17,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [export.md](export.md): writing a plan as MIDI or MusicXML.
 - [theme-request.md](theme-request.md): the JSON request of the `theme` command and API entry.
 - [lines.md](lines.md): the lines pass: the harmony line, its report and the voice blocks (API 4.15).
+- [passes.md](passes.md): the passes of a game loop: the level, resting lines and octaves of each pass, the loop markers and the response (API 4.17).
 - [arrangement.md](arrangement.md): which parts play the lines: an ensemble or a part list, and export's `part`, `parts` and `realization` (API 4.15).
 - [keyboard.md](keyboard.md): the sustain pedal and the two hands of a piano part at render (the plan's `keyboard`), the request member `keyboard` and the `playability` report (P75, API 4.16).
 - [harmony-lab.md](harmony-lab.md): the harmony lab (P70): the reading grid for given chords on beats and half beats (API 4.10).
@@ -56,6 +57,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [critic.md](critic.md): the critic: the melody line of a candidate, the ten evaluators of her listening notes and the score (R-719, R-755).
 - [preferences-blueprint.md](preferences-blueprint.md): the blueprint group of the settings document: the weights of the blueprint generator and the blueprint motif strategy (R-750).
 - [preferences-texture.md](preferences-texture.md): the texture group of the settings document: `waive`, the voicing checks not held (P73, R-793).
+- [preferences-intensity.md](preferences-intensity.md): the intensity group of the settings document: the weights of the intensity report of a loop's passes (P76, R-846).
 - [preferences-motif.md](preferences-motif.md): the motif group of the settings document: every setting of the segments motive generator.
 - [accompaniment.md](accompaniment.md): the accompaniment operator.
 - [connecting-phrases.md](connecting-phrases.md): connecting moves.
@@ -97,6 +99,7 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [testing/p72-sweeps.md](testing/p72-sweeps.md): the purpose preset and joined motif sweeps, P72.
 - [testing/p74-sweep.md](testing/p74-sweep.md): the lines sweep: harmony, counter-melody, drums, layers and the band, P74.
 - [testing/p75-sweep.md](testing/p75-sweep.md): the piano playability sweep: pieces, K11 patterns and themes fitted to two hands, P75.
+- [testing/p76-sweep.md](testing/p76-sweep.md): the game loop sweep: lines, regenerate and passes, P76.
 - [analyzer-check.md](analyzer-check.md): the Analyzer check of a composed section.
 - [explain.md](explain.md): why each candidate was chosen or rejected.
 
@@ -112,3 +115,4 @@ Index of every Composer doc, grouped by what you want to do. Back to the [reposi
 - [changelog-archive-8.md](changelog-archive-8.md): the changelog entries of P60 and P59.
 - [changelog-archive-6.md](changelog-archive-6.md): the changelog entries of P45, L1 and P44.
 - [changelog-archive-9.md](changelog-archive-9.md): the changelog entries of P62 and P61.
+- [changelog-archive-10.md](changelog-archive-10.md): the changelog entries of P64 and P63.

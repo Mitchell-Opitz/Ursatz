@@ -90,9 +90,10 @@ The lines of a theme and the parts that play them
 
 | Command | Target | Params | Does |
 |---|---|---|---|
-| `lines.set` | `item:<id>@v<n>` | `[lines object]` | Set the lines (harmony, counter-melody, layers, drums) of a theme's request |
+| `lines.set` | `item:<id>@v<n>` | `[lines object]` | Set the lines (harmony, counter-melody, layers, drums) of a theme or piece |
 | `lines.arrange` | `item:<id>@v<n>` | `[arrangement object]` | Give the lines of a theme or piece to parts by an ensemble or a part list |
 | `lines.keyboard` | `item:<id>@v<n>` | `[keyboard object]` | Choose the hands and the sustain pedal of a theme's or piece's piano part |
+| `lines.passes` | `item:<id>@v<n>` | `[passes object]` | Set the passes of a game loop: how many, the energy and which lines play |
 | `lines.assign` | `item:<id>@v<n>` | `line string part string` | Move one line to one part of the arrangement |
 
 ## Links
@@ -139,7 +140,7 @@ Sections: add, remove, move, resize and set the sections of a piece version's re
 | `section.delete` | `item:<id>@v<n>` | `id string [note string]` | Remove a section from a piece's request |
 | `section.move` | `item:<id>@v<n>` | `id string [after string] [before string] [note string]` | Move a section after or before another |
 | `section.resize` | `item:<id>@v<n>` | `id string [bars int] [beats int] [note string]` | Change the length of a section |
-| `section.set` | `item:<id>@v<n>` | `id string [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda\|none] [cadence PAC\|IAC\|HC\|DC\|PC\|none] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [accompaniment object] [move pivot\|common-tone\|chromatic\|direct\|none] [smoothness smooth\|abrupt] [accents list] [blueprint object] [motive object] [note string]` | Change the role, letter, function, cadence, pickup, fill, region or harmony |
+| `section.set` | `item:<id>@v<n>` | `id string [role intro\|body\|turnaround\|ending] [letter string] [function transition\|coda\|none] [cadence PAC\|IAC\|HC\|DC\|PC\|none] [dynamic pp\|p\|mp\|mf\|f\|ff\|none] [pickup n/d] [fill empty\|motif\|blueprint] [region object] [harmony object] [accompaniment object] [move pivot\|common-tone\|chromatic\|direct\|none] [smoothness smooth\|abrupt] [accents list] [blueprint object] [motive object] [note string]` | Change the role, letter, function, cadence, pickup, fill, region or harmony |
 
 ## Settings
 

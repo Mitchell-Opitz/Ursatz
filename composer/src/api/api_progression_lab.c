@@ -733,13 +733,15 @@ static bool bar_measure(const Written *written, const LabRequest *lab, long bar,
                 notes[count].onset = from_bar;
                 rational_sub(end, start, &notes[count].duration);
                 notes[count].pitch = payload->notes[n].midi;
+                notes[count].dynamic = 0;
+                notes[count].percussion = false;
                 count++;
             }
         }
         free(ids);
     }
     DimensionSpan measured = {notes, count, written->bar_length, rational_ratio(1, (long long)lab->meter.beat_unit), dimension == DIMENSION_BRIGHTNESS,
-                              spelled_key_tonic_pitch_class(&lab->key), NULL};
+                              spelled_key_tonic_pitch_class(&lab->key), NULL, NULL};
     bool ok = count > 0 && dimension_measure(dimension, &measured, out) == DIMENSION_OK;
     free(notes);
     return ok;

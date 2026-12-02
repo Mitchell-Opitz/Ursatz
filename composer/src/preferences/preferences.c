@@ -74,6 +74,7 @@ void composer_preferences_default(ComposerPreferences *out) {
     composer_mixture_default(&out->harmony.mixture);
     composer_color_default(&out->harmony.color);
     blueprint_preferences_default(&out->blueprint);
+    out->intensity = (IntensitySettings){{1, 1, 0, 0, 1}};
 }
 
 /* Refuses with the path under the document, "melody/keep" for /melody/keep; "" is the document itself. */
@@ -859,6 +860,10 @@ bool composer_preferences_apply(const cJSON *object, ComposerPreferences *out, c
             if (!preferences_read_texture(item, out, &refusal)) {
                 return false;
             }
+        } else if (strcmp(item->string, "intensity") == 0) {
+            if (!preferences_read_intensity(item, out, &refusal)) {
+                return false;
+            }
         } else {
             return preferences_refuse(&refusal, item->string, "unknown member");
         }
@@ -1082,6 +1087,12 @@ cJSON *composer_preferences_write(const ComposerPreferences *preferences) {
         cJSON_Delete(document);
         return NULL;
     }
+    cJSON *intensity = preferences_write_intensity(preferences);
+    if (!intensity || !cJSON_AddItemToObject(document, "intensity", intensity)) {
+        cJSON_Delete(intensity);
+        cJSON_Delete(document);
+        return NULL;
+    }
     return document;
 }
 
@@ -1294,7 +1305,12 @@ static const ComposerPreferenceKey KEYS[] = {
     {"blueprint.climax.m7", COMPOSER_KEY_INTEGER, 0, WEIGHT_MAX, false, NULL},
     {"blueprint.range", COMPOSER_KEY_INTEGER, COMPOSER_PREFERENCES_BLUEPRINT_RANGE_MIN, COMPOSER_PREFERENCES_BLUEPRINT_RANGE_MAX, false, NULL},
     {"blueprint.candidates", COMPOSER_KEY_INTEGER, 1, COMPOSER_PREFERENCES_BLUEPRINT_CANDIDATES_MAX, false, NULL},
-    {"texture.waive", COMPOSER_KEY_WORDS, 0, 0, true, WORDS_TEXTURE_WAIVE}};
+    {"texture.waive", COMPOSER_KEY_WORDS, 0, 0, true, WORDS_TEXTURE_WAIVE},
+    {"intensity.weights.register", COMPOSER_KEY_INTEGER, 0, WEIGHT_MAX, false, NULL},
+    {"intensity.weights.density", COMPOSER_KEY_INTEGER, 0, WEIGHT_MAX, false, NULL},
+    {"intensity.weights.brightness", COMPOSER_KEY_INTEGER, 0, WEIGHT_MAX, false, NULL},
+    {"intensity.weights.tension", COMPOSER_KEY_INTEGER, 0, WEIGHT_MAX, false, NULL},
+    {"intensity.weights.dynamics", COMPOSER_KEY_INTEGER, 0, WEIGHT_MAX, false, NULL}};
 
 const ComposerPreferenceKey *composer_preferences_keys(size_t *count) {
     if (count) {

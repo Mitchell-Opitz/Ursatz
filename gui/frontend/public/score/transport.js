@@ -593,7 +593,7 @@ export function createTransport(host) {
       await startPlayback(player.state() === "stopped" ? 0 : undefined);
     }
     if (player.state() === "playing") {
-      player.playEnding(endingTimeline, opts.ending.bodyEnd);
+      player.playEnding(endingTimeline, opts.ending.bodyEnd, opts.ending.from);
     }
     syncTransport();
   }

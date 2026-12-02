@@ -110,6 +110,9 @@ UrsatzStatus api_piece_fail_compose(const PieceSpec *request, PieceResult result
         (void)piece_basic_idea(&request->request, &theme_bars, &idea_bars);
         return api_fail_motif_long(error, "/motive", request->request.motive, &request->request.meter, theme_bars, idea_bars);
     }
+    if (result == PIECE_ERR_BAD_REQUEST && last != NULL && last->passes_refusal.path[0]) {
+        return api_fail(error, URSATZ_ERR_REQUEST, last->passes_refusal.path, "%s", last->passes_refusal.message);
+    }
     if (result == PIECE_ERR_BAD_REQUEST) {
         return api_fail(error, URSATZ_ERR_REQUEST, "/request",
                         "this piece cannot be built as asked: a theme fill must be as long as its section, in the same meter and "
@@ -223,6 +226,16 @@ UrsatzStatus composer_api_piece(const ComposerContext *context, const char *requ
     }
     if (status == URSATZ_OK) {
         cJSON *document = api_piece_document(request, &piece, &edit, section, edit.text != NULL);
+        if (document && request->has_lines && piece.has_lines_report &&
+            !cJSON_AddItemToObject(document, "lines", api_lines_report_json(&piece.lines_report))) {
+            cJSON_Delete(document);
+            document = NULL;
+        }
+        if (document && request->has_passes && plan_passes(piece.versions[0].plan) != NULL &&
+            !cJSON_AddItemToObject(document, "passes", api_passes_json(request, &piece))) {
+            cJSON_Delete(document);
+            document = NULL;
+        }
         status = document ? api_piece_add_outputs(context->knowledge, document, request, &piece, &outputs, out) : api_fail_alloc(&out->error);
         if (status == URSATZ_OK) {
             status = api_piece_render_loop(context->knowledge, request, &piece, &outputs, out);

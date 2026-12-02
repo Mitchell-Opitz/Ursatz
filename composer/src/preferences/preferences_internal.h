@@ -61,4 +61,8 @@ cJSON *preferences_write_blueprint(const ComposerPreferences *preferences);
 bool preferences_read_texture(const cJSON *group, ComposerPreferences *preferences, const Refusal *refusal);
 cJSON *preferences_write_texture(const ComposerPreferences *preferences);
 
+/* The intensity group (P76 B7): reads the object into preferences (refusing with the path under "intensity"), and writes the group. */
+bool preferences_read_intensity(const cJSON *group, ComposerPreferences *preferences, const Refusal *refusal);
+cJSON *preferences_write_intensity(const ComposerPreferences *preferences);
+
 #endif

@@ -338,6 +338,7 @@ function newSection(state, part) {
     connect: null,
     accents: [],
     accompaniment: "",
+    dynamic: "",
   };
 }
 
@@ -627,6 +628,21 @@ function sectionAccompaniments() {
   return [{ value: "", label: "The piece's" }, ...Vocab.list("accompaniment_patterns")];
 }
 
+/* A section's own dynamic (R-844, R-849): the state holds "" (none) or one of the vocabulary's words, the request the word. */
+function dynamicFromState(value) {
+  const word = text(value);
+  return word !== "" && Vocab.list("dynamics").some((entry) => entry.name === word) ? word : null;
+}
+
+function dynamicFromBody(value) {
+  return dynamicFromState(value) || "";
+}
+
+/* The choices of a section's Dynamic select: none first (value empty), then the vocabulary's levels (listed by name). */
+function sectionDynamics() {
+  return [{ value: "", label: "None" }, ...Vocab.list("dynamics").map((entry) => ({ value: entry.name, label: entry.label }))];
+}
+
 /* The overlays of a sized form as the body keeps them: {name, region?, harmony?, accompaniment?, fill?} for each that has something. */
 function overlaysFromState(overlays) {
   const seen = new Set();
@@ -640,6 +656,7 @@ function overlaysFromState(overlays) {
     const region = regionFromState(overlay.region);
     const harmony = harmonyFromState(overlay.harmony);
     const accompaniment = accompanimentFromState(overlay.accompaniment);
+    const dynamic = dynamicFromState(overlay.dynamic);
     const fill = fillFromState(overlay.fill, true);
     if (region !== null) {
       entry.region = region;
@@ -649,6 +666,9 @@ function overlaysFromState(overlays) {
     }
     if (accompaniment !== null) {
       entry.accompaniment = accompaniment;
+    }
+    if (dynamic !== null) {
+      entry.dynamic = dynamic;
     }
     if (fill.kind !== "empty") {
       entry.fill = fill;
@@ -669,6 +689,7 @@ function overlaysFromBody(sections) {
       region: regionFromBody(entry.region),
       harmony: harmonyFromBody(entry.harmony),
       accompaniment: accompanimentFromBody(entry.accompaniment),
+      dynamic: dynamicFromBody(entry.dynamic),
       fill: fillFromBody(entry.fill),
     }));
 }
@@ -710,6 +731,11 @@ function sectionFromState(section, meter) {
   const accompaniment = accompanimentFromState(section.accompaniment);
   if (accompaniment !== null) {
     out.accompaniment = accompaniment;
+  }
+  /* A section without a dynamic has no member, so a piece saved before P76 is unchanged (R-844). */
+  const dynamic = dynamicFromState(section.dynamic);
+  if (dynamic !== null) {
+    out.dynamic = dynamic;
   }
   return out;
 }
@@ -800,7 +826,7 @@ function requestBodyOf(uses, piece) {
     const entry = {};
     if (sized) {
       entry.name = present(section.name) ? section.name : null;
-      copyMembers(section, entry, ["region", "harmony", "accompaniment"]);
+      copyMembers(section, entry, ["region", "harmony", "accompaniment", "dynamic"]);
       if (fill.kind !== "empty") {
         entry.fill = fill;
       }
@@ -811,7 +837,7 @@ function requestBodyOf(uses, piece) {
       entry.beats = present(section.beats) ? section.beats : null;
       entry.pickup = typeof section.pickup === "string" ? section.pickup : "0";
       entry.cadence = present(section.cadence) ? section.cadence : null;
-      copyMembers(section, entry, ["function", "region", "harmony", "connect", "accents", "accompaniment"]);
+      copyMembers(section, entry, ["function", "region", "harmony", "connect", "accents", "accompaniment", "dynamic"]);
       entry.fill = fill;
     }
     sections.push(entry);
@@ -841,8 +867,8 @@ function requestBodyOf(uses, piece) {
     request.without = piece.without;
   }
   request.tempo = present(piece.tempo) ? piece.tempo : null;
-  /* The members the commands write and the form does not show (lines.arrange, lines.keyboard) stay in the request when the form is saved. */
-  copyMembers(piece, request, ["arrangement", "keyboard"]);
+  /* The members the commands write and the form does not show (lines.set, lines.arrange, lines.keyboard, lines.passes) stay in the request when the form is saved. */
+  copyMembers(piece, request, ["arrangement", "keyboard", "lines", "passes"]);
   const body = { uses: Array.isArray(uses) ? uses : [], request };
   if (present(piece.brief)) {
     body.brief = piece.brief;
@@ -888,6 +914,8 @@ function pieceOfBody(body) {
     accompaniment: request.accompaniment,
     arrangement: request.arrangement,
     keyboard: request.keyboard,
+    lines: request.lines,
+    passes: request.passes,
     brief: body && body.brief !== undefined ? body.brief : null,
     style_weight: request.style_weight,
     without: request.without,
@@ -934,6 +962,12 @@ function bodyFromState(state) {
   if (present(s.keyboard)) {
     piece.keyboard = s.keyboard;
   }
+  if (present(s.lines)) {
+    piece.lines = s.lines;
+  }
+  if (present(s.passes)) {
+    piece.passes = s.passes;
+  }
   return requestBodyOf(s.uses, piece);
 }
 
@@ -978,6 +1012,7 @@ function stateFromBody(body, id) {
       connect: connectFromBody(section.connect),
       accents: accentsFromBody(section.accents),
       accompaniment: accompanimentFromBody(section.accompaniment),
+      dynamic: dynamicFromBody(section.dynamic),
     }));
   if (piece.motive && typeof piece.motive === "object" && text(piece.motive.item_id)) {
     state.motive = { item_id: piece.motive.item_id, version: Number(piece.motive.version) };
@@ -1005,6 +1040,12 @@ function stateFromBody(body, id) {
   }
   if (present(piece.keyboard)) {
     state.keyboard = piece.keyboard;
+  }
+  if (present(piece.lines)) {
+    state.lines = piece.lines;
+  }
+  if (present(piece.passes)) {
+    state.passes = piece.passes;
   }
   return state;
 }
@@ -1502,7 +1543,7 @@ function loopVersion(form) {
 }
 
 /* What loop playback needs, in whole notes: the loop region and where the last body section ends (the ending takes
- * over there: the last section whose role is a loop role other than the last), or null when the form has no loop, the
+ * over there: the loop's `body_end` when the loop has passes, else the last section whose role is a loop role other than the last), or null when the form has no loop, the
  * summary has none or no body section. */
 function playbackLoop(summary, form) {
   const s = summary && typeof summary === "object" ? summary : {};
@@ -1517,14 +1558,28 @@ function playbackLoop(summary, form) {
   }
   const bodyRoles = (Array.isArray(f.loop_roles) ? f.loop_roles : []).slice(0, -1);
   const unit = beatUnit(s.meter);
-  let bodyEnd = null;
-  for (const section of version.sections) {
-    const at = wholeNotes(section.start);
-    if (bodyRoles.includes(section.part) && at !== null && Number.isFinite(section.beats)) {
-      bodyEnd = Math.max(bodyEnd === null ? 0 : bodyEnd, at + section.beats / unit);
+  const bodyEndOf = (sections) => {
+    let found = null;
+    for (const section of sections) {
+      const at = wholeNotes(section.start);
+      if (bodyRoles.includes(section.part) && at !== null && Number.isFinite(section.beats)) {
+        found = Math.max(found === null ? 0 : found, at + section.beats / unit);
+      }
     }
+    return found;
+  };
+  let bodyEnd = bodyEndOf(version.sections);
+  /* A loop with passes says where the last pass's body ends: the ending takes over there (R-845, R-849). The ending version plays the body once, so the
+   * ending starts at its own body's end: `endingFrom`, written only when it is not the same place. */
+  const marked = loop ? wholeNotes(loop.body_end) : null;
+  bodyEnd = marked !== null ? marked : bodyEnd;
+  const after = (Array.isArray(f.versions) ? f.versions : []).find((entry) => entry.after === name);
+  const endingVersion = after && s.versions[after.value] && Array.isArray(s.versions[after.value].sections) ? s.versions[after.value] : null;
+  const endingFrom = endingVersion ? bodyEndOf(endingVersion.sections) : null;
+  if (bodyEnd === null) {
+    return null;
   }
-  return bodyEnd === null ? null : { start, end, bodyEnd };
+  return endingFrom !== null && Math.abs(endingFrom - bodyEnd) > 1e-9 ? { start, end, bodyEnd, endingFrom } : { start, end, bodyEnd };
 }
 
 /* The versions of a summary in the form's order, then any other: [{name, label, loop, after, view}]. */
@@ -1659,6 +1714,7 @@ const api = {
   regionFromState,
   harmonyFromState,
   sectionAccompaniments,
+  sectionDynamics,
   barBeats,
   newSection,
   addSection,

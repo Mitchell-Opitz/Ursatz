@@ -105,6 +105,25 @@ static void test_structure(void) {
     cJSON_Delete(loop);
 }
 
+/* section.set dynamic (P76 B8, R-847): a word from pp to ff is written, none takes it away. */
+static void test_dynamic(void) {
+    char *text = test_must_read_file(TEXT_LOOP_REQUEST, NULL);
+    cJSON *loop = cJSON_Parse(text);
+    free(text);
+    cJSON *set = NULL, *cleared = NULL;
+    UrsatzError error;
+    char note[200];
+    check(edit("section.set", loop, "{\"id\":\"a\",\"dynamic\":\"f\"}", &set, note, &error) == URSATZ_OK && strcmp(str(section_of(set, "a"), "dynamic"), "f") == 0 &&
+              strcmp(note, "set dynamic of section a") == 0,
+          "section.set dynamic f writes it");
+    check(edit("section.set", set, "{\"id\":\"a\",\"dynamic\":\"none\"}", &cleared, note, &error) == URSATZ_OK && !member(section_of(cleared, "a"), "dynamic"),
+          "section.set dynamic none takes it away");
+    cJSON_Delete(cleared);
+    cJSON_Delete(set);
+    check(!member(section_of(loop, "a"), "dynamic"), "the request edited is not changed");
+    cJSON_Delete(loop);
+}
+
 static void test_pure(void) {
     char *text = test_must_read_file(TEXT_LOOP_REQUEST, NULL);
     cJSON *loop = cJSON_Parse(text);
@@ -559,6 +578,7 @@ static void test_knight(void) {
 int main(void) {
     test_pure();
     test_structure();
+    test_dynamic();
     test_motive();
     if (!open_copy()) {
         return 1;

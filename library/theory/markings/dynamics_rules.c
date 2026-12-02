@@ -73,6 +73,21 @@ static bool parse_issimo(const char *text, const char *stem, int *out_count) {
     return true;
 }
 
+static const char *const LEVEL_WORDS[6] = {"pp", "p", "mp", "mf", "f", "ff"};
+
+int standard_markings_dynamic_level(const char *word) {
+    for (int i = 0; word != NULL && i < 6; i++) {
+        if (strcmp(word, LEVEL_WORDS[i]) == 0) {
+            return i + 1;
+        }
+    }
+    return 0;
+}
+
+const char *standard_markings_dynamic_word(int level) {
+    return level >= 1 && level <= 6 ? LEVEL_WORDS[level - 1] : NULL;
+}
+
 bool standard_markings_dynamic_rank(const char *marking, int *out_rank) {
     char text[MAX_MARKING];
     if (!normalize(marking, text)) {

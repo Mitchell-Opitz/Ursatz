@@ -180,7 +180,7 @@ UrsatzStatus api_piece_render_loop(const KnowledgeSnapshot *knowledge, const Pie
     }
     RenderedPlan rendered;
     PlanExportError detail;
-    if (plan_export_render(output, &rendered, &detail) != PLAN_EXPORT_OK) {
+    if (api_piece_render_plan(output, &rendered, &detail) != PLAN_EXPORT_OK) {
         return api_fail(&out->error, URSATZ_ERR_REQUEST, outputs->midi ? "/midi" : "/musicxml", "cannot render the plan");
     }
     UrsatzStatus status = URSATZ_OK;
@@ -200,7 +200,7 @@ UrsatzStatus api_piece_musicxml(const KnowledgeSnapshot *knowledge, const PieceS
     RenderedPlan rendered;
     PlanExportError detail;
     *out = NULL;
-    if (plan_export_render(plan, &rendered, &detail) != PLAN_EXPORT_OK) {
+    if (api_piece_render_plan(plan, &rendered, &detail) != PLAN_EXPORT_OK) {
         return api_fail(error, URSATZ_ERR_REQUEST, "/musicxml", "cannot render the plan");
     }
     UrsatzStatus status = URSATZ_OK;

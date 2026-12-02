@@ -6,7 +6,7 @@
   "commands": [
     {
       "name": "lines.set",
-      "summary": "Set the lines (harmony, counter-melody, layers, drums) of a theme's request",
+      "summary": "Set the lines (harmony, counter-melody, layers, drums) of a theme or piece",
       "target": "item",
       "base": true,
       "journaled": true,
@@ -16,7 +16,7 @@
           "name": "lines",
           "type": "object",
           "required": false,
-          "help": "The theme request's lines member: harmony, counter_melody, layers and drums. Left out, the lines are cleared."
+          "help": "The request's lines member: harmony, counter_melody, layers and drums. Left out, the lines are cleared."
         }
       ],
       "one_of": [],
@@ -63,6 +63,26 @@
       "reply": "The new version number.",
       "job": null,
       "example": "lines.keyboard item:thm-0123456789abcdef@v2\n  keyboard\n    pedal chords"
+    },
+    {
+      "name": "lines.passes",
+      "summary": "Set the passes of a game loop: how many, the energy and which lines play",
+      "target": "item",
+      "base": true,
+      "journaled": true,
+      "bytes": false,
+      "params": [
+        {
+          "name": "passes",
+          "type": "object",
+          "required": false,
+          "help": "The request's passes member: count, energy, peak, dynamics and lines. Left out, the passes are cleared."
+        }
+      ],
+      "one_of": [],
+      "reply": "The new version number.",
+      "job": null,
+      "example": "lines.passes item:pce-0123456789abcdef@v2\n  passes\n    count 3\n    energy rise"
     },
     {
       "name": "lines.assign",

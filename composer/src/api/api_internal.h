@@ -152,6 +152,9 @@ UrsatzStatus api_add_playability(cJSON *document, const Plan *plan, const Knowle
 UrsatzStatus api_read_lines(const cJSON *request, const KnowledgeSnapshot *knowledge, const char *meter, LinesRequest *out, bool *given,
                             UrsatzError *error);
 
+/* One report of lines as the response writes it (a theme's entry, a piece's); NULL on failure. */
+cJSON *api_lines_report_json(const LinesReport *report);
+
 /* A seed from the clock, for a request that gives none. */
 unsigned long api_default_seed(void);
 

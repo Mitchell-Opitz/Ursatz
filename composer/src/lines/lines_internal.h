@@ -29,15 +29,20 @@ typedef struct {
     size_t pc_count;
 } LinesChord;
 
-/* A section that is not material: its span, the pitch-class mask of its key's material, and the last bar of each of its phrases. */
+/* A section that is not material or seam: its span and the end of each of its phrases. */
 #define LINES_PHRASES_MAX 32
 typedef struct {
     NodeId node;
     PlanSpan span;
-    unsigned scale; /* 12-bit mask over pitch classes of the key's material */
     size_t phrase_count;
     Rational phrase_end[LINES_PHRASES_MAX]; /* where each phrase ends */
 } LinesSection;
+
+/* A stretch of the harmony in one key (consecutive chord spans with one tonic and one material): its span and the pitch-class mask of its material. */
+typedef struct {
+    PlanSpan span;
+    unsigned scale; /* 12-bit mask over pitch classes of the key's material */
+} LinesKeyRun;
 
 /* One lane span of the melody, with its notes in time order (indices into LinesContext.melody). */
 typedef struct {
@@ -57,6 +62,8 @@ typedef struct LinesContext {
     size_t chord_count;
     LinesSection *sections;
     size_t section_count;
+    LinesKeyRun *runs;
+    size_t run_count;
     LinesMelodySpan *melody_spans;
     size_t melody_span_count;
     Rational bar;         /* the length of a bar in whole notes */
@@ -68,10 +75,12 @@ typedef struct LinesContext {
 } LinesContext;
 
 /*
- * Reads the notes of the melody and the bass, the chords and the keys of every section of the plan that is not material, and its meter. False
- * (the context is left released) when the plan has no melody, no section or no meter, or on an allocation failure.
+ * Reads the notes of the melody and the bass, the chords and the keys of every section of the plan that is not material or seam, and its meter.
+ * Sections and melody spans starting before `from`, or at or after `to` when `to` is not 0, are not read; the bass is read whole (the
+ * writers test intervals against it). False (the context is left released) when the plan has no melody, no section or no meter, or on an
+ * allocation failure.
  */
-bool lines_read(const Plan *plan, const ComposerChords *chords, LinesContext *out);
+bool lines_read(const Plan *plan, const ComposerChords *chords, Rational from, Rational to, LinesContext *out);
 void lines_context_free(LinesContext *context);
 
 /* The MIDI number of the note of `notes` sounding at `at`, false for none. */
@@ -104,7 +113,7 @@ long long lines_bar_of(const LinesContext *context, Rational at);
  * the bass layer figures the bass lane. `layers` are 1 to LINES_LAYERS_MAX distinct layers, `reports` one for each. `context` is a read of the plan before.
  */
 PlanResult layers_write(Plan *plan, const LinesContext *context, const ComposerChords *chords, const LinesLayer *layers, size_t layer_count,
-                        FillRng *rng, LinesLayerReport *reports);
+                        FillRng *rng, LinesLayerReport *reports, Rational from, Rational to);
 
 /*
  * The drums (R-823, drums.c): the groove `groove_id` (a K11 groove of the plan's meter, read from the snapshot of `chords`) written over each section that is

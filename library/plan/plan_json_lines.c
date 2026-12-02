@@ -290,5 +290,6 @@ bool plan_json_read_lines_and_scoring(JsonReader *reader, const cJSON *document,
     if (reader->version < 6) {
         return true;
     }
-    return read_lines(reader, document, plan) && read_scoring(reader, document, plan) && read_keyboard(reader, document, plan);
+    return read_lines(reader, document, plan) && read_scoring(reader, document, plan) && read_keyboard(reader, document, plan) &&
+           plan_json_read_passes(reader, document, plan);
 }

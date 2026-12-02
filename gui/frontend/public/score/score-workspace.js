@@ -8,8 +8,10 @@
  *     document, noteXmlIds,      the analysis, for the layers and the inspector
  *     playbackUrl,               the piece's playback data (offset, sound)
  *     loop: {start, end},        a region (whole notes) that repeats without a gap
- *     ending: {musicxmlUrl, playback, bodyEnd},  the ending version: its score, its
- *                                playback data and where the body ends (whole notes);
+ *     ending: {musicxmlUrl, playback, bodyEnd, from?},  the ending version: its score, its
+ *                                playback data, where the body ends (whole notes) and,
+ *                                when the ending version's own body ends elsewhere
+ *                                (a loop with passes), where it does (from);
  *                                adds the Play ending button
  *     actions: [{label, onClick}],  extra toolbar buttons
  *     headerExtra,               an element shown under the toolbar

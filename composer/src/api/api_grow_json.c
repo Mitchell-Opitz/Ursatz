@@ -653,6 +653,8 @@ static bool idea_span(const Plan *plan, NodeId idea, const PlanMeter *meter, Dim
         notes[n].onset = payload->notes[n].offset;
         notes[n].duration = payload->notes[n].duration;
         notes[n].pitch = payload->notes[n].midi;
+        notes[n].dynamic = 0;
+        notes[n].percussion = false;
         if (rational_add(notes[n].onset, notes[n].duration, &note_end) != RATIONAL_OK) {
             return false;
         }

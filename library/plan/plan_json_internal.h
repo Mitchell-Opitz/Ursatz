@@ -57,6 +57,9 @@ cJSON *plan_json_lines_json(const PlanLines *lines);
 cJSON *plan_json_scoring_json(const PlanScoring *scoring);
 cJSON *plan_json_keyboard_json(const PlanKeyboard *keyboard);
 bool plan_json_read_lines_and_scoring(JsonReader *reader, const cJSON *document, Plan *plan);
+/* The `passes` member (plan_json_passes.c): written after `keyboard` when the plan has passes, read after it (R-845). */
+cJSON *plan_json_passes_json(const PlanPasses *passes);
+bool plan_json_read_passes(JsonReader *reader, const cJSON *document, Plan *plan);
 
 #define JSON_ACCOMPANIMENT_COUNT 8
 extern const char *const JSON_ACCOMPANIMENT_NAMES[JSON_ACCOMPANIMENT_COUNT];

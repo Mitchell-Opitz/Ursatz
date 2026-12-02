@@ -241,6 +241,14 @@ UrsatzStatus workshop_material_used_by(const char *id, cJSON **out_users);
 UrsatzStatus workshop_material_family(const char *id, bool all_projects, cJSON **out);
 
 /*
+ * The motifs a project's tracks share (R-848): *out is a caller-owned {project_id, tracks, motifs}. The tracks are the project's themes and pieces,
+ * {item_id, name, type, version} (the current version), in id order. The motifs hold one entry for the root of each motif the project holds and of
+ * each motif a track's current version uses (body.uses), in the order first met: {root: {item_id, name, project_id}, members}, the members as
+ * workshop_material_family lists them for the root, kept when they are in the project. An unknown project is URSATZ_ERR_NOT_FOUND.
+ */
+UrsatzStatus workshop_material_project_motifs(const char *project_id, cJSON **out);
+
+/*
  * Lists, in one scan of the store, every motif whose current version has a derived record: *out_motifs is a
  * caller-owned array of {id, name, current_version, derived}, in id order.
  */
