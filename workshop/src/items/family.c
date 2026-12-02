@@ -119,7 +119,7 @@ static bool add_place(cJSON *places, const char *name) {
     return true;
 }
 
-/* The places of a theme or piece that name id: slots and ideas and the accompaniment, or the sections and the piece's own motive. */
+/* The places of a theme or piece that name id: slots and ideas and the accompaniment, or the sections (a motive or a theme plan fills them) and the piece's own motive. */
 static bool collect_places(const Record *record, const char *id, cJSON *places) {
     const cJSON *request = member_of(record->body, "request");
     bool ok = true;
@@ -142,7 +142,8 @@ static bool collect_places(const Record *record, const char *id, cJSON *places) 
     }
     const cJSON *section = NULL;
     cJSON_ArrayForEach(section, member_of(request, "sections")) {
-        if (ok && reference_names(member_of(member_of(section, "fill"), "motive"), id)) {
+        const cJSON *fill = member_of(section, "fill");
+        if (ok && (reference_names(member_of(fill, "motive"), id) || reference_names(member_of(fill, "plan"), id))) {
             const char *name = common_json_string(section, "id");
             ok = add_place(places, name[0] != '\0' ? name : common_json_string(section, "name"));
         }
