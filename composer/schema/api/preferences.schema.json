@@ -1403,6 +1403,24 @@
           "description": "The checks of the voicing stage that are not held (the constraints omt.rule.voicing-*): a waived check neither refuses a connection of chords nor is searched around. Empty by default."
         }
       }
+    },
+    "intensity": {
+      "type": "object",
+      "description": "The weights the intensity of a game loop's passes is measured by (docs/preferences-intensity.md, P76 B7, R-846). A piece reads it; a theme reads none.",
+      "additionalProperties": false,
+      "properties": {
+        "weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "register": {"type": "integer", "minimum": 0, "maximum": 20, "description": "Default 1."},
+            "density": {"type": "integer", "minimum": 0, "maximum": 20, "description": "Default 1."},
+            "brightness": {"type": "integer", "minimum": 0, "maximum": 20, "description": "Default 0."},
+            "tension": {"type": "integer", "minimum": 0, "maximum": 20, "description": "Default 0."},
+            "dynamics": {"type": "integer", "minimum": 0, "maximum": 20, "description": "Default 1."}
+          }
+        }
+      }
     }
   }
 }

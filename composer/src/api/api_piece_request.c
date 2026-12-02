@@ -444,7 +444,7 @@ static UrsatzStatus read_section(PieceSpec *request, size_t index, const cJSON *
 }
 
 /*
- * The request's `preferences` (R-801): the melody, development, harmony and texture groups a theme takes, for the whole piece. A piece composes one candidate and
+ * The request's `preferences` (R-801): the melody, development, harmony and texture groups a theme takes, for the whole piece, and the intensity group (R-846). A piece composes one candidate and
  * has no critic or blueprint generator: those groups are refused at /request/preferences/<group>.
  */
 static UrsatzStatus read_piece_preferences(PieceSpec *request, const cJSON *root, const char *base, UrsatzError *error) {

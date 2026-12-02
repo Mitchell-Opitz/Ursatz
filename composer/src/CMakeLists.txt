@@ -137,6 +137,7 @@ add_library(ursatz_composer_engine STATIC
     preferences/preferences_development.c
     preferences/preferences_critic.c
     preferences/preferences_harmony.c
+    preferences/preferences_intensity.c
     preferences/preferences_texture.c
     preferences/preferences_blueprint.c
     preferences/preferences_preset.c
