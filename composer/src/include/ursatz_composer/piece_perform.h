@@ -57,6 +57,15 @@ typedef struct {
  */
 PieceResult piece_perform(const PiecePerformPart *parts, size_t part_count, PiecePerformance *out);
 
+/*
+ * The performance of a game loop's passes (R-845): the plan's intro sections once, its body and turnaround sections for each of its
+ * `passes`, then its ending sections, the seam and the material left out. Each performed section keeps its source's role and its own
+ * dynamic, else the pass's; its lanes are given as the pass arranges them (plan_give_section_arranged), and the lines table is the
+ * plan's. A plan with no passes, no section to perform or more than PIECE_PERFORMED_MAX steps is PIECE_ERR_BAD_REQUEST. A failed call
+ * leaves *out empty.
+ */
+PieceResult piece_perform_passes(const Plan *plan, PiecePerformance *out);
+
 /* Frees the plan; safe on a zeroed or already destroyed performance. */
 void piece_performance_destroy(PiecePerformance *performance);
 

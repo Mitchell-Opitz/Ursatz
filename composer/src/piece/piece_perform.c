@@ -256,6 +256,16 @@ static PieceResult set_performed_lines(Plan *performed, const Plan *const *plans
     return table.count == 0 ? PIECE_OK : piece_result_of_plan(plan_set_lines(performed, &table));
 }
 
+/* A performed section of a loop keeps its source's role and its own level, else the pass's (R-845). */
+static PieceResult keep_role_and_level(Plan *performed, NodeId node, const Plan *plan, NodeId source, const PlanPassArrangement *arrangement) {
+    const SectionDescription *from = plan_section_or_empty(plan, source);
+    SectionDescription description = *plan_node_section(performed, node);
+    description.has_role = from->has_role;
+    description.role = from->role;
+    description.dynamic = from->dynamic != 0 ? from->dynamic : arrangement->dynamic;
+    return piece_result_of_plan(plan_node_set_section(performed, node, &description));
+}
+
 /* One section of a performance to make: a section of a composed plan, the name it is given and the part it is in. */
 typedef struct {
     const Plan *plan;
@@ -263,6 +273,7 @@ typedef struct {
     size_t part;
     bool repeat;
     char name[FORM_SPEC_SECTION_NAME_MAX + 12];
+    const PlanPassArrangement *arrangement; /* a pass of a loop (R-845): its role kept, its level and its lines as the arrangement says; else NULL */
 } PerformStep;
 
 /*
@@ -311,9 +322,11 @@ static PieceResult perform_steps(const PerformStep *steps, size_t step_count, co
         section->repeat = step->repeat;
         result = piece_result_of_plan(plan_add_node(performed, form_id, PLAN_NODE_SECTION, span, section->name, &section->node));
         result = result == PIECE_OK ? copy_constraints(performed, section->node, step->plan, step->source) : result;
+        result = result == PIECE_OK && step->arrangement ? keep_role_and_level(performed, section->node, step->plan, step->source, step->arrangement) : result;
         result = result == PIECE_OK ? copy_keys(performed, form_id, step->plan, source_span, start) : result;
         if (result == PIECE_OK) {
-            GivenResult given = plan_give_section(performed, section->node, step->plan, step->source);
+            GivenResult given = step->arrangement ? plan_give_section_arranged(performed, section->node, step->plan, step->source, step->arrangement)
+                                                  : plan_give_section(performed, section->node, step->plan, step->source);
             result = given == GIVEN_OK ? PIECE_OK : PIECE_ERR_BAD_REQUEST;
         }
         if (result == PIECE_OK) {
@@ -374,10 +387,77 @@ static PieceResult perform(const PiecePerformPart *parts, size_t part_count, con
         performing[i].source = sources[steps[i].part][steps[i].index];
         performing[i].part = steps[i].part;
         performing[i].repeat = steps[i].repeat;
+        performing[i].arrangement = NULL;
         snprintf(performing[i].name, sizeof(performing[i].name), "%s%s%s%s", prefix ? prefix : "", prefix ? " " : "", spec->name,
                  steps[i].repeat ? " (repeat)" : "");
     }
     return perform_steps(performing, step_count, &meter, line_plans, part_count, record_form, plan_name, out);
+}
+
+/* The sections of a loop plan by the part they are in: the intro, the body and the turnaround, the ending (the seam and the material are not performed). */
+static int loop_phase(const Plan *plan, NodeId section) {
+    if (plan_section_has_role(plan, section, SECTION_ROLE_INTRO)) {
+        return 0;
+    }
+    return plan_section_has_role(plan, section, SECTION_ROLE_ENDING) ? 2 : 1;
+}
+
+PieceResult piece_perform_passes(const Plan *plan, PiecePerformance *out) {
+    if (!plan || !out) {
+        return PIECE_ERR_NULL;
+    }
+    memset(out, 0, sizeof(*out));
+    const PlanPasses *passes = plan_passes(plan);
+    PlanMeter meter;
+    NodeId sections[PIECE_PERFORMED_MAX];
+    if (!passes || !plan_meter(plan, &meter)) {
+        return PIECE_ERR_BAD_REQUEST;
+    }
+    NodeId root = plan_root(plan);
+    size_t section_count = 0;
+    for (size_t i = 0; i < plan_node_child_count(plan, root); i++) {
+        NodeId child = plan_node_child_at(plan, root, i);
+        if (plan_node_kind(plan, child) == PLAN_NODE_SECTION && !plan_section_has_role(plan, child, SECTION_ROLE_MATERIAL) &&
+            !plan_section_has_role(plan, child, SECTION_ROLE_SEAM)) {
+            if (section_count == PIECE_PERFORMED_MAX) {
+                return PIECE_ERR_BAD_REQUEST;
+            }
+            sections[section_count++] = child;
+        }
+    }
+    PerformStep steps[PIECE_PERFORMED_MAX];
+    size_t step_count = 0;
+    /* The intro once, the body and the turnaround for each pass, the ending once. */
+    for (int phase = 0; phase < 3; phase++) {
+        int times = phase == 1 ? passes->count : 1;
+        for (int pass = 0; pass < times; pass++) {
+            for (size_t i = 0; i < section_count; i++) {
+                if (loop_phase(plan, sections[i]) != phase) {
+                    continue;
+                }
+                if (step_count == PIECE_PERFORMED_MAX) {
+                    return PIECE_ERR_BAD_REQUEST;
+                }
+                PerformStep *step = &steps[step_count++];
+                step->plan = plan;
+                step->source = sections[i];
+                step->part = 0;
+                step->repeat = pass > 0;
+                step->arrangement = phase == 0 ? &passes->intro : phase == 1 ? &passes->rows[pass] : &passes->ending;
+                const char *name = plan_node_name(plan, sections[i]);
+                if (pass > 0) {
+                    snprintf(step->name, sizeof(step->name), "%.*s (pass %d)", FORM_SPEC_SECTION_NAME_MAX - 2, name ? name : "", pass % 10 + 1);
+                } else {
+                    snprintf(step->name, sizeof(step->name), "%.*s", FORM_SPEC_SECTION_NAME_MAX, name ? name : "");
+                }
+            }
+        }
+    }
+    if (step_count == 0) {
+        return PIECE_ERR_BAD_REQUEST;
+    }
+    const Plan *line_plans[1] = {plan};
+    return perform_steps(steps, step_count, &meter, line_plans, 1, NULL, plan_node_name(plan, root), out);
 }
 
 PieceResult piece_perform(const PiecePerformPart *parts, size_t part_count, PiecePerformance *out) {
