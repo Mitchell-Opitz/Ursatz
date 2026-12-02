@@ -382,6 +382,11 @@ static void test_item_and_subject_queries(void) {
     ids(params, sizeof(params), g_project);
     check(ask("project.get", params, &reply, &error) && strcmp(str(member(reply.json, "project"), "name"), "Work") == 0, "project.get is the project");
     workshop_reply_destroy(&reply);
+    snprintf(params, sizeof(params), "{\"project_id\":\"%s\"}", g_project);
+    check(ask("project.motifs", params, &reply, &error) && strcmp(str(reply.json, "project_id"), g_project) == 0 && cJSON_GetArraySize(member(reply.json, "tracks")) >= 1 &&
+              cJSON_GetArraySize(member(reply.json, "motifs")) >= 1,
+          "project.motifs lists the tracks of the project and the families of its motifs");
+    workshop_reply_destroy(&reply);
     snprintf(params, sizeof(params), "{\"project\":\"%s\",\"type\":\"theme\"}", g_project);
     check(ask("item.list", params, &reply, &error) && cJSON_GetArraySize(member(reply.json, "items")) == 1, "item.list filters by project and type");
     workshop_reply_destroy(&reply);
