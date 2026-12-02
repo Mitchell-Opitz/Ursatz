@@ -786,6 +786,15 @@ foreach(part knight hornet waltz compound band)
 endforeach()
 ursatz_test(test_lines_sweep_smoke TARGET test_lines_sweep ARGS smoke)
 
+# Gate 2 of P76 (R-851): the lines of the ten game loops of fixtures/loop at seeds 1 to 5, the regenerate of one section with lines, and the passes with every energy, a test for each.
+# Slow: see test_loop_sweep.c; the smoke test runs the knight loop with harmony, drums and passes at seed 1.
+ursatz_test_executable(test_loop_sweep LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+foreach(part lines regenerate passes)
+    ursatz_test(test_loop_sweep_${part} TARGET test_loop_sweep ARGS ${part} LABELS slow TIMEOUT 1800)
+endforeach()
+ursatz_test(test_loop_sweep_smoke TARGET test_loop_sweep ARGS smoke)
+
 # The lines of a piece (R-840): the knight loop with harmony and drums, layers, sized forms, a regenerate and its refusals.
 # It writes a piece request and response (kind piece) for test_api_schema.
 ursatz_test(test_piece_lines LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
