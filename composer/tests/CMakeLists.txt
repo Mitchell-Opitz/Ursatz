@@ -800,6 +800,10 @@ ursatz_test(test_section_dynamics LIBS ursatz_composer_engine composer_test_supp
 ursatz_test(test_loop_passes LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
     DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 
+# The energy of a game loop's passes (R-846): the shapes, the intensity of each pass, its weights, the refusals and the vocabulary.
+ursatz_test(test_loop_energy LIBS ursatz_composer_engine composer_test_support cjson INCLUDES ${PROJECT_SOURCE_DIR}/src
+    DEFINITIONS COMPOSER_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+
 # Gate 2 of P75 (R-838): the piano playability of pieces and themes: every case composed with keyboard {} and rendered without keyboard, with {fit, chords} and with
 # {fit, pattern}, no playability finding after the fit, the melody and bass kept, the notes changed within the floors, the pedal as R-829 says. Slow: see test_piano_sweep.c;
 # the smoke test runs the rounded binary and the theme in block chords at seed 1.
