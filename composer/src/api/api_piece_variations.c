@@ -190,6 +190,11 @@ UrsatzStatus composer_api_piece_variations(const ComposerContext *context, const
     if (status == URSATZ_OK) {
         status = api_piece_refuse_performed(request, &out->error);
     }
+    if (status == URSATZ_OK && request->has_lines) {
+        /* the lines of a section written again are Later (R-851): a variation is made without them */
+        status = api_fail(&out->error, URSATZ_ERR_UNSATISFIABLE, "/request/lines",
+                          "variations of a section are made without lines: take the lines out first");
+    }
     unsigned total = (unsigned)(PIECE_SEEDS_PER_VARIATION * requested);
     for (size_t attempt = 0; status == URSATZ_OK && kept < requested && attempt < total; attempt++) {
         if (job_step(job, "variations", (unsigned)attempt, total)) {

@@ -50,5 +50,3 @@ composer/src/motive/motive_join.c motive_join_result_name  # no app names a join
 library/theory/knowledge/knowledge_arrangement.c knowledge_snapshot_arrangement_role  # no app reads an arrangement role until P76 B7 (the loop's default arrangement); its test calls it
 library/theory/knowledge/knowledge_arrangement.c knowledge_snapshot_arrangement_role_count  # no app reads an arrangement role until P76 B7; its test calls it
 library/theory/knowledge/knowledge_arrangement.c knowledge_snapshot_arrangement_role_at  # no app reads an arrangement role until P76 B7; its test calls it
-composer/src/api/api_piece_lines.c api_piece_strip_lines  # the lines-aware regenerate calls it from P76 B4 commit 6
-composer/src/api/api_piece_lines.c is_line_voice  # called by api_piece_strip_lines, which the lines-aware regenerate calls from P76 B4 commit 6
